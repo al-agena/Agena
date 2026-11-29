@@ -39,8 +39,9 @@ procedure readstat.save(obj :: table, ?) is  # new 7.12.11
    if unassigned obj.variables then
       local types := tables.col(obj.data, 'types');
       local L := [];
+      local has_bool := false;
       for c to size types do
-         local coldata, spsstype, format := types[c];
+         local coldata, spsstype, format, vlabels := types[c], null, null, '';
          if size coldata <> 1 then
             error('Error in `readstat.save`: `data` field contains a column of mixed types.')
          fi;
@@ -52,18 +53,66 @@ procedure readstat.save(obj :: table, ?) is  # new 7.12.11
             of string then
                spsstype := 'string';
                format := 'A' & max(1, right coldata)  # 'A0' for an empty string is invalid, 'A1' is valid.
-            of boolean then
+            of boolean then  # extended 7.12.14
                spsstype := 'numeric';
-               format := 'F8.0'
+               format := 'F1.0'
+               vlabels := 'agn_bool';
+               has_bool := true
                # readstat.write will convert the boolean to integers -1 (fail), 0 or 1
             else
                error('Error in `readstat.save`: `data` field has data of type ' & left coldata & '.')
             esle
          esac;
-         insert ['name' ~ 'v' & c, 'type' ~ spsstype, 'format' ~ format] into L
+         insert ['name' ~ 'v' & c, 'type' ~ spsstype, 'format' ~ format, 'value_labels' ~ vlabels] into L
       od;
       obj.variables := L
+      if has_bool then  # extended 7.12.14
+         if unassigned obj.value_labels then
+            obj.value_labels := []
+         fi;
+         if unassigned obj.value_labels['agn_bool'] then
+            obj.value_labels['agn_bool'] := [-1 ~ 'fail', 0 ~ 'false', 1 ~ 'true']
+         fi
+      fi
    fi;
    return readstat.write(obj, op(?))
 end;
 
+
+/* Wrapper around readstat.load, properly reading Booleans. Created by Gemini AI, 7.12.14 */
+procedure readstat.read(filename :: string, ?) is
+   local res := readstat.load(filename, op(?));
+   if res = null or unassigned res.variables or unassigned res.data then
+      return res
+   fi;
+   local vars := res.variables;
+   local data := res.data;
+   local vlabels := res.value_labels;
+   local bool_cols := [];
+   for c to size vars do
+      local lbl_name := vars[c]['value_labels'];
+      if lbl_name = 'agn_bool' then
+         insert c into bool_cols
+      elif lbl_name <> null and lbl_name <> '' and assigned vlabels and assigned vlabels[lbl_name] then
+         local dictionary := vlabels[lbl_name];
+         if dictionary[0] = 'false' and dictionary[1] = 'true' and (size dictionary = 2 or (size dictionary = 3 and dictionary[-1] = 'fail')) then
+            insert c into bool_cols
+         fi
+      fi
+   od;
+   if filled bool_cols then
+      for r to size data do
+         for c in bool_cols do
+            local val := data[r][c];
+            if val = 1 then
+               data[r][c] := true
+            elif val = 0 then
+               data[r][c] := false
+            elif val = -1 then
+               data[r][c] := fail
+            fi
+         od
+      od
+   fi;
+   return res
+end;

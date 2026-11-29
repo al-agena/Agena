@@ -1,0 +1,472 @@
+# The numpy package, initiated November 28, 2026; created by Gemini AI and put to the public domain.
+
+/*
+import numpy
+L := [[10, 20], [Pi, E]]
+numpy.save(L, 'mydata.npy')
+
+watch()
+L := numpy.read('../testall/fullres.npy');
+watch():
+
+import numpy
+
+watch();
+img := numpy.read('../testall/fullres.npy');
+watch():
+
+watch();
+numpy.save(img, 'test_4d_copy.npy');
+watch():
+
+watch();
+assert(numpy.read('test_4d_copy.npy') = img);
+watch():
+*/
+
+create table numpy;
+create table numpy.aux;
+
+
+# Helper: decode IEEE 754 binary16 (half-precision float) from 2 bytes
+numpy.aux.unpack_f2 := proc(bytes :: string, endian :: string) is
+   local u := strings.unpack(endian & 'I2', bytes);
+   local s := if (u && 0x8000) <> 0 then -1 else 1 fi;  # sign
+   local e := (u >> 10) && 0x1f;  # exponent
+   local f := u && 0x03ff;  # fraction
+   if e = 0 then
+      return s * (f/1024.0) * 2.0^(-14)
+   elif e = 31 then
+      if f = 0 then return s * infinity else return undefined fi
+   else
+      return s * (1.0 + f/1024.0) * 2.0^(e - 15)
+   fi
+end;
+
+
+# Helper: decode UTF-32 codepoints ('U<n>') into UTF-8 string
+numpy.aux.decode_utf32 := proc(bytes :: string, endian :: string, chars :: number) is
+   local out := "";
+   for i to chars do
+      local cp := strings.unpack(endian & 'I4', bytes[(i - 1) * 4 + 1 to i * 4]);
+      if cp = 0 then break fi;
+      if cp < 0x80 then
+         out := out & strings.char(cp)
+      elif cp < 0x800 then
+         out := out & strings.char(0xc0 || (cp >> 6), 0x80 || (cp && 0x3f))
+      elif cp < 0x10000 then
+         out := out & strings.char(0xe0 || (cp >> 12), 0x80 || ((cp >> 6) && 0x3f), 0x80 || (cp && 0x3f))
+      else
+         out := out & strings.char(0xf0 || (cp >> 18), 0x80 || ((cp >> 12) && 0x3f), 0x80 || ((cp >> 6) && 0x3f), 0x80 || (cp && 0x3f))
+      fi
+   od;
+   return out
+end;
+
+
+# Helper: recursively build N-dimensional nested Agena tables from flat values
+numpy.aux.reshape := proc(flat :: table, shape :: table, dim :: number, offset :: number) is
+   local n := shape[dim];
+   local res := [];
+   if dim = size(shape) then
+      for i to n do
+         res[i] := flat[offset + i]
+      od;
+      return res, offset + n
+   else
+      local pos := offset;
+      for i to n do
+         res[i], pos := procname(flat, shape, dim + 1, pos)
+      od;
+      return res, pos
+   fi
+end;
+
+# Helper: transpose flat buffer if fortran_order is True
+numpy.aux.fortran_to_c := proc(flat :: table, shape :: table) is
+   local ndim := size(shape);
+   if ndim <= 1 then return flat fi;
+   local total := size(flat);
+   if total = 0 then return flat fi;
+   # Compute C strides
+   local c_strides := [];
+   c_strides[ndim] := 1;
+   for d from ndim - 1 downto 1 do
+      c_strides[d] := c_strides[d + 1] * shape[d + 1]
+   od;
+   local out, coords := [], [];
+   for d to ndim do coords[d] := 0 od;
+   for f_idx to total do
+      local c_idx := 1;
+      for d to ndim do
+         c_idx +:= coords[d] * c_strides[d]
+      od;
+      out[c_idx] := flat[f_idx];
+      # Increment coordinates in Fortran (column-major) order
+      for d to ndim do
+         coords[d]++;
+         if coords[d] < shape[d] then break fi;
+         coords[d] := 0
+      od
+   od;
+   return out
+end;
+
+
+/* Reads a NumPy binary array file (.npy, format versions 1.0, 2.0, and 3.0) and converts its 
+   contents into native Agena data structures. The function returns:
+
+   * 0-dimensional arrays (`shape: ()`): Returns a single Agena scalar value.
+   * 1-dimensional arrays (`shape: (n,)`): Returns a flat Agena table.
+   * Multi-dimensional arrays (shape: (d1, d2, ...)): Returns nested Agena tables in row-major order 
+     (automatically transposing column-major files saved with `fortran_order: True`).
+
+   The function supports little-endian (<), big-endian (>), and native/unaligned (|, =) byte orders 
+   across all standard NumPy dtypes:
+
+   * Floating-point (f2, f4, f8): Half-precision (float16), single-precision (float32), and 
+     double-precision (float64) numbers.
+   * Integers (i1–i8, u1–u8): Signed and unsigned 8-, 16-, 32-, and 64-bit integers.
+   * Booleans (b1): Converted to Agena true and false values.
+   * Complex numbers (c8, c16): Converted directly to native Agena complex numbers (re!im).
+   * Strings & raw bytes (S<n>, U<n>, V<n>): Fixed-width ASCII strings (with trailing NUL bytes 
+     stripped), UTF-32 Unicode strings (decoded to UTF-8), and raw void byte buffers. */
+numpy.read := proc(filename :: string) is
+   local f := io.open(filename, 'rb');
+   if f = null then
+      error('Error in `numpy.read`: cannot open file.')
+   fi;
+   local prefix := f@@read(8);
+   if prefix = null or size(prefix) < 8 or strings.sub(prefix, 1, 6) <> '\147NUMPY' then
+      f@@close();
+      error('Error in `numpy.read`: not a valid .npy file.')
+   fi;
+   local major := strings.byte(prefix, 7);
+   local header_len;
+   if major = 1 then
+      header_len := strings.unpack('<I2', f@@read(2))
+   elif major = 2 or major = 3 then
+      header_len := strings.unpack('<I4', f@@read(4))
+   else
+      f@@close();
+      error('Error in `numpy.read`: unsupported .npy format version.')
+   fi;
+   local header := f@@read(header_len);
+   local raw := f@@read('*a');
+   f@@close();
+   # Parse 'descr', 'fortran_order', and 'shape' from ASCII header dictionary
+   local descr := strings.match(header, "'descr'%s*:%s*'([^']+)'");
+   local fortran_str := strings.match(header, "'fortran_order'%s*:%s*(%a+)");
+   local shape_str := strings.match(header, "'shape'%s*:%s*%(([^%)]*)%)");
+   if descr = null or shape_str = null then
+      error("Error in `numpy.read`: malformed .npy header.")
+   fi;
+   local fortran_order := (fortran_str = "True");
+   local shape := [];
+   for s in strings.gmatch(shape_str, '(%d+)') do
+      shape[size(shape) + 1] := tonumber(s)
+   od;
+   # Compute total expected elements (0D scalar has shape = [] -> 1 element)
+   local total := 1;
+   for d to size(shape) do
+      total *:= shape[d]
+   od;
+   # Decode endianness, type code, and byte width from descr (e.g. '<f8', '|b1', '>c16', '<U10')
+   local endian_char := strings.sub(descr, 1, 1);
+   local endian := if endian_char = '>' then '>' else '<' fi;
+   local kind, width_str;
+   if endian_char = '<' or endian_char = '>' or endian_char = '|' or endian_char = '=' then
+      kind := strings.sub(descr, 2, 2);
+      width_str := strings.sub(descr, 3)
+   else
+      kind := endian_char;
+      width_str := strings.sub(descr, 2)
+   fi;
+   local width := tonumber(width_str);
+   # Read flat list of values
+   local flat := [];
+   local pos := 1;
+   if total > 0 then
+      local sunpack := strings.unpack;
+      if kind = 'f' then
+         if width = 4 or width = 8 then
+            local fmt := endian & (if width = 4 then 'f' else 'd' fi);
+            for i to total do
+               flat[i], pos := sunpack(fmt, raw, pos)
+            od
+         elif width = 2 then
+            local unpack_f2 := numpy.aux.unpack_f2;
+            for i to total do
+               flat[i] := unpack_f2(raw[pos to pos + 1], endian);
+               pos +:= 2
+            od
+         else
+            error('Error in `numpy.read`: unsupported float width ' & width_str & '.')
+         fi
+      elif kind = 'i' or kind = 'u' then
+         if width = 1 then
+            local fmt := if kind = 'u' then 'B' else 'b' fi;
+            for i to total do
+               flat[i], pos := sunpack(fmt, raw, pos)
+            od
+         else
+            local fmt := endian & (if kind = 'u' then 'I' else 'i' fi) & width_str;
+            for i to total do
+               flat[i], pos := sunpack(fmt, raw, pos)
+            od
+         fi
+      elif kind = 'b' then
+         local sbyte := strings.byte;
+         for i to total do
+            flat[i] := sbyte(raw, pos++) <> 0;
+            #pos++
+         od
+      elif kind = 'c' then
+         if width = 8 or width = 16 then
+            local part_fmt := endian & (if width = 8 then 'f' else 'd' fi);
+            for i to total do
+               local re, im;
+               re, pos := sunpack(part_fmt, raw, pos);
+               im, pos := sunpack(part_fmt, raw, pos);
+               flat[i] := re!im  # create complex number
+            od
+         else
+            error('Error in `numpy.read`: unsupported complex width ' & width_str & '.')
+         fi
+      elif kind = 'S' or kind = 'V' then
+         local gsub := strings.gsub;
+         for i to total do
+            local chunk := raw[pos to pos + width - 1];
+            if kind = 'S' then
+               chunk := gsub(chunk, "%z+$", "")
+            fi;
+            flat[i] := chunk;
+            pos +:= width
+         od
+      elif kind = 'U' then
+         local byte_len := width * 4;
+         local decode_utf32 := numpy.aux.decode_utf32;
+         for i to total do
+            flat[i] := decode_utf32(raw[pos to pos + byte_len - 1], endian, width);
+            pos +:= byte_len
+         od
+      else
+         error('Error in `numpy.read`: unsupported dtype `' & descr & '`.')
+      fi
+   fi;
+   if fortran_order then
+      flat := numpy.aux.fortran_to_c(flat, shape)
+   fi;
+   # Return scalar for 0D, or nested Agena tables for 1D/2D/ND
+   if empty shape then
+      return flat[1]
+   else
+      local result := numpy.aux.reshape(flat, shape, 1, 0);
+      return result
+   fi
+end;
+
+
+# Helper: recursively inspect N-D listing, validate uniform rectangular shape,
+# flatten elements into `flat`, and track promoted dtype
+numpy.aux.inspect := proc(node, shape :: table, depth :: number, flat :: table, state :: table) is
+   if node :: listing then
+      local n := size(node);
+      if unassigned shape[depth] then
+         shape[depth] := n
+      elif shape[depth] <> n then
+         error("Error in `numpy.save`: ragged dimensions at depth " & tostring(depth) & ".")
+      fi;
+      for i to n do
+         procname(node[i], shape, depth + 1, flat, state)
+      od
+   else
+      # Leaf scalar: ensure every branch reaches the exact same depth
+      if unassigned state.leaf_depth then
+         state.leaf_depth := depth
+      elif state.leaf_depth <> depth then
+         error("Error in `numpy.save`: inconsistent nesting depth.")
+      fi;
+      state.count++;
+      flat[state.count] := node;
+      # Promote dtype: 'b1' -> 'f8' -> 'c16' (or 'S' for strings)
+      if node :: boolean then
+         if unassigned state.kind then state.kind := 'b1' fi
+      elif node :: complex then
+         if state.kind = 'S' then
+            error("Error in `numpy.save`: cannot mix strings and numbers.")
+         fi;
+         state.kind := 'c16'
+      elif node :: number then
+         if state.kind = 'S' then
+            error("Error in `numpy.save`: cannot mix strings and numbers.")
+         fi;
+         if state.kind <> 'c16' then
+            state.kind := 'num';
+            if state.all_u8  and not math.isuint(node, 8)     then state.all_u8  := false fi;
+            if state.all_i8  and not math.isint(node, 8)      then state.all_i8  := false fi;
+            if state.all_u16 and not math.isuint(node, 16)    then state.all_u16 := false fi;
+            if state.all_i16 and not math.isint(node, 16)     then state.all_i16 := false fi;
+            if state.all_u32 and not math.isuint(node, 32)    then state.all_u32 := false fi;
+            if state.all_i32 and not math.isint(node, 32)     then state.all_i32 := false fi;
+            if state.all_i64 and not math.isint(node, 64)     then state.all_i64 := false fi;
+            if state.all_f32 and not math.isfloat(node)       then state.all_f32 := false fi
+         fi
+      elif node :: string then
+         if not unassigned state.kind and state.kind <> 'S' then
+            error("Error in `numpy.save`: cannot mix strings and numbers.")
+         fi;
+         state.kind := 'S';
+         local len := size(node);
+         if len > state.max_str then state.max_str := len fi
+      else
+         error("Error in `numpy.save`: unsupported element type '" & type(node) & "'.")
+      fi
+   fi
+end;
+
+/* Exports an Agena scalar or rectangular 1D, 2D, or N-dimensional listing (table, sequence, or register) 
+   to a NumPy binary array file (.npy, format version 1.0) in row-major (fortran_order: False) order — 
+   without requiring Python or external C libraries. Supported Input Shapes are:
+
+    * 0-dimensional scalars: Any single boolean, number, complex number, or string is saved with shape: ().
+    * 1-dimensional listings: Saved with shape: (n,) (including empty listings as shape: (0,)).
+    * Multi-dimensional listings: Arbitrarily nested rectangular tables, sequences, or registers are 
+      validated for uniform dimensions and saved with shape: (d1, d2, ...).
+
+   `numpy.save` inspects all elements and automatically selects the most compact NumPy data type that 
+   preserves every value without precision loss:
+
+   * Booleans (|b1): Used when all elements are true or false (1 byte per element).
+   * Integers (|u1, |i1, <u2, <i2, <u4, <i4): Used when all elements are exact integers fitting within 
+     unsigned or signed 8-, 16-, or 32-bit bounds (1 to 4 bytes per element).
+   * Single-precision floats (<f4): Used when all elements can be represented in 32-bit IEEE 754 
+     floating-point without rounding or sign loss (4 bytes per element).
+   * Double-precision floats (<f8): Default for general real numbers, large integers (|x| >= 2^31), 
+     and empty arrays (8 bytes per element).
+   * Complex numbers (<c16): Used whenever any element is complex and all others are numeric (16 bytes 
+     per element).
+   * Strings (<S<n>): Used when all elements are strings, NUL-padded to the maximum string length <n>. */
+numpy.save := proc(data, filename :: string) is
+   local shape := [];
+   local flat := [];
+   local state := [
+      'count'   ~ 0,
+      'max_str' ~ 1,
+      'all_u8'  ~ true,
+      'all_i8'  ~ true,
+      'all_u16' ~ true,
+      'all_i16' ~ true,
+      'all_u32' ~ true,
+      'all_i32' ~ true,
+      'all_i64' ~ true,
+      'all_f32' ~ true
+   ];
+   numpy.aux.inspect(data, shape, 1, flat, state);
+   # Default dtype for empty arrays (e.g. [])
+   local kind := if unassigned state.kind then 'f8' else state.kind fi;
+   local descr, pack_fmt;
+   if kind = 'b1' then
+      descr := '|b1';    pack_fmt := 'B'     # 1-byte boolean
+   elif kind = 'c16' then
+      descr := '<c16';   pack_fmt := '<dd'   # 128-bit complex (two float64s)
+   elif kind = 'S' then
+      descr := strings.format("<S%d", state.max_str)
+   elif kind = 'num' then
+      if state.all_u8 then
+         descr := '|u1'; pack_fmt := 'B'     # lossless uint8   (1 byte)
+      elif state.all_i8 then
+         descr := '|i1'; pack_fmt := 'b'     # lossless int8    (1 byte)
+      elif state.all_u16 then
+         descr := '<u2'; pack_fmt := '<I2'   # lossless uint16  (2 bytes)
+      elif state.all_i16 then
+         descr := '<i2'; pack_fmt := '<i2'   # lossless int16   (2 bytes)
+      elif state.all_u32 then
+         descr := '<u4'; pack_fmt := '<I4'   # lossless uint32  (4 bytes)
+      elif state.all_i32 then
+         descr := '<i4'; pack_fmt := '<i4'   # lossless int32   (4 bytes)
+      elif state.all_f32 then
+         descr := '<f4'; pack_fmt := '<f'    # lossless float32 (4 bytes)
+      else
+         descr := '<f8'; pack_fmt := '<d'    # full float64     (8 bytes, exact up to +-2^53)
+      fi
+   else
+      descr := '<f8';    pack_fmt := '<d'    # empty array default
+   fi;
+   # Build Python shape tuple string: (), (n,), or (d1, d2, ...)
+   local shape_str;
+   local ndim := size(shape);
+   if ndim = 0 then
+      shape_str := "()"
+   elif ndim = 1 then
+      shape_str := strings.format("(%d,)", shape[1])
+   else
+      local parts := [];
+      for d to ndim do parts[d] := tostring(shape[d]) od;
+      shape_str := "(" & strings.join(parts, ", ") & ")"
+   fi;
+   local dictionary := strings.format("{'descr': '%s', 'fortran_order': False, 'shape': %s, }", descr, shape_str);
+   # Pad header so (10 + header_len) is divisible by 64, ending with '\n'
+   local pad_len := 64 - ((10 + size(dictionary) + 1) mod 64);
+   if pad_len = 64 then pad_len := 0 fi;
+   local header := dictionary & strings.repeat(' ', pad_len) & '\n';
+   local f := io.open(filename, 'wb');
+   if f = null then
+      error("Error in `numpy.save`: cannot open file for writing.")
+   fi;
+   # Magic (\x93NUMPY) + v1.0 (\x01\x00) + uint16 little-endian header length
+   f@@write("\147NUMPY\001\000" & strings.pack('<I2', size(header)) & header);
+   # Write binary payload in 4,096-element buffered chunks
+   local total := state.count;
+   local chunk := [];
+   local k := 0;
+   if kind = 'b1' then
+      for i to total do
+         k := k + 1;
+         chunk[k] := if flat[i] then "\001" else "\000" fi;
+         if k = 4096 then
+            f@@write(strings.concat(chunk));
+            chunk := [];
+            k := 0
+         fi
+      od
+   elif kind = 'c16' then
+      for i to total do
+         local z := flat[i];
+         k := k + 1;
+         chunk[k] := strings.pack('<dd', re(z), im(z));
+         if k = 4096 then
+            f@@write(strings.concat(chunk));
+            chunk := [];
+            k := 0
+         fi
+      od
+   elif kind = 'S' then
+      local w := state.max_str;
+      for i to total do
+         local s := flat[i];
+         k := k + 1;
+         chunk[k] := s & strings.repeat("\000", w - size(s));
+         if k = 4096 then
+            f@@write(strings.concat(chunk));
+            chunk := [];
+            k := 0
+         fi
+      od
+   else
+      for i to total do
+         local v := if isboolean(flat[i]) then (if flat[i] then 1 else 0 fi) else flat[i] fi;
+         k := k + 1;
+         chunk[k] := strings.pack(pack_fmt, v);
+         if k = 4096 then
+            f@@write(strings.join(chunk));
+            chunk := [];
+            k := 0
+         fi
+      od
+   fi;
+   if k > 0 then
+      f@@write(strings.join(chunk))
+   fi;
+   f@@close()
+end;
