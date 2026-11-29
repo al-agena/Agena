@@ -2,7 +2,7 @@
 
 # 1. Configuration
 set -e
-export AGENAVER="7.12.13"
+export AGENAVER="7.13.0"
 export BUILD_USER="pi"
 export AGENAHOME="/home/$BUILD_USER/agena"
 
@@ -50,7 +50,7 @@ for libfile in abci.so abci.agn iconv.agn iconv.so ads.agn ads.so agenaini.spl \
   ansi.agn astro.agn astro.so com.so cordic.so curses.agn curses.so divs.agn \
   double.agn double.so fastmath.so fractals.agn fractals.so gdi.agn gdi.so \
   gzip.so ival.so ival.agn kiss.agn library.agn maple.agn mapm.agn mapm.so \
-  minizip.so gmp.agn gmp.so mpfr.agn mpfr.so net.agn net.so skycrane.agn \
+  minizip.so gmp.agn gmp.so mpfr.agn mpfr.so net.agn net.so numpy.agn skycrane.agn \
   skycrane.so sqlite.so tar.agn telex.agn testlib.so unimath.agn zx.so \
   strhash.so strmap.so aspell.so aspell.agn phones.agn phones.so \
   readstat.agn readstat.so xls.agn xls.so;
