@@ -8,9 +8,9 @@ Unicode True
 
 !ifndef VERSION
   !define VER_MAJOR '7'
-  !define VER_MINOR '12'
-  !define VER_REVISION '13'
-  !define NICKNAME "Kerberos"
+  !define VER_MINOR '13'
+  !define VER_REVISION '0'
+  !define NICKNAME "Triton"
   !define VERSION '${VER_MAJOR}.${VER_MINOR}.${VER_REVISION}'
 !endif
 
@@ -550,6 +550,7 @@ ${MementoSection} "aspell" SecPluginsAspell
 
   SetOutPath $INSTDIR\bin
   File ..\..\ports\gdwin64\libaspell-15.dll
+  File ..\..\ports\gdwin64\libpspell-15.dll
 
 ${MementoSectionEnd}
 
@@ -935,6 +936,24 @@ ${MementoSection} "readstat" SecPluginsReadstat
 
   SetOutPath "$INSTDIR\data"
   File "..\..\data\hotel.sav"
+
+${MementoSectionEnd}
+
+
+${MementoSection} "numpy" SecPluginsNumpy
+
+  SetDetailsPrint both
+  DetailPrint "Installing plus package numpy ..."
+  SetDetailsPrint listonly
+
+  SectionIn 1
+
+  SetOutPath $INSTDIR\lib
+  File ..\..\lib\numpy.agn
+
+  SetOutPath "$INSTDIR\data"
+  File "..\..\data\fullres.npy"
+  File "..\..\data\fullres.txt"
 
 ${MementoSectionEnd}
 
@@ -1450,6 +1469,7 @@ SectionEnd
   !insertmacro MUI_DESCRIPTION_TEXT ${SecPluginsMinizip} "ZIP compression library"
   !insertmacro MUI_DESCRIPTION_TEXT ${SecPluginsXls} "Excel file import/export library"
   !insertmacro MUI_DESCRIPTION_TEXT ${SecPluginsReadstat} "SPSS file import/export readstat library"
+  !insertmacro MUI_DESCRIPTION_TEXT ${SecPluginsNumpy} "NumPy Data File import/export library"
   !insertmacro MUI_DESCRIPTION_TEXT ${SecPluginsTar} "UNIX tape archive library"
   !insertmacro MUI_DESCRIPTION_TEXT ${SecPluginsSqlite} "SQLite3 database library"
   !insertmacro MUI_DESCRIPTION_TEXT ${SecPluginsSkycrane} "Auxiliary Functions"
