@@ -1,3 +1,16 @@
+7.13.0 Triton Cumulative Library Update 1, November 29, 2026
+
+- The `numpy` package can now correctly read and write data of mixed types.
+
+- Calls to non-existent functions `strings.concat`, `re` and `im` have been fixed.
+
+- New `numpy.readz` reads in compressed NumPy files and `numpy.savez` writes them.
+
+- Just download the `agena-7.13.0-update1.zip` file in the Binaries/Agena 7.13.0 folder and check the
+  `libupdate.readme` file in the root of the ZIP archive for installation instructions. In short, you'll
+  just need to overinstall the files in your local Agena installation folder.
+
+
 7.13.0 Triton, November 29, 2026
 
 - The `readstat` library now supports Stata .dta file format versions 104 through 119 (Stata 4 through Stata 17) for
