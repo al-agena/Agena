@@ -2,7 +2,7 @@
 # ! build Agena in /home/proglang/agena !
 Summary: Agena Programming Language
 Name: agena
-Version: 7.12.13
+Version: 7.13.0
 Release: 1
 # change Release number in build.sh file, as well.
 #Source0: %{name}-%{version}-src.tar.gz
@@ -55,30 +55,32 @@ mkdir -p $RPM_BUILD_ROOT/usr/lib/pkgconfig
 # Documentation etc.
 cp /home/proglang/agena/doc/agena-crashcourse.pdf $RPM_BUILD_ROOT/usr/agena/doc
 cp /home/proglang/agena/doc/agena-primer.pdf $RPM_BUILD_ROOT/usr/agena/doc
-cp /home/proglang/agena/doc/agena-reference.pdf $RPM_BUILD_ROOT/usr/agena/doc
 cp /home/proglang/agena/doc/agena-quickref.xls $RPM_BUILD_ROOT/usr/agena/doc
+cp /home/proglang/agena/doc/agena-reference.pdf $RPM_BUILD_ROOT/usr/agena/doc
 cp /home/proglang/agena/doc/ascii.xls $RPM_BUILD_ROOT/usr/agena/doc
 cp /home/proglang/agena/doc/regex.txt $RPM_BUILD_ROOT/usr/agena/doc
-cp /home/proglang/agena/doc/SQLite.htm $RPM_BUILD_ROOT/usr/agena/doc
 cp /home/proglang/agena/doc/SQLite.agn $RPM_BUILD_ROOT/usr/agena/doc
+cp /home/proglang/agena/doc/SQLite.htm $RPM_BUILD_ROOT/usr/agena/doc
 cp /home/proglang/agena/installers/rpmsuse/agena.pc $RPM_BUILD_ROOT/usr/lib/pkgconfig
 # Data files
-cp /home/proglang/agena/data/langreg.csv $RPM_BUILD_ROOT/usr/agena/data
-cp /home/proglang/agena/data/viking2.csv $RPM_BUILD_ROOT/usr/agena/data
-cp /home/proglang/agena/data/viking2.txt $RPM_BUILD_ROOT/usr/agena/data
-cp /home/proglang/agena/data/hotel.sav $RPM_BUILD_ROOT/usr/agena/data
 cp /home/proglang/agena/data/airlines.csv $RPM_BUILD_ROOT/usr/agena/data
 cp /home/proglang/agena/data/airlines.txt $RPM_BUILD_ROOT/usr/agena/data
-cp /home/proglang/agena/data/gothic.csv $RPM_BUILD_ROOT/usr/agena/data
-cp /home/proglang/agena/data/sunspots.csv $RPM_BUILD_ROOT/usr/agena/data
-cp /home/proglang/agena/data/sunspots.txt $RPM_BUILD_ROOT/usr/agena/data
-cp /home/proglang/agena/data/cities.kdx $RPM_BUILD_ROOT/usr/agena/data
 cp /home/proglang/agena/data/cities.dbf $RPM_BUILD_ROOT/usr/agena/data
+cp /home/proglang/agena/data/cities.kdx $RPM_BUILD_ROOT/usr/agena/data
 cp /home/proglang/agena/data/cities.txt $RPM_BUILD_ROOT/usr/agena/data
 cp /home/proglang/agena/data/country.csv $RPM_BUILD_ROOT/usr/agena/data
+cp /home/proglang/agena/data/fullres.npy $RPM_BUILD_ROOT/usr/agena/data
+cp /home/proglang/agena/data/fullres.txt $RPM_BUILD_ROOT/usr/agena/data
+cp /home/proglang/agena/data/gothic.csv $RPM_BUILD_ROOT/usr/agena/data
+cp /home/proglang/agena/data/hotel.sav $RPM_BUILD_ROOT/usr/agena/data
+cp /home/proglang/agena/data/hotel.sav $RPM_BUILD_ROOT/usr/agena/data
+cp /home/proglang/agena/data/langreg.csv $RPM_BUILD_ROOT/usr/agena/data
+cp /home/proglang/agena/data/sunspots.csv $RPM_BUILD_ROOT/usr/agena/data
+cp /home/proglang/agena/data/sunspots.txt $RPM_BUILD_ROOT/usr/agena/data
 cp /home/proglang/agena/data/timezone.csv $RPM_BUILD_ROOT/usr/agena/data
+cp /home/proglang/agena/data/viking2.csv $RPM_BUILD_ROOT/usr/agena/data
+cp /home/proglang/agena/data/viking2.txt $RPM_BUILD_ROOT/usr/agena/data
 cp -r /home/proglang/agena/data/aspell/. $RPM_BUILD_ROOT/usr/agena/data/aspell
-
 # Libraries
 cp /home/proglang/agena/lib/abci.agn $RPM_BUILD_ROOT/usr/agena/lib
 cp /home/proglang/agena/lib/abci.so $RPM_BUILD_ROOT/usr/agena/lib
@@ -114,10 +116,12 @@ cp /home/proglang/agena/lib/mapm.so $RPM_BUILD_ROOT/usr/agena/lib
 cp /home/proglang/agena/lib/minizip.so $RPM_BUILD_ROOT/usr/agena/lib
 cp /home/proglang/agena/lib/gmp.agn $RPM_BUILD_ROOT/usr/agena/lib
 cp /home/proglang/agena/lib/gmp.so $RPM_BUILD_ROOT/usr/agena/lib
+cp /home/proglang/agena/lib/maple.agn $RPM_BUILD_ROOT/usr/agena/lib
 cp /home/proglang/agena/lib/mpfr.agn $RPM_BUILD_ROOT/usr/agena/lib
 cp /home/proglang/agena/lib/mpfr.so $RPM_BUILD_ROOT/usr/agena/lib
 cp /home/proglang/agena/lib/net.agn $RPM_BUILD_ROOT/usr/agena/lib
 cp /home/proglang/agena/lib/net.so $RPM_BUILD_ROOT/usr/agena/lib
+cp /home/proglang/agena/lib/numpy.agn $RPM_BUILD_ROOT/usr/agena/lib
 cp /home/proglang/agena/lib/phones.agn $RPM_BUILD_ROOT/usr/agena/lib
 cp /home/proglang/agena/lib/phones.so $RPM_BUILD_ROOT/usr/agena/lib
 cp /home/proglang/agena/lib/readstat.agn $RPM_BUILD_ROOT/usr/agena/lib
@@ -134,22 +138,20 @@ cp /home/proglang/agena/lib/unimath.agn $RPM_BUILD_ROOT/usr/agena/lib
 cp /home/proglang/agena/lib/xls.agn $RPM_BUILD_ROOT/usr/agena/lib
 cp /home/proglang/agena/lib/xls.so $RPM_BUILD_ROOT/usr/agena/lib
 cp /home/proglang/agena/lib/zx.so $RPM_BUILD_ROOT/usr/agena/lib
-
-cp /home/proglang/agena/lib/maple.agn $RPM_BUILD_ROOT/usr/agena/lib
 # Schema files
+cp /home/proglang/agena/share/schemes/agena.dat $RPM_BUILD_ROOT/usr/agena/share/schemes
 cp /home/proglang/agena/share/schemes/agena.lang $RPM_BUILD_ROOT/usr/agena/share/schemes
 cp /home/proglang/agena/share/schemes/agena.sch $RPM_BUILD_ROOT/usr/agena/share/schemes
 cp /home/proglang/agena/share/schemes/agena.xml $RPM_BUILD_ROOT/usr/agena/share/schemes
-cp /home/proglang/agena/share/schemes/agena.dat $RPM_BUILD_ROOT/usr/agena/share/schemes
 cp /home/proglang/agena/share/schemes/nedit.rc $RPM_BUILD_ROOT/usr/agena/share/schemes
 cp /home/proglang/agena/share/schemes/readme.txt $RPM_BUILD_ROOT/usr/agena/share/schemes
-cp /home/proglang/agena/share/icons/agena.ico $RPM_BUILD_ROOT/usr/agena/share/icons
-cp /home/proglang/agena/share/icons/agena256.ico $RPM_BUILD_ROOT/usr/agena/share/icons
 cp /home/proglang/agena/share/icons/aedit256.gif $RPM_BUILD_ROOT/usr/agena/share/icons
 cp /home/proglang/agena/share/icons/aedit256.ico $RPM_BUILD_ROOT/usr/agena/share/icons
+cp /home/proglang/agena/share/icons/agena.ico $RPM_BUILD_ROOT/usr/agena/share/icons
 cp /home/proglang/agena/share/icons/agena.png $RPM_BUILD_ROOT/usr/agena/share/icons
 cp /home/proglang/agena/share/icons/agena128x128.ico $RPM_BUILD_ROOT/usr/agena/share/icons
 cp /home/proglang/agena/share/icons/agena128x128.png $RPM_BUILD_ROOT/usr/agena/share/icons
+cp /home/proglang/agena/share/icons/agena256.ico $RPM_BUILD_ROOT/usr/agena/share/icons
 cp /home/proglang/agena/share/icons/agena64x64.ico $RPM_BUILD_ROOT/usr/agena/share/icons
 cp /home/proglang/agena/share/icons/agena64x64.png $RPM_BUILD_ROOT/usr/agena/share/icons
 cp /home/proglang/agena/share/icons/agena64x64.ppf $RPM_BUILD_ROOT/usr/agena/share/icons
@@ -157,14 +159,14 @@ cp /home/proglang/agena/share/icons/agena8b.gif $RPM_BUILD_ROOT/usr/agena/share/
 cp /home/proglang/agena/share/icons/agena8b.ico $RPM_BUILD_ROOT/usr/agena/share/icons
 cp /home/proglang/agena/share/icons/agenasmall.ico $RPM_BUILD_ROOT/usr/agena/share/icons
 cp /home/proglang/agena/share/icons/agenasmall.png $RPM_BUILD_ROOT/usr/agena/share/icons
-cp /home/proglang/agena/share/scripting/ln.agn $RPM_BUILD_ROOT/usr/agena/share/scripting
-cp /home/proglang/agena/share/scripting/getopt.agn $RPM_BUILD_ROOT/usr/agena/share/scripting
 cp /home/proglang/agena/share/scripting/cpuinfo.agn $RPM_BUILD_ROOT/usr/agena/share/scripting
 cp /home/proglang/agena/share/scripting/cpuinfo.bat $RPM_BUILD_ROOT/usr/agena/share/scripting
 cp /home/proglang/agena/share/scripting/cpuinfo.cmd $RPM_BUILD_ROOT/usr/agena/share/scripting
 cp /home/proglang/agena/share/scripting/drive.agn $RPM_BUILD_ROOT/usr/agena/share/scripting
 cp /home/proglang/agena/share/scripting/drive.bat $RPM_BUILD_ROOT/usr/agena/share/scripting
 cp /home/proglang/agena/share/scripting/drive.cmd $RPM_BUILD_ROOT/usr/agena/share/scripting
+cp /home/proglang/agena/share/scripting/getopt.agn $RPM_BUILD_ROOT/usr/agena/share/scripting
+cp /home/proglang/agena/share/scripting/ln.agn $RPM_BUILD_ROOT/usr/agena/share/scripting
 cp /home/proglang/agena/share/scripting/memory.agn $RPM_BUILD_ROOT/usr/agena/share/scripting
 cp /home/proglang/agena/share/scripting/memory.bat $RPM_BUILD_ROOT/usr/agena/share/scripting
 cp /home/proglang/agena/share/scripting/memory.cmd $RPM_BUILD_ROOT/usr/agena/share/scripting
@@ -336,22 +338,23 @@ rm -rf $RPM_BUILD_ROOT
 /usr/agena/change.log
 /usr/agena/licence
 #/usr/agena/README.srglue
-/usr/agena/data/langreg.csv
-/usr/agena/data/viking2.csv
-/usr/agena/data/viking2.txt
-/usr/agena/data/hotel.sav
 /usr/agena/data/airlines.csv
 /usr/agena/data/airlines.txt
-/usr/agena/data/gothic.csv
-/usr/agena/data/sunspots.csv
-/usr/agena/data/sunspots.txt
-/usr/agena/data/cities.kdx
+/usr/agena/data/aspell
 /usr/agena/data/cities.dbf
+/usr/agena/data/cities.kdx
 /usr/agena/data/cities.txt
 /usr/agena/data/country.csv
+/usr/agena/data/fullres.npy
+/usr/agena/data/fullres.txt
+/usr/agena/data/gothic.csv
+/usr/agena/data/hotel.sav
+/usr/agena/data/langreg.csv
+/usr/agena/data/sunspots.csv
+/usr/agena/data/sunspots.txt
 /usr/agena/data/timezone.csv
-/usr/agena/data
-
+/usr/agena/data/viking2.csv
+/usr/agena/data/viking2.txt
 # Libraries
 /usr/agena/lib/abci.agn
 /usr/agena/lib/abci.so
@@ -375,32 +378,33 @@ rm -rf $RPM_BUILD_ROOT
 /usr/agena/lib/fractals.so
 /usr/agena/lib/gdi.agn
 /usr/agena/lib/gdi.so
+/usr/agena/lib/gmp.agn
+/usr/agena/lib/gmp.so
 /usr/agena/lib/gzip.so
 /usr/agena/lib/iconv.agn
 /usr/agena/lib/iconv.so
-/usr/agena/lib/ival.so
 /usr/agena/lib/ival.agn
+/usr/agena/lib/ival.so
 /usr/agena/lib/kiss.agn
 /usr/agena/lib/library.agn
 /usr/agena/lib/maple.agn
 /usr/agena/lib/mapm.agn
 /usr/agena/lib/mapm.so
 /usr/agena/lib/minizip.so
-/usr/agena/lib/gmp.agn
-/usr/agena/lib/gmp.so
 /usr/agena/lib/mpfr.agn
 /usr/agena/lib/mpfr.so
 /usr/agena/lib/net.agn
 /usr/agena/lib/net.so
+/usr/agena/lib/numpy.agn
 /usr/agena/lib/phones.agn
 /usr/agena/lib/phones.so
 /usr/agena/lib/readstat.agn
 /usr/agena/lib/readstat.so
-/usr/agena/lib/strhash.so
-/usr/agena/lib/strmap.so
 /usr/agena/lib/skycrane.agn
 /usr/agena/lib/skycrane.so
 /usr/agena/lib/sqlite.so
+/usr/agena/lib/strhash.so
+/usr/agena/lib/strmap.so
 /usr/agena/lib/tar.agn
 /usr/agena/lib/telex.agn
 /usr/agena/lib/testlib.so
