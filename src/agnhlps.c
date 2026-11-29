@@ -22029,7 +22029,7 @@ LUALIB_API int tools_isnonposint (double x) {  /* x <= 0 and integral x, 2.29.2;
 
 
 /* Is x an unsigned int ?  2.16.11, bits: 16 = 2-byte uint, 32 = 4-byte uint, etc. */
-LUALIB_API int tools_isuint (double x, int bits) {
+int _tools_isuint (double x, int bits) {
   int32_t hx, ux;
   uint32_t i, lx;
   EXTRACT_WORDS(hx, lx, x);
@@ -22052,6 +22052,81 @@ LUALIB_API int tools_isuint (double x, int bits) {
     i = ((uint32_t)(0xffffffff)) >> (ux - 20);
     return ((lx & i) == 0) && (hx >> 31 == 0);
   }
+}
+
+LUALIB_API int tools_isuint (double x, int bits) {
+  int32_t hx, ux;
+  uint32_t i, lx;
+  EXTRACT_WORDS(hx, lx, x);
+  if (((hx & 0x7fffffff) | lx) == 0)  /* x == +0.0 or -0.0 */
+    return 1;
+  if (hx & 0x80000000)                /* negative (< 0) */
+    return 0;
+  ux = ((((uint32_t)hx) >> 20) & 0x7ff) - 0x3ff;
+  if (ux < 0 || ux > bits - 1)  /* |x| < 1 or >= 2^bits (also catches inf/nan) */
+    return 0;
+  if (ux < 20) {
+    i = 0x000fffff >> ux;
+    return ((hx & i) | lx) == 0;
+  } else if (ux < 52) {
+    i = ((uint32_t)0xffffffff) >> (ux - 20);
+    return (lx & i) == 0;
+  }
+  return 1;  /* 2^52 <= x < 2^bits: all mantissa bits are integer */
+}
+
+
+/* Is x a signed two's-complement integer fitting in `bits` (e.g. 8, 16, 32, 64) ?  7.13.0 */
+LUALIB_API int tools_issint (double x, int bits) {
+  int32_t hx, ux;
+  uint32_t i, lx;
+  EXTRACT_WORDS(hx, lx, x);
+  if (((hx & 0x7fffffff) | lx) == 0)  /* x == +0.0 or -0.0 */
+    return 1;
+  ux = ((((uint32_t)hx) >> 20) & 0x7ff) - 0x3ff;
+  if (ux < 0)                         /* |x| < 1 */
+    return 0;
+  if (hx & 0x80000000) {              /* negative: allow down to -2^(bits - 1) */
+    if (ux == bits - 1)
+      return ((hx & 0x000fffff) | lx) == 0;  /* exact -2^(bits - 1) boundary */
+    if (ux > bits - 2)
+      return 0;
+  } else {                            /* positive: allow up to 2^(bits - 1) - 1 */
+    if (ux > bits - 2)
+      return 0;
+  }
+  if (ux < 20) {
+    i = 0x000fffff >> ux;
+    return ((hx & i) | lx) == 0;
+  } else if (ux < 52) {
+    i = ((uint32_t)0xffffffff) >> (ux - 20);
+    return (lx & i) == 0;
+  }
+  return 1;  /* |x| >= 2^52 within bounds: all mantissa bits are integer */
+}
+
+/*
+ * Returns 1 if 'v' can be represented as a 32-bit IEEE-754 float
+ * without losing any precision or sign bit; returns 0 otherwise.
+ * Written by Gemini AI, 27/11/2026, 7.13.0
+ */
+LUALIB_API int tools_fitsinfloat32 (double v) {
+  /* NaN and +/-Infinity always round-trip cleanly as 32-bit float */
+  if (isnan(v) || isinf(v)) {
+    return 1;
+  }
+  /* Check finite magnitude bounds of IEEE-754 binary32 */
+  if (v < -(double)FLT_MAX || v > (double)FLT_MAX) {
+    return 0;
+  }
+  /* Force actual 32-bit rounding even on 32-bit x86 (x87 80-bit FPU) */
+  volatile float f = (float)v;
+  double roundtrip = (double)f;
+  /* Preserve negative zero (-0.0 vs +0.0) */
+  if (v == 0.0) {
+    return signbit(v) == signbit(roundtrip);
+  }
+  return roundtrip == v;
 }
 
 

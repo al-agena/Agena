@@ -50,12 +50,68 @@ LUALIB_API int (luaopen_readstat) (lua_State *L);
 #define READSTAT_HANDLER_OK 0
 #endif
 
+/* Helper: Check if filename ends with .dta (case-insensitive) */
+static int is_dta_file (const char *filename) {
+  if (!filename) return 0;
+  size_t len = strlen(filename);
+  return (len >= 4 && strcasecmp(filename + len - 4, ".dta") == 0);
+}
+
+/* Helper to match file extension case-insensitively */
+static int has_ext_ci (const char *filename, const char *ext) {
+  size_t i;
+  if (!filename || !ext) return 0;
+  size_t flen = strlen(filename);
+  size_t elen = strlen(ext);
+  if (flen < elen) return 0;
+  const char *fext = filename + (flen - elen);
+  for (i=0; i < elen; i++) {
+    char c1 = fext[i];
+    char c2 = ext[i];
+    if (c1 >= 'A' && c1 <= 'Z') c1 += ('a' - 'A');
+    if (c2 >= 'A' && c2 <= 'Z') c2 += ('a' - 'A');
+    if (c1 != c2) return 0;
+  }
+  return 1;
+}
+
+static const char *const enc_names[] = {
+  "UTF-8",
+  "WINDOWS-1252",
+  "WINDOWS-1250",
+  "ISO-8859-1",
+  "ISO-8859-15",
+  "CP850",
+  "CP437",
+  "MACROMAN",
+  NULL
+};
+
+/* Maps string -> 1-based integer ID (returns 0 if unknown) */
+static int enc_to_id (const char *name) {
+  int i;
+  for (i=0; enc_names[i] != NULL; i++) {
+    if (tools_streq_ci(name, enc_names[i])) {
+      return i + 1;
+    }
+  }
+  return 0;
+}
+
+/* Maps 1-based integer ID -> static C string literal (returns NULL if 0) */
+static const char *id_to_enc (int id) {
+  if (id >= 1 && id <= (int)(sizeof(enc_names) / sizeof(enc_names[0])) - 1) {
+    return enc_names[id - 1];
+  }
+  return NULL;
+}
 
 #define AGN_MAXFIELDS 16*1024
 /* Theoretically an SPSS .sav file can have 2,147,483,647 = 2^31-1 columns */
-static int *aux_checkreadoptions (lua_State *L, int pos, int *nargs, const char *procname) {
-  int checkoptions = 1;  /* check n options; CHANGE THIS if you add/delete options */
+static int *aux_checkreadoptions (lua_State *L, int pos, int *nargs, int *enc_id, const char *procname) {
+  int checkoptions = 2;  /* check n options; CHANGE THIS if you add/delete options */
   int *fields = NULL;
+  *enc_id = 0;
   while (checkoptions-- && *nargs >= pos && lua_ispair(L, *nargs)) {
     agn_pairgetiall(L, *nargs);  /* get left, right value, set to stack index -2, -1 */
     /* check for properly allocated slots will be done by agn_pairgetiall() */
@@ -85,6 +141,20 @@ static int *aux_checkreadoptions (lua_State *L, int pos, int *nargs, const char 
         }
         /* > readstat.read('../testall/hotel.sav', fields=[20 (invalid), 5 (valid), 1 (valid), 2 (valid)]) yields:
            fields[19]=1, fields[4]=2, fields[0]=3, fields[1]=4 */
+      } else if (enc_id && tools_streq(option, "encoding")) {  /* new 7.13.0 */
+        if (!agn_isstring(L, -1)) {
+          agn_poptoptwo(L);
+          xfree(fields);
+          luaL_error(L, "Error in " LUA_QS ": string expected with " LUA_QS " option.", procname, "encoding");
+          return NULL;
+        }
+        *enc_id = enc_to_id(agn_tostring(L, -1));
+        if (*enc_id == 0) {
+          agn_poptoptwo(L);
+          xfree(fields);
+          luaL_error(L, "Error in " LUA_QS ": unknown encoding.", procname);
+          return NULL;
+        }
       } else {
         agn_poptoptwo(L);
         luaL_error(L, "Error in " LUA_QS ": unknown option " LUA_QS ".", procname, option);
@@ -157,7 +227,7 @@ static int handle_variable (int index, readstat_variable_t *variable,
   if (ctx->fields) {
     if (idx > AGN_MAXFIELDS) {
       xfree(ctx->fields);
-      luaL_error(L, "Error in " LUA_QS ": column %d out-of-range.", "readstat.read", idx);
+      luaL_error(L, "Error in " LUA_QS ": column %d out-of-range.", "readstat.load", idx);
     }
     int pos = ctx->fields[idx - 1];
     if (pos == 0) return READSTAT_HANDLER_OK;
@@ -287,7 +357,7 @@ static int handle_data (int row_index, readstat_variable_t *variable, readstat_v
   if (ctx->fields) {
     if (idx > AGN_MAXFIELDS) {
       xfree(ctx->fields);
-      luaL_error(L, "Error in " LUA_QS ": column %d out-of-range.", "readstat.read", idx);
+      luaL_error(L, "Error in " LUA_QS ": column %d out-of-range.", "readstat.load", idx);
     }
     int pos = ctx->fields[idx - 1];
     if (pos == 0) return READSTAT_HANDLER_OK;
@@ -325,15 +395,18 @@ static int handle_data (int row_index, readstat_variable_t *variable, readstat_v
   return READSTAT_HANDLER_OK;
 }
 
-/* Main parsing wrapper: readstat.read("file.sav") */
-static int readstat_read (lua_State *L) {
-  int *fields, nargs = lua_gettop(L);
+/* Main parsing wrapper: readstat.load("file.sav"), for `readstat.read` wrapper see `lib/readstat.agn` */
+static int readstat_load (lua_State *L) {
+  int *fields, encoding, nargs = lua_gettop(L);
   const char *filename = luaL_checkstring(L, 1);
   if (!tools_exists(filename)) {
-    luaL_error(L, "Error in " LUA_QS ": file does not exist, is inaccessible or of wrong format.", "readstat.read");
+    luaL_error(L, "Error in " LUA_QS ": file does not exist, is inaccessible or of wrong format.", "readstat.load");
   }
-  fields = aux_checkreadoptions(L, 2, &nargs, "readstat.read");
+  fields = aux_checkreadoptions(L, 2, &nargs, &encoding, "readstat.load");
   readstat_parser_t *parser = readstat_parser_init();
+  if (encoding > 0) {  /* 7.13.0 */
+    readstat_set_file_character_encoding(parser, id_to_enc(encoding));
+  }
   readstat_set_metadata_handler(parser, &handle_metadata);
   readstat_set_variable_handler(parser, &handle_variable);
   readstat_set_value_handler(parser, &handle_data);
@@ -354,13 +427,25 @@ static int readstat_read (lua_State *L) {
   lua_newtable(L);
   lua_settable(L, -3);
   l_readstat_ctx_t ctx = { .L = L, .columns_count = 0, .fields = fields };
-  readstat_error_t error = readstat_parse_sav(parser, filename, &ctx);
+  readstat_error_t error;
+  if (is_dta_file(filename)) {
+    error = readstat_parse_dta(parser, filename, &ctx);
+  } else if (has_ext_ci(filename, ".sas7bdat")) {
+    error = readstat_parse_sas7bdat(parser, filename, &ctx);
+  } else if (has_ext_ci(filename, ".sas7bcat")) {
+    error = readstat_parse_sas7bcat(parser, filename, &ctx);
+  } else if (has_ext_ci(filename, ".xpt")) {
+    error = readstat_parse_xport(parser, filename, &ctx);
+  } else if (has_ext_ci(filename, ".por")) {
+    error = readstat_parse_por(parser, filename, &ctx);
+  } else {
+    /* Handles .sav and .zsav */
+    error = readstat_parse_sav(parser, filename, &ctx);
+  }
   readstat_parser_free(parser);
   xfree(fields);
-  if (error != READSTAT_OK) {
-    lua_pushnil(L);
-    lua_pushstring(L, readstat_error_message(error));
-    return 2;
+  if (error != READSTAT_OK) {  /* 7.13.0 change */
+    luaL_error(L, "Error in " LUA_QS ": %s.", "readstat.load", readstat_error_message(error));
   }
   return 1;
 }
@@ -388,12 +473,84 @@ long int handle_write (const void *pos, size_t len, void *user_ctx) {
 }
 #endif
 
+static readstat_type_t detect_dta_numeric_type (lua_State *L, int data_tbl_idx, int row_count, int col_idx) {
+  int all_integers = 1;
+  int fits_float = 1;
+  double min_val = DBL_MAX;
+  double max_val = -DBL_MAX;
+  int has_non_missing = 0;
+  int r;
+  for (r=1; r <= row_count; r++) {
+    lua_rawgeti(L, data_tbl_idx, r);
+    if (lua_istable(L, -1)) {
+      lua_rawgeti(L, -1, col_idx);
+      if (!lua_isnil(L, -1)) {
+        int exception = 0;
+        lua_Number n = (lua_isboolean(L, -1)) ? lua_toboolean(L, -1) : agn_tonumberx(L, -1, &exception);
+        if (!exception && !isnan((double)n)) {
+          double v = (double)n;
+          has_non_missing = 1;
+          if (v < min_val) min_val = v;
+          if (v > max_val) max_val = v;
+          if (all_integers && floor(v) != v) {
+            all_integers = 0;
+          }
+          if (fits_float && !tools_fitsinfloat32(v)) {
+            fits_float = 0;
+          }
+        }
+      }
+      lua_pop(L, 1); /* pop cell */
+    }
+    lua_pop(L, 1); /* pop row */
+  }
+
+  if (!has_non_missing) {
+    return READSTAT_TYPE_INT8;
+  }
+  if (all_integers) {
+    if (min_val >= -127.0 && max_val <= 100.0) return READSTAT_TYPE_INT8;
+    if (min_val >= -32767.0 && max_val <= 32740.0) return READSTAT_TYPE_INT16;
+    if (min_val >= -2147483647.0 && max_val <= 2147483620.0) return READSTAT_TYPE_INT32;
+  }
+  if (fits_float && min_val >= -1.7e38 && max_val <= 1.7e38) {
+    return READSTAT_TYPE_FLOAT;
+  }
+  return READSTAT_TYPE_DOUBLE;
+}
+
+static void sanitize_xpt_name (const char *src, char out[9]) {
+  const char *in = (src && src[0] != '\0') ? src : "UNKNOWN";
+  size_t i, j = 0;
+  for (i=0; in[i] != '\0' && j < 8; i++) {
+    unsigned char ch = (unsigned char)in[i];
+    if (ch >= 'a' && ch <= 'z') {
+      out[j++] = (char)(ch - ('a' - 'A'));
+    } else if ((ch >= 'A' && ch <= 'Z') || (ch >= '0' && ch <= '9') || ch == '_') {
+      /* First character in SAS cannot be a digit */
+      if (j == 0 && ch >= '0' && ch <= '9') {
+        out[j++] = '_';
+        if (j < 8) out[j++] = (char)ch;
+      } else {
+        out[j++] = (char)ch;
+      }
+    } else {
+      out[j++] = '_';
+    }
+  }
+  if (j == 0) {
+    out[j++] = 'V';
+  }
+  out[j] = '\0';
+}
+
 /* Main writing wrapper: readstat.write("output.sav", data_table) */
-static int aux_checksaveoptions (lua_State *L, int pos, int *nargs, readstat_compress_t *compression, const char *procname) {
+static int aux_checksaveoptions (lua_State *L, int pos, int *nargs, readstat_compress_t *compression, int *dta_version, const char *procname) {
   int checkoptions, rc;
   rc = 0;
   /* default compression if no option has been given or there is no compression field */
   *compression = READSTAT_COMPRESS_ROWS;
+  *dta_version = 118;  /* Default Stata 14/15+ UTF-8 format */
   lua_pushstring(L, "compression");
   lua_gettable(L, 1);  /* Get compression field */
   if (agn_isstring(L, -1)) {
@@ -409,7 +566,7 @@ static int aux_checksaveoptions (lua_State *L, int pos, int *nargs, readstat_com
     }
   }
   lua_pop(L, 1);
-  checkoptions = 1;  /* check n options; CHANGE THIS if you add/delete options */
+  checkoptions = 2;  /* check n options; CHANGE THIS if you add/delete options */
   /* check for properly allocated slots will be done by agn_pairgetiall() */
   while (checkoptions-- && *nargs >= pos && lua_ispair(L, *nargs)) {
     agn_pairgetiall(L, *nargs);  /* get left, right value, set to stack index -2, -1, 7.7.8 */
@@ -426,6 +583,8 @@ static int aux_checksaveoptions (lua_State *L, int pos, int *nargs, readstat_com
         } else {
           luaL_error(L, "Error in " LUA_QS ": unknown compression " LUA_QS ".", procname, comp);
         }
+      } else if (tools_streq(option, "version")) {
+        *dta_version = (int)agn_checkinteger(L, -1);
       } else {
         agn_poptoptwo(L);
         luaL_error(L, "Error in " LUA_QS ": unknown option " LUA_QS ".", procname, option);
@@ -440,10 +599,15 @@ static int aux_checksaveoptions (lua_State *L, int pos, int *nargs, readstat_com
 
 static int readstat_write (lua_State *L) {
   const char *filename = luaL_checkstring(L, 2);
+  int is_dta = is_dta_file(filename);
+  int is_xpt = has_ext_ci(filename, ".xpt");
+  int is_por = has_ext_ci(filename, ".por");
+  int is_sas = has_ext_ci(filename, ".sas7bdat") || is_xpt;
   luaL_checktype(L, 1, LUA_TTABLE);  /* Ensure parameter 2 is the data table */
   int nargs = lua_gettop(L);
   readstat_compress_t compression = READSTAT_COMPRESS_ROWS;
-  aux_checksaveoptions(L, 3, &nargs, &compression, "readstat.write");
+  int dta_version = 118;
+  aux_checksaveoptions(L, 3, &nargs, &compression, &dta_version, "readstat.write");
   FILE *f = fopen(filename, "wb");
   if (!f) {
     luaL_error(L, "Error in " LUA_QS ": cannot open output file for writing.", "readstat.write");
@@ -507,22 +671,41 @@ static int readstat_write (lua_State *L) {
         size_t storage_width = 0;
         if (v_type && strcmp(v_type, "string") == 0) {
           rs_type = READSTAT_TYPE_STRING;
-          /* Parse byte width from SPSS string format like "A4" -> 4 */
-          if (v_format && (v_format[0] == 'A' || v_format[0] == 'a') && v_format[1] != '\0') {
-            long parsed = strtol(v_format + 1, NULL, 10);
-            if (parsed > 0) {
-              storage_width = (size_t)parsed;
+          /* Parse byte width from SPSS "A#" or Stata "%#s" format */
+          if (v_format && v_format[0] != '\0') {
+            if ((v_format[0] == 'A' || v_format[0] == 'a') && v_format[1] != '\0') {
+              long parsed = strtol(v_format + 1, NULL, 10);
+              if (parsed > 0) storage_width = (size_t)parsed;
+            } else if (v_format[0] == '%') {
+              const char *p = v_format + 1;
+              if (*p == '-' || *p == '~') p++;
+              long parsed = strtol(p, NULL, 10);
+              if (parsed > 0) storage_width = (size_t)parsed;
             }
           }
-          /* Fallback if no valid "A#" format was provided */
           if (storage_width == 0) {
-            storage_width = 255;
+            storage_width = is_dta ? 244 : 255;
           }
         }
+        if (is_dta && rs_type == READSTAT_TYPE_DOUBLE) {
+          lua_pushstring(L, "data");
+          lua_gettable(L, 1);
+          if (lua_istable(L, -1)) {
+            int n_rows = lua_rawlen(L, -1);
+            rs_type = detect_dta_numeric_type(L, lua_gettop(L), n_rows, i);
+          }
+          lua_pop(L, 1);
+        }
         /* Register variable pointer into tracking list with proper storage_width */
+        char safe_name[32];
+        const char *final_name = v_name ? v_name : "UNKNOWN";
+        if (is_xpt || is_por) {
+          sanitize_xpt_name(final_name, safe_name);
+          final_name = safe_name;
+        }
         variables_list[i - 1] = readstat_add_variable(
             writer,
-            v_name ? v_name : "UNKNOWN",
+            final_name,
             rs_type,
             storage_width
         );
@@ -530,15 +713,27 @@ static int readstat_write (lua_State *L) {
           if (v_label) {
             readstat_variable_set_label(variables_list[i - 1], v_label);
           }
-          /* Set display format if present, otherwise assign a valid default */
-          if (v_format && v_format[0] != '\0') {
-            readstat_variable_set_format(variables_list[i - 1], v_format);
-          } else if (rs_type == READSTAT_TYPE_DOUBLE) {
-            readstat_variable_set_format(variables_list[i - 1], "F8.4");
-          } else if (rs_type == READSTAT_TYPE_STRING) {
-            char default_fmt[32];
-            snprintf(default_fmt, sizeof(default_fmt), "A%zu", storage_width);
-            readstat_variable_set_format(variables_list[i - 1], default_fmt);
+          if (is_dta) {
+            /* Stata formats start with '%' */
+            if (v_format && v_format[0] == '%') {
+              readstat_variable_set_format(variables_list[i - 1], v_format);
+            }
+          } else if (is_sas) {
+            /* SAS formats never start with '%' or 'A'; let ReadStat auto-format if omitted */
+            if (v_format && v_format[0] != '\0' && v_format[0] != '%' && v_format[0] != 'A') {
+              readstat_variable_set_format(variables_list[i - 1], v_format);
+            }
+          } else {
+            /* SPSS (.sav / .zsav / .por) formats */
+            if (v_format && v_format[0] != '\0') {
+              readstat_variable_set_format(variables_list[i - 1], v_format);
+            } else if (rs_type == READSTAT_TYPE_DOUBLE) {
+              readstat_variable_set_format(variables_list[i - 1], "F8.4");
+            } else if (rs_type == READSTAT_TYPE_STRING) {
+              char default_fmt[32];
+              snprintf(default_fmt, sizeof(default_fmt), "A%zu", storage_width);
+              readstat_variable_set_format(variables_list[i - 1], default_fmt);
+            }
           }
           /* 1.6 WRITE BACK MISSING VALUES RULES */
           lua_pushstring(L, "missing_rules");
@@ -617,13 +812,19 @@ static int readstat_write (lua_State *L) {
           lua_pushstring(L, dict_name);
           lua_gettable(L, -2);
           if (lua_istable(L, -1)) {
-            readstat_label_set_t *label_set = readstat_add_label_set(writer, READSTAT_TYPE_DOUBLE, dict_name);
+            readstat_type_t lbl_type = is_dta ? READSTAT_TYPE_INT32 : READSTAT_TYPE_DOUBLE;
+            readstat_label_set_t *label_set = readstat_add_label_set(writer, lbl_type, dict_name);
             if (label_set) {
               lua_pushnil(L);
               while (lua_next(L, -2) != 0) {
-                double cat_code = lua_tonumber(L, -2);
                 const char *cat_label = lua_tostring(L, -1);
-                readstat_label_double_value(label_set, cat_code, cat_label);
+                if (is_dta) {
+                  int32_t cat_code = (int32_t)lua_tointeger(L, -2);
+                  readstat_label_int32_value(label_set, cat_code, cat_label);
+                } else {
+                  double cat_code = lua_tonumber(L, -2);
+                  readstat_label_double_value(label_set, cat_code, cat_label);
+                }
                 lua_pop(L, 1);
               }
               /* Bind this label set to EVERY variable that shares it */
@@ -652,8 +853,30 @@ static int readstat_write (lua_State *L) {
   } else {
     row_count = lua_rawlen(L, -1);
   }
-  readstat_writer_set_compression(writer, compression);  /* 7.12.7 */
-  readstat_error_t error = readstat_begin_writing_sav(writer, f, row_count);
+  readstat_error_t error;
+#ifdef ZZZ
+  if (is_dta) {
+    readstat_writer_set_file_format_version(writer, dta_version);
+    error = readstat_begin_writing_dta(writer, f, row_count);
+  } else {
+    readstat_writer_set_compression(writer, compression);
+    error = readstat_begin_writing_sav(writer, f, row_count);
+  }
+#endif
+  if (is_dta) {
+    readstat_writer_set_file_format_version(writer, dta_version);
+    error = readstat_begin_writing_dta(writer, f, row_count);
+  } else if (has_ext_ci(filename, ".sas7bdat")) {
+    error = readstat_begin_writing_sas7bdat(writer, f, row_count);
+  } else if (has_ext_ci(filename, ".xpt")) {
+    readstat_writer_set_file_format_version(writer, 5); /* XPORT v5 is universal (FDA/SAS/R) */
+    error = readstat_begin_writing_xport(writer, f, row_count);
+  } else if (has_ext_ci(filename, ".por")) {
+    error = readstat_begin_writing_por(writer, f, row_count);
+  } else {
+    readstat_writer_set_compression(writer, compression);
+    error = readstat_begin_writing_sav(writer, f, row_count);
+  }
   if (error == READSTAT_OK && row_count > 0) {
     /* --- PHASE 4: ITERATE ROWS AND WRITE CELL VALUES ---, fixed 7.12.11 to properly write strings */
     int r;
@@ -674,6 +897,7 @@ static int readstat_write (lua_State *L) {
             } else {
               readstat_insert_string_value(writer, variable, str);
             }
+#ifdef ZZZ
           } else {  /* 7.12.12 extension for Booleans and non-convertible data */
             int exception = 0;
             lua_Number n = (lua_isboolean(L, -1)) ? lua_toboolean(L, -1) : agn_tonumberx(L, -1, &exception);
@@ -681,6 +905,32 @@ static int readstat_write (lua_State *L) {
               readstat_insert_missing_value(writer, variable);
             } else {
               readstat_insert_double_value(writer, variable, n);
+            }
+          }
+#endif
+          } else {  /* 7.12.12 extension for Booleans and non-convertible data */
+            int exception = 0;
+            lua_Number n = (lua_isboolean(L, -1)) ? lua_toboolean(L, -1) : agn_tonumberx(L, -1, &exception);
+            if (exception || isnan((double)n)) {
+              readstat_insert_missing_value(writer, variable);
+            } else {
+              switch (readstat_variable_get_type(variable)) {
+                case READSTAT_TYPE_INT8:
+                  readstat_insert_int8_value(writer, variable, (int8_t)n);
+                  break;
+                case READSTAT_TYPE_INT16:
+                  readstat_insert_int16_value(writer, variable, (int16_t)n);
+                  break;
+                case READSTAT_TYPE_INT32:
+                  readstat_insert_int32_value(writer, variable, (int32_t)n);
+                  break;
+                case READSTAT_TYPE_FLOAT:
+                  readstat_insert_float_value(writer, variable, (float)n);
+                  break;
+                default:
+                  readstat_insert_double_value(writer, variable, (double)n);
+                  break;
+              }
             }
           }
           lua_pop(L, 1);
@@ -692,15 +942,16 @@ static int readstat_write (lua_State *L) {
   }
   lua_pop(L, 1);  /* Pop data.rows sub-table */
   /* --- PHASE 5: CLEANUP & FLUSH METADATA --- */
-  readstat_end_writing(writer);
+  if (error == READSTAT_OK) {
+    error = readstat_end_writing(writer);
+  }
   readstat_writer_free(writer);
   fclose(f);
-  if (error != READSTAT_OK) {
-    lua_pushnil(L);
-    lua_pushstring(L, readstat_error_message(error));
-    return 2;
+  if (error != READSTAT_OK) {  /* 7.13.0 change */
+    luaL_error(L, "Error in " LUA_QS ": %s.", "readstat.write", readstat_error_message(error));
+  } else {
+    lua_pushboolean(L, 1);
   }
-  lua_pushboolean(L, 1);
   return 1;
 }
 
@@ -734,12 +985,23 @@ static int iter_handle_data (int row_index, readstat_variable_t *variable,
   if (row_index < 0 || var_index < 0 || ctx->col_count <= 0) {
     return READSTAT_HANDLER_OK;
   }
+#ifdef ZZZ
   /* Always update max_cell first so trailing empty cells in the last row don't truncate row_count */
   int flat_idx = (row_index * ctx->col_count) + var_index + 1;
   if (flat_idx > ctx->max_cell) {
     ctx->max_cell = flat_idx;
   }
   if (readstat_value_is_system_missing(value)) {
+    return READSTAT_HANDLER_OK;
+  }
+#endif
+  /* Use lua_Integer to prevent 32-bit signed overflow on large SAS/Stata datasets */
+  lua_Integer flat_idx = ((lua_Integer)row_index * (lua_Integer)ctx->col_count) + var_index + 1;
+  if (flat_idx > ctx->max_cell) {
+    ctx->max_cell = flat_idx;
+  }
+  /* Catches both system missing AND Stata/SAS tagged missing (.a-.z, ._) */
+  if (readstat_value_is_missing(value, variable)) {
     return READSTAT_HANDLER_OK;
   }
   readstat_type_t type = readstat_value_type(value);
@@ -778,9 +1040,23 @@ static int iter (lua_State *L) {
   lua_pushinteger(L, current_row + 1);
   lua_replace(L, lua_upvalueindex(4));
   lua_createtable(L, col_count, 0);
+#ifdef ZZZ
   int c, base = current_row * col_count;
   for (c=1; c <= col_count; c++) {
     lua_rawgeti(L, lua_upvalueindex(1), base + c);
+    if (lua_isnil(L, -1)) {
+      lua_pop(L, 1); /* Leave hole at key c */
+    } else {
+      lua_rawseti(L, -2, c);
+    }
+  }
+#endif
+  int c;
+  lua_Integer base = current_row * col_count;
+  for (c = 1; c <= (int)col_count; c++) {
+    /* Use lua_pushinteger + lua_rawget instead of lua_rawgeti so indices > INT_MAX work in Lua 5.1 */
+    lua_pushinteger(L, base + c);
+    lua_rawget(L, lua_upvalueindex(1));
     if (lua_isnil(L, -1)) {
       lua_pop(L, 1); /* Leave hole at key c */
     } else {
@@ -813,6 +1089,7 @@ static int readstat_iterate (lua_State *L) {
   }
   readstat_set_variable_handler(parser, &iter_handle_variable);
   readstat_set_value_handler(parser, &iter_handle_data);
+#ifdef ZZZ
   readstat_error_t error = readstat_parse_sav(parser, filename, &ctx);
   readstat_parser_free(parser);
   if (error != READSTAT_OK) {
@@ -827,6 +1104,35 @@ static int readstat_iterate (lua_State *L) {
   lua_pushinteger(L, 0);
   /* 3. Consume slots 2, 3, 4, 5 (table + 3 numbers) and return the iterator */
   lua_pushcclosure(L, iter, 4);
+#endif
+  readstat_error_t error;
+  if (is_dta_file(filename)) {
+    error = readstat_parse_dta(parser, filename, &ctx);
+  } else if (has_ext_ci(filename, ".sas7bdat")) {
+    error = readstat_parse_sas7bdat(parser, filename, &ctx);
+  } else if (has_ext_ci(filename, ".sas7bcat")) {
+    error = readstat_parse_sas7bcat(parser, filename, &ctx);
+  } else if (has_ext_ci(filename, ".xpt")) {
+    error = readstat_parse_xport(parser, filename, &ctx);
+  } else if (has_ext_ci(filename, ".por")) {
+    error = readstat_parse_por(parser, filename, &ctx);
+  } else {
+    /* Handles .sav and .zsav */
+    error = readstat_parse_sav(parser, filename, &ctx);
+  }
+  readstat_parser_free(parser);
+  if (error != READSTAT_OK) {
+    luaL_error(L, "Error in " LUA_QS ": got readstat error %s.", "readstat.iterate",
+      readstat_error_message(error));
+    return 0;
+  }
+  lua_Integer row_count = (ctx.col_count > 0) ? (ctx.max_cell / ctx.col_count) : 0;
+  /* 2. Push the 3 numbers on top of the table (slots 3, 4, 5) */
+  lua_pushinteger(L, ctx.col_count);
+  lua_pushinteger(L, row_count);
+  lua_pushinteger(L, 0);
+  /* 3. Consume slots 2, 3, 4, 5 (table + 3 numbers) and return the iterator */
+  lua_pushcclosure(L, iter, 4);
   return 1;
 }
 
@@ -834,7 +1140,7 @@ static int readstat_iterate (lua_State *L) {
 /* Register the module functions for Lua 5.1 / Agena core */
 static const struct luaL_Reg readstat_funcs[] = {
   {"iterate", readstat_iterate},
-  {"read",    readstat_read},
+  {"load",    readstat_load},
   {"write",   readstat_write},
   {NULL,      NULL}
 };

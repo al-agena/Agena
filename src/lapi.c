@@ -5241,26 +5241,35 @@ LUA_API int agn_tisboolean (lua_State *L, int idx, int integralkeysonly) {
 }
 
 
-LUA_API int agn_tisbasic (lua_State *L, int idx, int integralkeysonly) {  /* 7.12.13 */
-  int i, rc;
+/* Returns true with an empty table, 7.12.13, rewritten 7.13.0 */
+LUA_API int agn_tisbasic (lua_State *L, int idx, int integralkeysonly) {
+  int i, c, nils;
   TValue *key, *val;
   Node *g;
   Table *t = hvalue(index2adr(L, idx));
   lua_lock(L);
-  rc = 1;
-  for (i=0; rc && i < t->sizearray; i++) {
+  c = nils = 0;
+  for (i=0; i < t->sizearray; i++, c++) {
     val = &t->array[i];
-    rc = (ttisnil(val) || ttisnumber(val) || ttisboolean(val) || ttisstring(val));
+    if (!(ttisnil(val) || ttisnumber(val) || ttisboolean(val) || ttisstring(val))) return 0;
+    if (ttisnil(val)) nils++;
   }
-  for (i=0; rc && i < sizenode(t); i++) {
+  for (i=0; i < sizenode(t); i++, c++) {
     g = gnode(t, i);
     key = key2tval(g);
     if (integralkeysonly && (!ttisnumber(key) || tools_isfrac(nvalue(key)))) continue;
     val = gval(g);
-    rc = (ttisnil(val) || ttisnumber(val) || ttisboolean(val) || ttisstring(val));
+    if (!(ttisnil(val) || ttisnumber(val) || ttisboolean(val) || ttisstring(val))) return 0;
+    if (ttisnil(val)) nils++;
   }
   lua_unlock(L);
-  return rc;
+  /* This is not better, but much slower: size_t a[12];
+  agn_tablestate(L, idx, a, 1); */
+  /* a[0] = actual number of elements currently stored in array part */
+  /* a[1] = actual number of elements currently stored in hash part */
+  /* The following returns false with isall([null], 'basic'), which is not want we want ... */
+  /* return (a[0] + a[1] == 0) ? 0 : (c && 1); */
+  return (t->sizearray + sizenode(t) == nils) ? 0 : (c && 1);
 }
 
 
@@ -5427,6 +5436,22 @@ LUA_API int agn_usisnumeric (lua_State *L, int idx) {  /* 3.19.2 */
 }
 
 
+LUA_API int agn_usisbasic (lua_State *L, int idx) {  /* 7.13.0 */
+  int i, c, nils;
+  TValue *val;
+  UltraSet *t = usvalue(index2adr(L, idx));
+  lua_lock(L);
+  c = nils = 0;  /* 3.19.2 fix */
+  for (i=0; i < sizenode(t); i++, c++) {
+    val = key2tval(gnode(t, i));
+    if (!(ttisnil(val) || ttisnumber(val) || ttisboolean(val) || ttisstring(val))) return 0;
+    if (ttisnil(val)) nils++;
+  }
+  lua_unlock(L);
+  return (nils == sizenode(t)) ? 0 : (c && 1);
+}
+
+
 /* Checks whether all elements in a sequence are of type number. 3.10.2 */
 LUA_API int agn_seqisnumber (lua_State *L, int idx) {
   int i;
@@ -5564,6 +5589,22 @@ LUA_API int agn_seqisboolean (lua_State *L, int idx) {
   }
   lua_unlock(L);
   return h->size && 1;  /* 3.19.2 fix */
+}
+
+
+LUA_API int agn_seqisbasic (lua_State *L, int idx) {  /* 7.13.0 */
+  int i, nils;
+  TValue *val;
+  Seq *h = seqvalue(index2adr(L, idx));
+  lua_lock(L);
+  nils = 0;
+  for (i=0; i < h->size; i++) {
+    val = seqitem(h, i);
+    if (!(ttisnil(val) || ttisnumber(val) || ttisboolean(val) || ttisstring(val))) return 0;
+    if (ttisnil(val)) nils++;
+  }
+  lua_unlock(L);
+  return (nils == h->size) ? 0 : (h->size && 1);
 }
 
 
@@ -5726,8 +5767,24 @@ LUA_API int agn_regisboolean (lua_State *L, int idx) {
       if (!ttisboolean(val)) return 0;
     }
   }
-  return c && 1;  /* 3.19.2 fix */
   lua_unlock(L);
+  return c && 1;  /* 3.19.2 fix */
+}
+
+
+LUA_API int agn_regisbasic (lua_State *L, int idx) {  /* 7.13.0 */
+  int i, c, nils;
+  TValue *val;
+  Reg *h = regvalue(index2adr(L, idx));
+  lua_lock(L);
+  c = nils = 0;  /* 3.19.2 fix */
+  for (i=0; i < h->top; i++, c++) {
+    val = regitem(h, i);
+    if (!(ttisnil(val) || ttisnumber(val) || ttisboolean(val) || ttisstring(val))) return 0;
+    if (ttisnil(val)) nils++;
+  }
+  lua_unlock(L);
+  return (nils == h->top) ? 0 : (c && 1);
 }
 
 
@@ -5817,6 +5874,8 @@ LUA_API int agn_usisall (lua_State *L, int idx, const char *procname) {
     lua_pushboolean(L, agn_usisnonnegative(L, idx));
   else if (tools_streq(type, "numeric"))  /* 3.19.2 extension */
     lua_pushboolean(L, agn_usisnumeric(L, idx));
+  else if (tools_streq(type, "basic"))  /* 7.13.0 extension */
+    lua_pushboolean(L, agn_usisbasic(L, idx));
   else
     luaL_error(L, "Error in " LUA_QS ": unsupported type " LUA_QS ".", procname, type);
   return 1;
@@ -5853,6 +5912,8 @@ LUA_API int agn_seqisall (lua_State *L, int idx, const char *procname) {
     lua_pushboolean(L, agn_seqisnonnegative(L, idx));
   else if (tools_streq(type, "numeric"))  /* 3.19.2 extension */
     lua_pushboolean(L, agn_seqisnumeric(L, idx));
+  else if (tools_streq(type, "basic"))  /* 7.13.0 extension */
+    lua_pushboolean(L, agn_seqisbasic(L, idx));
   else
     luaL_error(L, "Error in " LUA_QS ": unsupported type " LUA_QS ".", "sequences.isall", type);
   return 1;
@@ -5891,6 +5952,8 @@ LUA_API int agn_regisall (lua_State *L, int idx, const char *procname) {
     lua_pushboolean(L, agn_regisnumeric(L, idx));
   else if (tools_streq(type, llex_token2str(TK_NULL)))  /* 4.10.3 extension */
     lua_pushboolean(L, agn_regisnil(L, idx));
+  else if (tools_streq(type, "basic"))  /* 7.13.0 extension */
+    lua_pushboolean(L, agn_regisbasic(L, idx));
   else
     luaL_error(L, "Error in " LUA_QS ": unsupported type " LUA_QS ".", procname, type);
   return 1;

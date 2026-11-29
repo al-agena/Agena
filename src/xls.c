@@ -386,7 +386,7 @@ static int xls_read (lua_State *L) {
     return read_xls_legacy(L, filename, sheetname, convert, fields);
   } else if (fmt != 1) {
     xfree(fields);
-    luaL_error(L, "Error in " LUA_QS ": unrecognised Excel file format.", "xls.read");
+    luaL_error(L, "Error in " LUA_QS ": unrecognised file format.", "xls.read");
   }
   /* OOXML (.xlsx) via xlsxio */
   xlsxioreader xlsxioread = xlsxioread_open(filename);
@@ -850,7 +850,7 @@ static int xls_iterate (lua_State *L) {
     return xls_iterate_legacy(L, filename, sheetname, convert, fields);
   } else if (fmt != 1) {
     xfree(fields);
-    return luaL_error(L, "Error in " LUA_QS ": unrecognised Excel file format.", "xls.iterate");
+    return luaL_error(L, "Error in " LUA_QS ": unrecognised file format.", "xls.iterate");
   }
   xlsx_iter_t *it = (xlsx_iter_t *)lua_newuserdata(L, sizeof(xlsx_iter_t));
   it->reader = NULL;

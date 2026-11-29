@@ -4984,6 +4984,24 @@ static int math_ge (lua_State *L) {
 }
 
 
+static int math_isuint (lua_State *L) {  /* new 7.13.0 */
+  lua_pushboolean(L, tools_isuint(agn_checknumber(L, 1), agn_checkposint(L, 2)));
+  return 1;
+}
+
+
+static int math_isint (lua_State *L) {  /* new 7.13.0 */
+  lua_pushboolean(L, tools_issint(agn_checknumber(L, 1), agn_checkposint(L, 2)));
+  return 1;
+}
+
+
+static int math_isfloat (lua_State *L) {  /* new 7.13.0 */
+  lua_pushboolean(L, tools_fitsinfloat32(agn_checknumber(L, 1)));
+  return 1;
+}
+
+
 static const luaL_Reg mathlib[] = {
   {"accu", math_accu},                    /* added on May 26, 2018 */
   {"add", math_add},                      /* added on September 24, 2022 */
@@ -5034,7 +5052,9 @@ static const luaL_Reg mathlib[] = {
   {"intdivide", math_intdivide},          /* added on September 24, 2022 */
   {"invlerp", math_invlerp},              /* added on May 18, 2025 */
   {"isexceptional", math_isexceptional},  /* added on February 12, 2026 */
+  {"isfloat", math_isfloat},              /* added on November 28, 2026 */
   {"isinfinity", math_isinfinity},        /* added on October 19, 2015 */
+  {"isint", math_isint},                  /* added on November 28, 2026 */
   {"isirregular", math_isirregular},      /* added on March 05, 2017 */
   {"isminuszero", math_isminuszero},      /* added on August 12, 2015 */
   {"isnormal", math_isnormal},            /* added on April 08, 2022 */
@@ -5042,6 +5062,7 @@ static const luaL_Reg mathlib[] = {
   {"ispow2", math_ispow2},                /* added on January 19, 2017 */
   {"isqrt", math_isqrt},                  /* added on October 19, 2016 */
   {"issubnormal", math_issubnormal},      /* added on January 31, 2017 */
+  {"isuint", math_isuint},                /* added on November 28, 2026 */
   {"kbadd", math_kbadd},                  /* added on December 12, 2023 */
   {"koadd", math_koadd},                  /* added on February 01, 2015 */
   {"le", math_le},                        /* added on August 23, 2025 */

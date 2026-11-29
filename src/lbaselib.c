@@ -9724,6 +9724,90 @@ static int agnB_isall (lua_State *L) {  /* 4.6.1 */
 }
 
 
+static int aux_gettbldim (lua_State *L, int idx) {
+  int i, cols, rows;
+  rows = agn_asize(L, idx);
+  if (rows == 0) return 1;
+  lua_rawgeti(L, idx, 1);
+  if (!lua_istable(L, -1)) {
+    agn_poptop(L);
+    return 0;
+  }
+  cols = agn_asize(L, -1);
+  agn_poptop(L);
+  for (i=2; i <= rows; i++) {
+    lua_rawgeti(L, idx, i);
+    if (!lua_istable(L, -1) || agn_asize(L, -1) != cols) {
+      agn_poptop(L);
+      return 0;
+    }
+    agn_poptop(L);
+  }
+  return 1;
+}
+
+static int aux_getseqdim (lua_State *L, int idx) {
+  int i, rows, cols;
+  rows = agn_seqsize(L, idx);
+  if (rows == 0) return 1;
+  lua_seqrawgeti(L, idx, 1);
+  if (!lua_isseq(L, -1)) {
+    agn_poptop(L);
+    return 0;
+  }
+  cols = agn_seqsize(L, -1);
+  agn_poptop(L);
+  for (i=2; i <= rows; i++) {
+    lua_seqrawgeti(L, idx, i);
+    if (!lua_isseq(L, -1) || agn_seqsize(L, -1) != cols) {
+      agn_poptop(L);
+      return 0;
+    }
+    agn_poptop(L);
+  }
+  return 1;
+}
+
+static int aux_getregdim (lua_State *L, int idx) {
+  int i, rows, cols;
+  rows = agn_regsize(L, idx);
+  if (rows == 0) return 1;
+  agn_regrawgeti(L, idx, 1);
+  if (!lua_isreg(L, -1)) {
+    agn_poptop(L);
+    return 0;
+  }
+  cols = agn_regsize(L, -1);
+  agn_poptop(L);
+  for (i=2; i <= rows; i++) {
+    agn_regrawgeti(L, idx, i);
+    if (!lua_isreg(L, -1) || agn_regsize(L, -1) != cols) {
+      agn_poptop(L);
+      return 0;
+    }
+    agn_poptop(L);
+  }
+  return 1;
+}
+
+static int agnB_isrectangular (lua_State *L) {  /* 7.13.0 */
+  switch (lua_type(L, 1)) {
+    case LUA_TTABLE:
+      lua_pushboolean(L, aux_gettbldim(L, 1));
+      break;
+    case LUA_TSEQ:
+      lua_pushboolean(L, aux_getseqdim(L, 1));
+      break;
+    case LUA_TREG:
+      lua_pushboolean(L, aux_getregdim(L, 1));
+      break;
+    default:
+      luaL_error(L, "Error in " LUA_QS ": table, sequence or register expected, got %s.", "isrectangular", luaL_typename(L, 1));
+  }
+  return 1;
+}
+
+
 #define castx(x, issigned) ((issigned) ? (LUA_INT32)((x)) : (LUAI_UINT32)((x)))
 #define INTBITS (sizeof(LUAI_UINT32)*CHAR_BIT)  /* 2.12.4 */
 
@@ -11193,6 +11277,7 @@ static const luaL_Reg base_funcs[] = {
   {"ispair", agnB_ispair},                 /* added June 24, 2010 */
   {"isposint", agnB_isposint},             /* added June 24, 2010 */
   {"ispositive", agnB_ispositive},         /* added May 12, 2013 */
+  {"isrectangular", agnB_isrectangular},   /* added November 28, 2026 */
   {"isstring", agnB_isstring},             /* added June 24, 2010 */
   {"isstructure", agnB_isstructure},       /* added June 24, 2010 */
   {"istable", agnB_istable},               /* added June 24, 2010 */

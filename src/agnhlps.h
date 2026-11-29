@@ -1,4 +1,4 @@
-#/*
+/*
 ** $Id: agnhlps.h $
 ** C Helper routines
 ** See Copyright Notice in agena.h
@@ -399,6 +399,15 @@ LUALIB_API INLINE int    tools_isalphadia (int c);
 
 #define tools_strlen(s)         ((s) == NULL ? 0 : strlen(s))  /* 2.39.1 security fix */
 #define tools_streq(p,q)        (strcmp((p),(q)) == 0)
+
+#ifdef _WIN32
+#include <string.h>
+#define tools_streq_ci(s1, s2) (_stricmp((s1), (s2)) == 0)
+#else
+#include <strings.h>
+#define tools_streq_ci(s1, s2) (strcasecmp((s1), (s2)) == 0)
+#endif
+
 #define tools_strcmp            strcmp
 #define tools_strncmp           strncmp
 #define tools_memchr            memchr
@@ -1063,8 +1072,10 @@ LUALIB_API INLINE int      tools_isnonnegint (double x);
 LUALIB_API INLINE int      tools_isnonzeroint (double x);
 LUALIB_API INLINE int      tools_isnonposint (double x);
 LUALIB_API INLINE int      tools_isuint (double x, int bits);
+LUALIB_API INLINE int      tools_issint (double x, int bits);
 LUALIB_API INLINE int      tools_ispositive (double x);
 LUALIB_API INLINE int      tools_isnonnegative (double x);
+LUALIB_API        int      tools_fitsinfloat32 (double v);
 LUALIB_API INLINE int      tools_fracthalf (double x);
 LUALIB_API INLINE int      tools_fracthalfwords (int32_t hx, int32_t ix, uint32_t lx);
 LUALIB_API        int      tools_fracthalfx (double x, double *dptr);

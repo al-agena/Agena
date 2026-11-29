@@ -313,6 +313,10 @@ DBFHandle SHPAPI_CALL DBFOpen (const char *pszFilename, const char *pszAccess) {
     xsprintf(pszFullname, "%s.DBF", pszBasename);
     psDBF->fp = fopen(pszFullname, pszAccess);
   }
+  if (psDBF->fp == NULL) {  /* 7.12.14 fix */
+    xfreeall(psDBF, pszFullname, pszBasename);
+    return NULL;
+  }
   free(pszBasename);
   psDBF->filename = (char *)malloc(tools_strlen(pszFilename) + 5);  /* 2.17.8 tweak */
   if (psDBF->filename == NULL) {  /* 4.11.5 fix */
@@ -1209,8 +1213,6 @@ int SHPAPI_CALL DBFAddField (DBFHandle psDBF, const char *pszFieldName,
     psDBF->pachFieldType[psDBF->nFields - 1] = 'I';  /* 2.9.8 */
   else if (eType == FTUShort)
     psDBF->pachFieldType[psDBF->nFields - 1] = 'u';  /* 7.3.3 */
-  else if (eType == FTShort)
-    psDBF->pachFieldType[psDBF->nFields - 1] = 's';  /* 7.3.3 */
   else if (eType == FTShort)
     psDBF->pachFieldType[psDBF->nFields - 1] = 's';  /* 7.3.3 */
   else if (eType == FTFloat)

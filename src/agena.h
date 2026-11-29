@@ -29,9 +29,9 @@
 #ifndef agena_h
 #define agena_h
 
-#define AGENA_VERSION     "agena 7.12"
-#define AGENA_EDITION     "7.12.13"
-#define AGENA_MOTTO       "kerberos"
+#define AGENA_VERSION     "agena 7.13"
+#define AGENA_EDITION     "7.13.0"
+#define AGENA_MOTTO       "triton"
 #define AGENA_NAME        "agena"
 #define AGENA_LOGO        ">>"
 #define AGENA_RELEASE     AGENA_NAME " " AGENA_LOGO " " AGENA_EDITION
@@ -454,6 +454,7 @@ LUA_API int    (agn_usisnonnegint) (lua_State *L, int idx);  /* 3.19.2 */
 LUA_API int    (agn_usisnonzeroint) (lua_State *L, int idx);  /* 4.11.0 */
 LUA_API int    (agn_usisnonnegative) (lua_State *L, int idx);  /* 3.19.2 */
 LUA_API int    (agn_usisnumeric) (lua_State *L, int idx);  /* 3.19.2 */
+LUA_API int    (agn_usisbasic) (lua_State *L, int idx);  /* 7.13.0 */
 
 LUA_API int    (agn_seqisnumber) (lua_State *L, int idx);  /* 3.10.2 */
 LUA_API int    (agn_seqisnumeric) (lua_State *L, int idx);  /* 3.19.2 */
@@ -466,6 +467,7 @@ LUA_API int    (agn_seqisnonnegative) (lua_State *L, int idx);  /* 3.10.2 */
 LUA_API int    (agn_seqiscomplex) (lua_State *L, int idx);  /* 3.10.2 */
 LUA_API int    (agn_seqisstring) (lua_State *L, int idx);  /* 3.10.2 */
 LUA_API int    (agn_seqisboolean) (lua_State *L, int idx);  /* 3.10.2 */
+LUA_API int    (agn_seqisbasic) (lua_State *L, int idx);  /* 7.13.0 */
 
 LUA_API int    (agn_regisnumber) (lua_State *L, int idx);  /* 3.10.2 */
 LUA_API int    (agn_regisnumeric) (lua_State *L, int idx);  /* 3.19.2 */
@@ -478,6 +480,7 @@ LUA_API int    (agn_regisnonnegative) (lua_State *L, int idx);  /* 3.10.2 */
 LUA_API int    (agn_regiscomplex) (lua_State *L, int idx);  /* 3.10.2 */
 LUA_API int    (agn_regisstring) (lua_State *L, int idx);  /* 3.10.2 */
 LUA_API int    (agn_regisboolean) (lua_State *L, int idx);  /* 3.10.2 */
+LUA_API int    (agn_regisbasic) (lua_State *L, int idx);  /* 7.13.0 */
 
 LUA_API int    (agn_tblisall) (lua_State *L, int idx, const char *procname);  /* 4.6.2 */
 LUA_API int    (agn_usisall) (lua_State *L, int idx, const char *procname);   /* 4.6.2 */

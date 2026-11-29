@@ -73,15 +73,7 @@ else
   MAPM_LINK = -lmapm
 endif
 
-ifeq ($(MSYSTEM),UCRT64)
-  ASPELL_LINK = -laspell
-else ifeq ($(MSYSTEM),MINGW64)
-  ASPELL_LINK = -laspell
-else ifdef IS64BIT
-  ASPELL_LINK = -laspell
-else
-  ASPELL_LINK = libaspell.a
-endif
+ASPELL_LINK = -laspell
 
 # --- Target Lists ---
 DLLS = abci.dll ads.dll aspell.dll astro.dll com.dll cordic.dll curses.dll \
