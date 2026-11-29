@@ -102,7 +102,7 @@ object TPersHolder
             'expx2,fact,fma,floor,fold,frac,fractional,frexp,frexp10,gamma,getbit,getbits,getentry,getkey,getmeta,getmetatable,getnbits,gettype,globals,gtrap,has,heaviside,hEps,' +
             'hypot,hypot2,hypot3,identity,ilog10,ilog2,implies,include,infinity,initialise,intdiv,intersect,inverf,inverfc,invhypot,invpsi,invpytha,ipairs,iqmean,iqr,' +
             'iquo,irem,isall,isboolean,iscomplex,isequal,isint,isnegint,isnegative,isnonneg,isnonnegint,isnonposint,isnonzeroint,isnumber,isnumeric,ispair,isposint,ispositive,' +
-            'isset,isseq,isstring,isstructure,istable,iterate,ldexp,lines,load,loadfile,loadstring,log,log10,log2,map,mdf,member,modf,modp,move,mprint,multiple,nand,' +
+            'isrectangular,isset,isseq,isstring,isstructure,istable,iterate,ldexp,lines,load,loadfile,loadstring,log,log10,log2,map,mdf,member,modf,modp,move,mprint,multiple,nand,' +
             'nextone,nor,op,ops,optboolean,optcomplex,optint,optnonnegint,optnonnegative,optnonzeroint,optnumber,optposint,optpositive,optstring,pack,pairs,pcall,Phi,Pi,Pi2,' +
             'PiO2,PiO4,pipeline,prepend,print,printf,proot,protect,psi,purge,put,pytha,pytha4,radians,rawget,rawgeti,rawset,rawseti,read,readlib,readlines,recurse,reduce,restart,roll,' +
             'root,round,rsorted,run,satisfy,save,sec,sech,select,selectremove,setbit,setbits,setmetatable,setnbits,settype,shift,sort,sorted,split,subs,subsop,swap,tanc,time,' +
@@ -139,11 +139,12 @@ object TPersHolder
           Keywords =
             'math,accu,agm,binet,bintodec,branch,ceillog2,ceilpow2,chi,chop,cld,clip,compose,convertbase,copysign,coscpi,cosd,cospi,cotd,cscd,dd,decompose,dirac,dms,' +
             'eps,epsilon,eq,expm1,exponent,expx2,fall,fdim,fld,flipsign,floorpow2,fmod,fpclassify,fraction,gammasign,ge,gt,hamming,hextodec,hgm,invlerp,isexceptional,' +
-            'isminuszero,isnormal,isordered,ispow2,isqrt,issubnormal,kbadd,koadd,largest,lastcontint,le,leadzeros,length,lerp,lnabs,lnbeta,lnbinomial,lnfact,lnhypot,' +
-            'lnp1,logs,lpad,lrs,lt,mantissa,max,min,modulus,morton,mulsign,nearmod,nearbyint,neq,nextafter,nextmultiple,nextpow2,nextpower,noise,norm,octtodec,onepinv,' +
-            'piecewise,pochhammer,pow32,pow52,pow72,powe,prevmultiple,prevpow2,prevpower,ramp,random,randoms,randomseed,randomseeds,rectangular,rempio2,rint,redupi,rpad,' +
-            'secd,signbit,significand,sinpi,sincos,sincospi,sincpi,sind,sinhcosh,smallest,smallestnormal,splitdms,tand,tanpi,tancpi,tocomplex,todecimal,todegrees,' +
-            'tohex,toradians,tosgesim,triangular,trunc,two54,uexponent,ulp,unitise,unitstep,wrap,xlnp1,zeroab,zeroin,zerosubnormal'
+            'isfloat,isint,isminuszero,isnormal,isordered,ispow2,isqrt,issubnormal,isuint,kbadd,koadd,largest,lastcontint,le,leadzeros,length,lerp,lnabs,lnbeta,' +
+            'lnbinomial,lnfact,lnhypot,lnp1,logs,lpad,lrs,lt,mantissa,max,min,modulus,morton,mulsign,nearmod,nearbyint,neq,nextafter,nextmultiple,nextpow2,' +
+            'nextpower,noise,norm,octtodec,onepinv,piecewise,pochhammer,pow32,pow52,pow72,powe,prevmultiple,prevpow2,prevpower,ramp,random,randoms,randomseed,' +
+            'randomseeds,rectangular,rempio2,rint,redupi,rpad,secd,signbit,significand,sinpi,sincos,sincospi,sincpi,sind,sinhcosh,smallest,smallestnormal,splitdms,' +
+            'tand,tanpi,tancpi,tocomplex,todecimal,todegrees,tohex,toradians,tosgesim,triangular,trunc,two54,uexponent,ulp,unitise,unitstep,wrap,xlnp1,' +
+            'zeroab,zeroin,zerosubnormal'
         end
         item
           FontID = 7
@@ -803,7 +804,13 @@ object TPersHolder
           FontID = 7
           Name = 'readstat'
           Keywords =
-            'readstat,fillmissing,iterate,read,save,write'
+            'readstat,fillmissing,iterate,load,read,save,write'
+        end
+        item
+          FontID = 7
+          Name = 'numpy'
+          Keywords =
+            'numpy,read,save'
         end
         item
           FontID = 7

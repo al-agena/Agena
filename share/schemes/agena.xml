@@ -425,6 +425,7 @@
       <KEYWORD2>ispair</KEYWORD2>
       <KEYWORD2>isposint</KEYWORD2>
       <KEYWORD2>ispositive</KEYWORD2>
+      <KEYWORD2>isrectangular</KEYWORD2>
       <KEYWORD2>isseq</KEYWORD2>
       <KEYWORD2>isset</KEYWORD2>
       <KEYWORD2>isstring</KEYWORD2>
@@ -890,12 +891,15 @@
       <KEYWORD3>math.hgm</KEYWORD3>
       <KEYWORD3>math.invlerp</KEYWORD3>
       <KEYWORD3>math.isexceptional</KEYWORD3>
+      <KEYWORD3>math.isfloat</KEYWORD3>
+      <KEYWORD3>math.isint</KEYWORD3>
       <KEYWORD3>math.isminuszero</KEYWORD3>
       <KEYWORD3>math.isnormal</KEYWORD3>
       <KEYWORD3>math.isordered</KEYWORD3>
       <KEYWORD3>math.ispow2</KEYWORD3>
       <KEYWORD3>math.isqrt</KEYWORD3>
       <KEYWORD3>math.issubnormal</KEYWORD3>
+      <KEYWORD3>math.isuint</KEYWORD3>
       <KEYWORD3>math.kbadd</KEYWORD3>
       <KEYWORD3>math.koadd</KEYWORD3>
       <KEYWORD3>math.largest</KEYWORD3>
@@ -3628,6 +3632,7 @@
       <KEYWORD3>phones.vowelsymbol</KEYWORD3>
       <KEYWORD3>readstat.fillmissing</KEYWORD3>
       <KEYWORD3>readstat.iterate</KEYWORD3>
+      <KEYWORD3>readstat.load</KEYWORD3>
       <KEYWORD3>readstat.read</KEYWORD3>
       <KEYWORD3>readstat.save</KEYWORD3>
       <KEYWORD3>readstat.write</KEYWORD3>
@@ -3637,6 +3642,8 @@
       <KEYWORD3>xls.save</KEYWORD3>
       <KEYWORD3>xls.sheets</KEYWORD3>
       <KEYWORD3>xls.write</KEYWORD3>
+      <KEYWORD3>numpy.read</KEYWORD3>
+      <KEYWORD3>numpy.save</KEYWORD3>
     </KEYWORDS>
   </RULES>
 </MODE>

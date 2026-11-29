@@ -732,6 +732,7 @@ isnumeric
 ispair
 isposint
 ispositive
+isrectangular
 isseq
 isset
 isstring
@@ -916,12 +917,15 @@ math.hextodec
 math.hgm
 math.invlerp
 math.isexceptional
+math.isfloat
+math.isint
 math.isminuszero
 math.isnormal
 math.isordered
 math.ispow2
 math.isqrt
 math.issubnormal
+math.isuint
 math.kbadd
 math.koadd
 math.lcm
@@ -3645,6 +3649,7 @@ phones.soundex
 phones.vowelsymbol
 readstat.fillmissing
 readstat.iterate
+readstat.load
 readstat.read
 readstat.save
 readstat.write
@@ -3654,3 +3659,5 @@ xls.read
 xls.save
 xls.sheets
 xls.write
+numpy.read
+numpy.save
