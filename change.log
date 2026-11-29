@@ -1,21 +1,84 @@
+7.13.0 Triton, November 29, 2026
+
+- The `readstat` library now supports Stata .dta file format versions 104 through 119 (Stata 4 through Stata 17) for
+  both reading and writing, defaulting to version 118. Just use the `.dta` file suffix, and optionally the version
+  option:
+
+  > L := [
+  >   [4, 3,  'abc',  1, true],
+  >   [1, 4,  'def',  1, true],
+  >   [4, Pi, 'ghij', 0, false]
+  > ];
+
+  > readstat.save(L, '../testall/mydata.119.dta', version = 119);
+  > readstat.read('../testall/mydata.dta'):
+
+- `readstat.read` and `readstat.save` now also support reading and writing SAS data files (`.sas7bdat`), SAS XPORT
+  files (`.xpt`), and SPSS Portable files (`.por`), as well as reading SAS catalog files (`.sas7bcat`).
+
+- `readstat.read` has been renamed to `readstat.load` and the new function `readstat.read` is a 1:1 wrapper written in
+  the Agena language around `readstat.load` to better support Agena Booleans, see below.
+
+- `readstat.save` now encodes Agena Booleans in SPSS and Stata files so that `readstat.read` automatically restores
+  them as Booleans, and not as integers -1, 0, 1. For SAS files (`.sas7bdat`, `.xpt`), Booleans remain numeric values
+  (-1, 0, 1).
+
+- `readstat.load` and `readstat.read` now accept an optional `encoding` parameter (e.g., `encoding = 'WINDOWS-1252'`)
+  to specify the character encoding when reading legacy Stata, SAS, or SPSS files that lack encoding metadata in their
+  header. Supported values (case-insensitive) are: 'UTF-8' (the default), 'WINDOWS-1252', 'WINDOWS-1250', 'ISO-8859-1',
+  'ISO-8859-15', 'CP850', 'CP437' and 'MACROMAN'.
+
+- The new `numpy` package provides import and export of multi-dimensional NumPy (.npy) binary array files. It reads
+  NumPy data files, format versions 1.0, 2.0 and 3.0 and writes NumPy format version 1.0 files. It has been completely
+  written in the Agena language.
+
+- `sets.isall`, `sequences.isall` and `registers.isall` now acknowledge pseudo-type 'basic' which represents numbers,
+  strings, Booleans and `null`.
+
+- New `isrectangular` checks whether a table, sequence or register is two-dimensional, that is contains only substructures
+  of the same type and equal length.
+
+- New `math.isuint` checks whether a floating-point number can be represented as an unsigned integer with the given
+  number of bits. Likewise, new `math.isint` checks whether a floating-point number can be represented as a signed integer.
+
+- New `math.isfloat` tests whether an 64-bit floating point Agena number can be represented as a signed 32-bit float,
+  without losing precision.
+
+- This release is named after Triton, Neptune's largest moon and the largest in the Solar System with a retrograde orbit.
+  It has been successfully Valgrind-tested on x64 Linux.
+
+
+November 24, 2026
+
+- The Windows installers now come with the latest zlib-1.4, libpng-1.6.59 and aspell-0.60.8.3 shared libraries. The
+  Windows 32-bit edition of the `aspell` package has been dynamically linked.
+
+- Many shared libraries shipped with the Windows installers have been stripped of unneeded symbols, reducing their
+  size.
+
+- In Debian and Solaris, the `aspell` library is linked against latest aspell-0.60.8.3.
+
+- Nothing else has been changed.
+
+
 7.12.13 Kerberos, November 24, 2026
 
 - `xls.save` has been renamed to `xls.write` and its new substitute is a wrapper written in the Agena language
-  around the latter function. It allows for a simple 1-dimensional table with numbers, Booleans, `null` or strings, 
+  around the latter function. It allows for a simple 1-dimensional table with numbers, Booleans, `null` or strings,
   a 2-dimensional table or a table with a 'data' section. You do not have to change your code.
 
-- In OS/2, Windows, Linux, macOS and Solaris 10, `xls.write` can now create legacy BIFF8 .xls files as used by 
+- In OS/2, Windows, Linux, macOS and Solaris 10, `xls.write` can now create legacy BIFF8 .xls files as used by
   Microsoft Excel 97, 2000, XP, and 2003.
 
 - Error messages of `xls.write` have become more self-explanatory.
 
 - With legacy BIFF8 .xls files `xls.read` now correctly reads in Booleans, instead of returning the string 'bool'.
 
-- `tables.isall` accepts pseudo type 'basic' which represents numbers, strings, booleans and `null`.
+- `isall` accepts pseudo type 'basic' which represents numbers, strings, booleans and `null`.
 
-- OS/2 only: After a major update of the OS/2 development environment, the names of the codepages used by the `iconv` 
-  package have significantly changed. You may check the supported codepages with their proper spelling by calling 
-  iconv.list(). For frequently used codepages, however, a mapping has been implemented so that you may not have to 
+- OS/2 only: After a major update of the OS/2 development environment, the names of the codepages used by the `iconv`
+  package have significantly changed. You may check the supported codepages with their proper spelling by calling
+  iconv.list(). For frequently used codepages, however, a mapping has been implemented so that you may not have to
   change your code at all.
 
 
