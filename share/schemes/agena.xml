@@ -1596,12 +1596,15 @@
       <KEYWORD3>binio.readbytes</KEYWORD3>
       <KEYWORD3>binio.readchar</KEYWORD3>
       <KEYWORD3>binio.readchars</KEYWORD3>
+      <KEYWORD3>binio.readfloat</KEYWORD3>
       <KEYWORD3>binio.readindex</KEYWORD3>
       <KEYWORD3>binio.readint64</KEYWORD3>
       <KEYWORD3>binio.readlong</KEYWORD3>
       <KEYWORD3>binio.readlongdouble</KEYWORD3>
       <KEYWORD3>binio.readnumber</KEYWORD3>
       <KEYWORD3>binio.readobject</KEYWORD3>
+      <KEYWORD3>binio.readshort</KEYWORD3>
+      <KEYWORD3>binio.readshortstring</KEYWORD3>
       <KEYWORD3>binio.readstring</KEYWORD3>
       <KEYWORD3>binio.readuint64</KEYWORD3>
       <KEYWORD3>binio.rewind</KEYWORD3>
@@ -1610,11 +1613,13 @@
       <KEYWORD3>binio.toend</KEYWORD3>
       <KEYWORD3>binio.writebytes</KEYWORD3>
       <KEYWORD3>binio.writechar</KEYWORD3>
+      <KEYWORD3>binio.writefloat</KEYWORD3>
       <KEYWORD3>binio.writeindex</KEYWORD3>
       <KEYWORD3>binio.writeint64</KEYWORD3>
       <KEYWORD3>binio.writelong</KEYWORD3>
       <KEYWORD3>binio.writelongdouble</KEYWORD3>
       <KEYWORD3>binio.writenumber</KEYWORD3>
+      <KEYWORD3>binio.writeshort</KEYWORD3>
       <KEYWORD3>binio.writeshortstring</KEYWORD3>
       <KEYWORD3>binio.writeobject</KEYWORD3>
       <KEYWORD3>binio.writestring</KEYWORD3>
@@ -3644,6 +3649,8 @@
       <KEYWORD3>xls.write</KEYWORD3>
       <KEYWORD3>numpy.read</KEYWORD3>
       <KEYWORD3>numpy.save</KEYWORD3>
+      <KEYWORD3>numpy.readz</KEYWORD3>
+      <KEYWORD3>numpy.savez</KEYWORD3>
     </KEYWORDS>
   </RULES>
 </MODE>

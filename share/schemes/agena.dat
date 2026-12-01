@@ -212,11 +212,14 @@ binio.open
 binio.readbytes
 binio.readchar
 binio.readchars
+binio.readfloat
 binio.readindex
 binio.readint64
 binio.readlong
 binio.readnumber
 binio.readobject
+binio.readshort
+binio.readshortstring
 binio.readstring
 binio.readuint64
 binio.rewind
@@ -225,11 +228,13 @@ binio.sync
 binio.toend
 binio.writebytes
 binio.writechar
+binio.writefloat
 binio.writeindex
 binio.writeint64
 binio.writelong
 binio.writenumber
 binio.writeobject
+binio.writeshort
 binio.writeshortstring
 binio.writestring
 binio.writeuint64
@@ -3661,3 +3666,5 @@ xls.sheets
 xls.write
 numpy.read
 numpy.save
+numpy.readz
+numpy.savez

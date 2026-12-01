@@ -174,9 +174,10 @@ object TPersHolder
           Name = 'binio'
           Keywords =
             'binio,clearerror,close,eof,ferror,fgetpos,filepos,fsetpos,getieee,getieeedouble,getieeeexpo,getieeemahi,getieeemalo,getieeesign,' +
-            'ieee,isatty,isfdesc,length,lines,open,readbytes,readchar,readchars,readindex,readint64,readlong,readlongdouble,readnumber,readobject,readshortstring,' +
-            'readstring,readuint64,rewind,seek,setieee,setieeedouble,setieeeexpo,setieeemahi,setieeemalo,setieeesign,sync,toend,writebytes,writechar,' +
-            'writedouble,writeindex,writeint64,writelong,writelongdouble,writenumber,writeobject,writeshortstring,writestring,writeuint64'
+            'ieee,isatty,isfdesc,length,lines,open,readbytes,readchar,readchars,readfloat,readindex,readint64,readlong,readlongdouble,readnumber,' +
+            'readobject,readshort,readshortstring,readstring,readuint64,rewind,seek,setieee,setieeedouble,setieeeexpo,setieeemahi,' +
+            'setieeemalo,setieeesign,sync,toend,writebytes,writechar,writedouble,writefloat,writeindex,writeint64,writelong,' +
+            'writelongdouble,writenumber,writeobject,writeshort,writeshortstring,writestring,writeuint64'
         end
         item
           FontID = 7
@@ -810,7 +811,7 @@ object TPersHolder
           FontID = 7
           Name = 'numpy'
           Keywords =
-            'numpy,read,save'
+            'numpy,read,readz,save,savez'
         end
         item
           FontID = 7
