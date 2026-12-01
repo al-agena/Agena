@@ -79,6 +79,7 @@ static const luaL_Reg lualibs[] = {
   {AGENA_DBLMAPLIBNAME, luaopen_dblmap},      /* 7.7.11 */
   {AGENA_SUFFIXLIBNAME, luaopen_suffix},      /* 7.9.0 */
   {AGENA_BINPACKLIBNAME, luaopen_binpack},    /* 7.10.6 */
+  {AGENA_CSVLIBNAME, luaopen_csv},            /* 7.13.1 */
 #if defined(__DJGPP__) || defined(__OS2__) || defined(LUA_ANSI)
   {AGENA_ICONVLIBNAME, luaopen_iconv},        /* 2.26.1 */
   {AGENA_ADSLIBNAME, luaopen_ads},

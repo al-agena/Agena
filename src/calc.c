@@ -4568,7 +4568,7 @@ static int calc_polyfit (lua_State *L) {  /* 2.1.3 */
       sum = tools_koaddl(sum, y[k]*tools_powil(x[k], i), &q);  /* 2.13.0, 2.29.5 tuning */
     b[i] = sum;
   }
-  /* Elimiation with partial pivoting, 7.11.2 improvement */
+  /* Elimination with partial pivoting, 7.11.2 improvement */
   for (k=0; k <= m; k++) {
     /* 1. Find the largest absolute pivot element in the current column */
     int pivot_row = k;

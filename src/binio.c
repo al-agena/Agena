@@ -337,6 +337,47 @@ static int binio_writenumber (lua_State *L) {
 }
 
 
+static int binio_writefloat (lua_State *L) {  /* 7.13.1 */
+  int hnd, en;
+  size_t nargs, i, buf_count;
+  ieee_float_shape_type x;
+  uint32_t write_buf[16];  /* local stack buffer to batch up system writes */
+  const size_t element_size = sizeof(uint32_t);
+  hnd = agn_tofileno(L, 1, 0);
+  if (hnd == -1) luaL_error(L, "Error in " LUA_QS ": file handle is invalid or closed.", "binio.writefloat");
+  nargs = lua_gettop(L);
+  if (nargs == 1)
+    luaL_error(L, "Error in " LUA_QS ": expected at least a second argument.", "binio.writefloat");
+  buf_count = 0;
+  for (i=2; i <= nargs; i++) {
+    x.value = agn_checknumber(L, i);
+#if BYTE_ORDER != BIG_ENDIAN   /* 2.16.6 code optimisation, 2.17.1 change */
+    x.word = tools_swapu32(x.word);
+#endif
+    write_buf[buf_count++] = x.word;
+    if (buf_count == 16) {  /* flush if the stack buffer is full (16 items), 7.9.5 tweak */
+      size_t bytes_to_write = 16 * element_size;
+      set_errno(0);
+      if (write(hnd, write_buf, bytes_to_write) != (ssize_t)bytes_to_write) {
+        en = errno;
+        luaL_error(L, "Error in " LUA_QS " with #%d: %s.", "binio.writefloat", hnd, my_ioerror(en));
+      }
+      buf_count = 0;
+    }
+  }
+  if (buf_count > 0) {  /* flush out any remaining numbers left over in the buffer, 7.9.5 tweak */
+    size_t bytes_to_write = buf_count * element_size;
+    set_errno(0);
+    if (write(hnd, write_buf, bytes_to_write) != (ssize_t)bytes_to_write) {
+      en = errno;
+      luaL_error(L, "Error in " LUA_QS " with #%d: %s.", "binio.writefloat", hnd, my_ioerror(en));
+    }
+  }
+  lua_pushtrue(L);
+  return 1;
+}
+
+
 static int binio_writelongdouble (lua_State *L) {  /* 2.35.0 */
   int hnd, en, i;
   size_t nargs, buf_count;
@@ -369,6 +410,48 @@ static int binio_writelongdouble (lua_State *L) {  /* 2.35.0 */
     if (write(hnd, write_buf, bytes_to_write) != (ssize_t)bytes_to_write) {
       en = errno;
       luaL_error(L, "Error in " LUA_QS " with #%d: %s.", "binio.writelongdouble", hnd, my_ioerror(en));
+    }
+  }
+  lua_pushtrue(L);
+  return 1;
+}
+
+
+static int binio_writeshort (lua_State *L) {  /* 7.13.1 */
+  int hnd, en;
+  size_t nargs, i, buf_count;
+  int16_t data;
+  int16_t write_buf[64];  /* 7.9.5, local stack buffer to batch up system writes */
+  const size_t element_size = sizeof(int16_t);
+  hnd = agn_tofileno(L, 1, 0);
+  if (hnd == -1) luaL_error(L, "Error in " LUA_QS ": file handle is invalid or closed.", "binio.writeshort");  /* 2.37.5 */
+  nargs = lua_gettop(L);
+  luaL_checkstack(L, nargs, "too many arguments");
+  if (nargs == 1)
+    luaL_error(L, "Error in " LUA_QS ": expected at least a second argument.", "binio.writeshort");
+  buf_count = 0;
+  for (i=2; i <= nargs; i++) {
+    data = agn_checknumber(L, i);
+#if BYTE_ORDER != BIG_ENDIAN
+    tools_swapint16_t(&data);
+#endif
+    write_buf[buf_count++] = data;
+    if (buf_count == 64) {  /* 7.9.5, flush if the stack buffer is full (32 items) */
+      size_t bytes_to_write = 64 * element_size;
+      set_errno(0);  /* 2.39.5 reset */
+      if (write(hnd, write_buf, bytes_to_write) != (ssize_t)bytes_to_write) {
+        en = errno;
+        luaL_error(L, "Error in " LUA_QS " with file #%d: %s.", "binio.writeshort", hnd, my_ioerror(en));
+      }
+      buf_count = 0;
+    }
+  }
+  if (buf_count > 0) {  /* 7.9.5, flush out any remaining numbers left over in the buffer */
+    size_t bytes_to_write = buf_count * element_size;
+    set_errno(0);  /* 2.39.5 reset */
+    if (write(hnd, write_buf, bytes_to_write) != (ssize_t)bytes_to_write) {
+      en = errno;
+      luaL_error(L, "Error in " LUA_QS " with file #%d: %s.", "binio.writeshort", hnd, my_ioerror(en));
     }
   }
   lua_pushtrue(L);
@@ -791,6 +874,37 @@ static int binio_readnumber (lua_State *L) {
 }
 
 
+static int binio_readfloat (lua_State *L) {  /* 7.13.1 */
+  off64_t pos;
+  int hnd, en;
+  ssize_t res;
+  uint32_t data;
+  hnd = agn_tofileno(L, 1, 0);
+  if (hnd == -1) luaL_error(L, "Error in " LUA_QS ": file handle is invalid or closed.", "binio.readfloat");  /* 2.37.5 */
+  pos = agnL_optinteger(L, 2, 0);
+  if (pos != 0 && lseek64(hnd, pos, SEEK_CUR) == -1) {
+    lua_pushnil(L);
+    return 1;
+  }
+  set_errno(0);  /* better be sure than sorry, as Windows 2000 seems susceptible to uncleared errno's */
+  res = read(hnd, &data, sizeof(uint32_t));
+  en = errno;
+  if (res == (ssize_t)sizeof(uint32_t)) {
+#if BYTE_ORDER == BIG_ENDIAN
+    lua_pushnumber(L, tools_unswapfloat(data));
+#else
+    ieee_float_shape_type x;
+    x.word = tools_unswapu32(data);
+    lua_pushnumber(L, x.value);
+#endif
+  } else if (res == 0)  /* eof reached ? */
+    lua_pushnil(L);
+  else
+    luaL_error(L, "Error in " LUA_QS " with file #%d: %s or invalid position.", "binio.readfloat", hnd, my_ioerror(en));
+  return 1;
+}
+
+
 static int binio_readlongdouble (lua_State *L) {
   off64_t pos;
   int hnd, en;
@@ -875,6 +989,34 @@ static int binio_readuint64 (lua_State *L) {  /* 7.3.3 */
 }
 
 
+static int binio_readshort (lua_State *L) {  /* 7.13.1 */
+  off64_t pos;
+  int hnd, en;
+  ssize_t res;
+  int16_t data;
+  hnd = agn_tofileno(L, 1, 0);
+  if (hnd == -1) luaL_error(L, "Error in " LUA_QS ": file handle is invalid or closed.", "binio.readshort");
+  pos = agnL_optinteger(L, 2, 0);
+  if (pos != 0 && lseek64(hnd, pos, SEEK_CUR) == -1) {
+    lua_pushnil(L);
+    return 1;
+  }
+  set_errno(0);  /* reset, better be sure than sorry, as Windows 2000 seems susceptible to uncleared errno's */
+  res = read(hnd, &data, sizeof(int16_t));
+  en = errno;
+  if (res == (ssize_t)sizeof(int16_t)) {
+#if BYTE_ORDER != BIG_ENDIAN
+    tools_swapint16_t(&data);
+#endif
+    lua_pushnumber(L, data);
+  } else if (res == 0)  /* eof reached ? */
+    lua_pushnil(L);
+  else
+    luaL_error(L, "Error in " LUA_QS " with file #%d: %s.", "binio.readshort", hnd, my_ioerror(en));
+  return 1;
+}
+
+
 static int binio_readlong (lua_State *L) {
   off64_t pos;  /* 2.11.5 */
   int hnd, en;
@@ -911,14 +1053,14 @@ static int binio_readlong (lua_State *L) {
    0. If given, the file position is moved to the offset's +1 byte with regards to the file beginning before
    reading a value.
 
-   See also: binio.readbytes, binio.readchar, binio.readlong, binio.readnumber, binio.readshortstring,
-   binio.readstring, binio.writeindex. */
+   See also: binio.readbytes, binio.readchar, binio.readfloat, binio.readlong, binio.readnumber, binio.readshort, 
+   binio.readshortstring, binio.readstring, binio.writeindex. */
 static int binio_readindex (lua_State *L) {  /* 2.11.5 */
   off64_t pos;
   int hnd, type, typesize, offset;
   ssize_t r, idx;  /* signed integers as read returns an ssize_t */
-  static const char *const typenames[] = {"char", "long", "number", "shortstring", "string", NULL};
-  static const int sizes[] = {sizeof(unsigned char), sizeof(int32_t), sizeof(lua_Number), 0, 0};
+  static const char *const typenames[] = {"char", "long", "number", "float", "short", "shortstring", "string", NULL};
+  static const int sizes[] = {sizeof(unsigned char), sizeof(int32_t), sizeof(lua_Number), sizeof(float), sizeof(int16_t), 0, 0};
   hnd = agn_tofileno(L, 1, 0);
   if (hnd == -1) luaL_error(L, "Error in " LUA_QS ": file handle is invalid or closed.", "binio.readindex");  /* 2.37.5 */
   idx = agn_checkposint(L, 2);
@@ -929,7 +1071,7 @@ static int binio_readindex (lua_State *L) {  /* 2.11.5 */
   offset = agnL_optposint(L, 4, 0);
   if (offset < 0)  /* integer overflow */
     luaL_error(L, "Error in " LUA_QS " with file #%d: offset overflow.", "binio.readindex", hnd);
-  if (type < 3) {
+  if (type < 5) {  /* for numbers only, not for strings */
     pos = offset + (idx - 1)*typesize;
     r = lseek64(hnd, pos, SEEK_SET);
     if (r == -1) {  /* from beginning of file */
@@ -975,13 +1117,13 @@ static int binio_readindex (lua_State *L) {  /* 2.11.5 */
       set_errno(0);  /* 2.39.5 reset, better be sure than sorry, as Windows 2000 seems susceptible to uncleared errno's */
       r = read(hnd, &data, typesize);
       if (r == (ssize_t)typesize) {
-#if BYTE_ORDER == BIG_ENDIAN  /* 2.16.6 code optimisation */
-        lua_pushnumber(L, tools_unswapdouble(data));
-#else
         double_cast x;  /* 2.16.3 */
+#if BYTE_ORDER == BIG_ENDIAN  /* 2.16.6 code optimisation */
+        x.i = data;  /* 7.13.1 fix */
+#else
         x.i = tools_unswapu64(data);  /* 2.17.1 change */
-        lua_pushnumber(L, x.f);
 #endif
+        lua_pushnumber(L, x.f);
       } else if (r == 0)  /* in this context we have EOF, see GNU C lib docu */
         luaL_error(L, "Error in " LUA_QS " with file #%d: invalid index or file position.", "binio.readindex", hnd);
       else {
@@ -990,7 +1132,44 @@ static int binio_readindex (lua_State *L) {  /* 2.11.5 */
       }
       break;
     }
-    case 3: {  /* shortstring */
+    case 3: {  /* float, 7.13.1 */
+      uint32_t data;
+      set_errno(0);  /* reset, better be sure than sorry, as Windows 2000 seems susceptible to uncleared errno's */
+      r = read(hnd, &data, typesize);
+      if (r == (ssize_t)typesize) {
+        ieee_float_shape_type x;
+#if BYTE_ORDER == BIG_ENDIAN
+        x.word = data;
+#else
+        x.word = tools_unswapu32(data);
+#endif
+        lua_pushnumber(L, x.value);
+      } else if (r == 0)  /* in this context we have EOF, see GNU C lib docu */
+        luaL_error(L, "Error in " LUA_QS " with file #%d: invalid index or file position.", "binio.readindex", hnd);
+      else {
+        int en = errno;
+        luaL_error(L, "Error in " LUA_QS " with file #%d: %s.", "binio.readindex", hnd, my_ioerror(en));
+      }
+      break;
+    }
+    case 4: {  /* signed short, 7.13.1 */
+      int16_t data;
+      set_errno(0);  /* reset, better be sure than sorry, as Windows 2000 seems susceptible to uncleared errno's */
+      r = read(hnd, &data, typesize);
+      if (r == (ssize_t)typesize) {
+#if BYTE_ORDER != BIG_ENDIAN
+        tools_swapint16_t(&data);
+#endif
+        lua_pushnumber(L, data);
+      } else if (r == 0)  /* in this context we have EOF, see GNU C lib docu */
+        luaL_error(L, "Error in " LUA_QS " with file #%d: invalid index or file position.", "binio.readindex", hnd);
+      else {
+        int en = errno;
+        luaL_error(L, "Error in " LUA_QS " with file #%d: %s.", "binio.readindex", hnd, my_ioerror(en));
+      }
+      break;
+    }
+    case 5: {  /* shortstring */
       ssize_t i;
       size_t suchar;
       unsigned char size;
@@ -1022,7 +1201,7 @@ static int binio_readindex (lua_State *L) {  /* 2.11.5 */
       }
       break;
     }
-    case 4: {  /* string */
+    case 6: {  /* string */
       ssize_t i;
       int32_t size;
       size_t suchar;
@@ -1092,8 +1271,8 @@ static int binio_writeindex (lua_State *L) {  /* 2.11.5 */
   off64_t pos;
   int hnd, type, typesize, offset;
   ssize_t r, idx;  /* signed integers as read returns an ssize_t */
-  static const char *const typenames[] = {"char", "long", "number", "shortstring", "string", NULL};
-  static const int sizes[] = {sizeof(unsigned char), sizeof(int32_t), sizeof(lua_Number), 0, 0};
+  static const char *const typenames[] = {"char", "long", "number", "shortstring", "string", "float", "short", NULL};
+  static const int sizes[] = {sizeof(unsigned char), sizeof(int32_t), sizeof(lua_Number), 0, 0, sizeof(float), sizeof(int16_t)};
   hnd = agn_tofileno(L, 1, 0);
     if (hnd == -1) luaL_error(L, "Error in " LUA_QS ": file handle is invalid or closed.", "binio.writeindex");  /* 2.37.5 */
   idx = agn_checkposint(L, 2);
@@ -1232,6 +1411,45 @@ static int binio_writeindex (lua_State *L) {  /* 2.11.5 */
         luaL_error(L, "Error in " LUA_QS " with file #%d: %s.", "binio.writeindex", hnd, my_ioerror(en));
       }
       lua_pushtrue(L);
+      break;
+    }
+    case 5: {  /* float, 7.13.1 */
+      uint32_t data;
+#if BYTE_ORDER == BIG_ENDIAN  /* 2.16.6 code optimisation */
+      data = tools_swapfloat(agn_checknumber(L, 4));
+#else
+      ieee_float_shape_type x;  /* 2.16.3 */
+      x.value = agn_checknumber(L, 4);
+      data = tools_swapu32(x.word);  /* 2.17.1 change */
+#endif
+      set_errno(0);  /* 2.39.5 reset, better be sure than sorry, as Windows 2000 seems susceptible to uncleared errno's */
+      r = write(hnd, &data, typesize);
+      if (r == (ssize_t)typesize) {
+        lua_pushtrue(L);
+      } else if (r == 0)  /* in this context we have EOF, see GNU C lib docu */
+        luaL_error(L, "Error in " LUA_QS " with file #%d: invalid index or file position.", "binio.writeindex", hnd);
+      else {
+        int en = errno;
+        luaL_error(L, "Error in " LUA_QS " with file #%d: %s.", "binio.writeindex", hnd, my_ioerror(en));
+      }
+      break;
+    }
+    case 6: {  /* signed short, 7.13.1 */
+      int16_t data;
+      data = agn_checknumber(L, 4);
+#if BYTE_ORDER != BIG_ENDIAN
+      tools_swapint16_t(&data);
+#endif
+      set_errno(0);  /* 2.39.5 reset, better be sure than sorry, as Windows 2000 seems susceptible to uncleared errno's */
+      r = write(hnd, &data, typesize);
+      if (r == (ssize_t)typesize) {
+        lua_pushtrue(L);
+      } else if (r == 0)  /* in this context we have EOF, see GNU C lib docu */
+        luaL_error(L, "Error in " LUA_QS " with file #%d: invalid index or file position.", "binio.writeindex", hnd);
+      else {
+        int en = errno;
+        luaL_error(L, "Error in " LUA_QS " with file #%d: %s.", "binio.writeindex", hnd, my_ioerror(en));
+      }
       break;
     }
     default:
@@ -1539,6 +1757,31 @@ static int binio_readobjectaux (lua_State *L, int hnd) {  /* May 03, 2010 */
             binio_readobjectaux(L, hnd);
             agn_regrawseti(L, -2, i);
           }
+        } else
+          binio_readobjecterror(L, hnd, 1);
+        break;
+      }
+      case 14: {  /* read float, 7.13.1 */
+        uint32_t data;
+        if (sec_read(hnd, &data, sizeof(uint32_t))) {
+#if BYTE_ORDER == BIG_ENDIAN
+          lua_pushnumber(L, tools_unswapu32(data));
+#else
+          ieee_float_shape_type x;
+          x.word = tools_unswapu32(data);
+          lua_pushnumber(L, x.value);
+#endif
+        } else
+          binio_readobjecterror(L, hnd, 1);
+        break;
+      }
+      case 15: {  /* read signed short, 7.13.1 */
+        int16_t data;
+        if (sec_read(hnd, &data, sizeof(int16_t))) {
+#if BYTE_ORDER != BIG_ENDIAN
+          tools_swapint16_t(&data);
+#endif
+          lua_pushnumber(L, data);
         } else
           binio_readobjecterror(L, hnd, 1);
         break;
@@ -1940,12 +2183,14 @@ static const luaL_Reg binio[] = {
   {"readbytes",        binio_readbytes},         /* July 18, 2009 */
   {"readchar",         binio_readchar},          /* July 13, 2008 */
   {"readchars",        binio_readchars},         /* September 25, 2026 */
+  {"readfloat",        binio_readfloat},         /* November 30, 2026 */
   {"readindex",        binio_readindex},         /* January 05, 2018 */
   {"readint64",        binio_readint64},         /* March 28, 2026 */
   {"readlong",         binio_readlong},          /* October 26, 2008 */
   {"readlongdouble",   binio_readlongdouble},    /* December 29, 2022 */
   {"readnumber",       binio_readnumber},        /* October 25, 2008 */
   {"readobject",       binio_readobject},        /* May 02, 2010 */
+  {"readshort",        binio_readshort},         /* November 30, 2026 */
   {"readshortstring",  binio_readshortstring},   /* May 08, 2010 */
   {"readstring",       binio_readstring},        /* July 20, 2008 */
   {"readuint64",       binio_readuint64},        /* March 28, 2026 */
@@ -1957,11 +2202,13 @@ static const luaL_Reg binio[] = {
   {"unlock",           binio_unlock},            /* June 12, 2010 */
   {"writebytes",       binio_writebytes},        /* July 19, 2009 */
   {"writechar",        binio_writechar},         /* July 19, 2008 */
+  {"writefloat",       binio_writefloat},        /* November 30, 2026 */
   {"writeindex",       binio_writeindex},        /* January 22, 2018 */
   {"writeint64",       binio_writeint64},        /* March 28, 2026 */
   {"writelong",        binio_writelong},         /* October 26, 2008 */
   {"writelongdouble",  binio_writelongdouble},   /* December 29, 2022 */
   {"writenumber",      binio_writenumber},       /* October 25, 2008 */
+  {"writeshort",       binio_writeshort},        /* Novermber 30, 2026 */
   {"writeshortstring", binio_writeshortstring},  /* May 08, 2010 */
   {"writestring",      binio_writestring},       /* July 20, 2008 */
   {"writeuint64",      binio_writeuint64},       /* March 28, 2026 */

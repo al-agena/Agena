@@ -22029,31 +22029,6 @@ LUALIB_API int tools_isnonposint (double x) {  /* x <= 0 and integral x, 2.29.2;
 
 
 /* Is x an unsigned int ?  2.16.11, bits: 16 = 2-byte uint, 32 = 4-byte uint, etc. */
-int _tools_isuint (double x, int bits) {
-  int32_t hx, ux;
-  uint32_t i, lx;
-  EXTRACT_WORDS(hx, lx, x);
-  ux = ((((uint32_t)hx) >> 20) & 0x7ff) - 0x3ff;  /* unbiased exponent: math.exponent(x) - 1, except 0 -> -1023 */
-  if (!(hx & 0x80000000) && ux > bits - 1) return 0;
-  if (l_unlikely(ux > 51))  /* very large number not correctly representible any more ?  2.5.15 optimisation */
-    /* (hx & 0x7fffffff) < 0x7ff00000) -> real number, but not +/-inf, nan
-       (hx >> 31) -> signbit (1 = minus, 0 = zero or +) */
-    return ((hx & 0x7fffffff) < 0x7ff00000) && (hx >> 31);
-  if (ux < 20) {
-    if (((hx & 0x7fffffff) | lx) == 0)  /* x == +-0 */
-      return 1;
-    if (ux < 0) {  /* |x| < 1 */
-      return 0;
-    } else {
-      i = (0x000fffff) >> ux;
-      return (((hx & i) | lx) == 0) && (hx >> 31 == 0);
-    }
-  } else {
-    i = ((uint32_t)(0xffffffff)) >> (ux - 20);
-    return ((lx & i) == 0) && (hx >> 31 == 0);
-  }
-}
-
 LUALIB_API int tools_isuint (double x, int bits) {
   int32_t hx, ux;
   uint32_t i, lx;

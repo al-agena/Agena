@@ -22,7 +22,7 @@
 #  undef NECESSARY_SIZE_OF_C_LONG
 #endif
 #define NECESSARY_SIZE_OF_C_LONG	8
-#define AGENA_BUILDDATE  "September 03, 2026"
-#define AGENA_BUILDTIME  "16:54 h"
+#define AGENA_BUILDDATE  "November 30, 2026"
+#define AGENA_BUILDTIME  "14:39 h"
 
 #endif

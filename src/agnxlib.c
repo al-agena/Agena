@@ -1364,7 +1364,7 @@ LUALIB_API void agnL_setLibname (lua_State *L, int warning, int debug, int skipa
     }
   } else {  /* 2.1.6, avoid setting AGENAPATH to the environment in Windows 2000 or later */
     result = 0;
-    agnL_debuginfo(debug, "   Search for main Agena libray by calling getModuleFileName ");
+    agnL_debuginfo(debug, "   Search for main Agena library by calling getModuleFileName ");
     apath = getModuleFileName();  /* 7.11.5, for Win, Sol, Lin, Mac, DOS, else always returns NULL */
     if (apath) {
       result = tryassignlibname(L, apath, debug, "executable");

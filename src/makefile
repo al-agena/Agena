@@ -38,7 +38,7 @@ export CC
 
 # -Wtype-limits is great to check for signed values compared to unsigned ones, -Wextra will be very verbose ...
 # CFLAGS= -Wall -Wtype-limits -Wno-unknown-pragmas $(MYCFLAGS)
-CFLAGS= -Wall -Wno-unknown-pragmas $(MYCFLAGS)
+CFLAGS= -Wall -Wno-unknown-pragmas -Wno-deprecated-declarations $(MYCFLAGS)
 #AR= ar rcu
 AR= ar rc
 RANLIB= ranlib
@@ -52,13 +52,14 @@ MYLDFLAGS=
 MYLIBS= -lz -lexpat -lmpfr -lpcre2-posix -lpcre2-8
 
 WINSYSLIBS= -lole32 -luuid -lgdi32 -lpowrprof -lnetapi32 -lkernel32 -lpsapi \
-            -lversion -lsetupapi -liphlpapi -lmpr -lws2_32 -lmswsock -lm
+            -lversion -lsetupapi -liphlpapi -lmpr -lws2_32 -lmswsock -lm -lcsv
 
 SOLSYSLIBS= -lm -lc -lreadline -lcurses -lkstat -lsocket -lnsl \
             -lpcre2-posix -lpcre2-8 -lz -lexpat -liconv -lrt \
-            -lX11 -lXext -lXrandr
+            -lX11 -lXext -lXrandr -lcsv
 
-LINSYSLIBS= -ldl -lreadline -lhistory -lncurses -lrt -lexpat -lpcre2-posix -lpcre2-8 -lX11 -lXrandr
+LINSYSLIBS= -ldl -lreadline -lhistory -lncurses -lrt -lexpat \
+						-lpcre2-posix -lpcre2-8 -lX11 -lXrandr -lcsv
 
 # Specific flags for Double-Double precision logic to prevent
 # compiler "simplification" of high-precision math.
@@ -84,12 +85,12 @@ LIB_O= agnxlib.o mybuffer.o lbaselib.o ldblib.o liolib.o lmathlib.o loslib.o \
   linit.o cephes.o binio.o xml.o sofa.o sdncal.o iniparse.o lreglib.o registry.o \
   binpack.o stack.o intvec.o dblvec.o charbuf.o memfile.o lseqlib.o lsetlib.o \
   agnhlps.o pbl.o pblhash.o pblkf.o keyfile.o bfield.o jwent.o fzy.o tuples.o \
-  long.o ints.o interp.o calc.o linalg.o stats.o combinat.o numtheory.o dual.o \
+  csv.o long.o ints.o interp.o calc.o linalg.o stats.o combinat.o numtheory.o dual.o \
   xbase.o utf8.o llist.o bags.o lookup.o numarray.o factory.o bytes.o \
   sema.o semalib.o vecint.o jbmath.o trie.o regex.o regex_f.o regexcom.o hashes.o \
   bloom.o cuckoo.o fifo.o lifo.o rbtree.o clock.o bimaps.o heaps.o dblhash.o \
   numcuckoo.o numfilter.o dd.o ddmath.o network.o uintmap.o intmap.o dblmap.o \
-  suffix.o divsufsort.o sssort.o trsort.o dysetarray.o
+  suffix.o divsufsort.o sssort.o trsort.o stsetarray.o
 
 LUA_T= agena
 LUA_O= agena.o
@@ -183,13 +184,22 @@ linux:
 	$(CC) $(MYCFLAGS) -o libagena.so -shared *.o
 	strip libagena.so
 
-stretch:
+stretch_old:
 	$(MAKE) all \
 		MYCFLAGS="-O2 -g -DLUA_USE_LINUX -DLUA_RASPI_STRETCH -D_FILE_OFFSET_BITS=64 -DCPUID -Wall \
 			-fgnu89-inline -fPIC" \
 		MYLIBS="-Wl,-E $(LINSYSLIBS)"
 	strip $(LUA_T)
 	$(CC) $(MYCFLAGS) -o libagena.so -shared *.o
+	strip libagena.so
+
+stretch:
+	$(MAKE) all \
+		MYCFLAGS="-O2 -g -DLUA_USE_LINUX -DLUA_RASPI_STRETCH -D_FILE_OFFSET_BITS=64 -DCPUID -Wall \
+			-fgnu89-inline -fPIC" \
+		MYLIBS="-Wl,-E $(LINSYSLIBS)"
+	strip $(LUA_T)
+	$(CC) $(MYCFLAGS) -o libagena.so -shared *.o -lm $(LINSYSLIBS)
 	strip libagena.so
 
 raspi:
@@ -401,7 +411,7 @@ sofa.o: sofa.c sofa.h
 sdncal.o: sdncal.c sdncal.h
 intvec.o:	intvec.c intvec.h agnhlps.h
 dblvec.o:	dblvec.c dblvec.h agnhlps.h
-dysetarray.o:	dysetarray.c dysetarray.h
+stsetarray.o:	stsetarray.c stsetarray.h
 charbuf.o:	charbuf.c charbuf.h
 iniparse.o:	iniparse.c iniparse.h
 lset.o: lset.c agena.h ldebug.h lstate.h lobject.h \
@@ -434,6 +444,7 @@ combinat.o: combinat.c agena.h agnxlib.h agenalib.h
 numtheory.o: numtheory.c agena.h agnxlib.h agenalib.h
 dual.o: dual.c agena.h agnxlib.h agenalib.h
 xbase.o: xbase.c agena.h agnxlib.h agenalib.h
+csv.o: csv.c agena.h agnxlib.h agenalib.h
 utf8.o: utf8.c lprefix.h agena.h agnconf.h agnxlib.h agenalib.h
 llist.o:	llist.c agena.h agnxlib.h agenalib.h
 bags.o: bags.c agena.h agnxlib.h agenalib.h

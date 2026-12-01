@@ -35,7 +35,7 @@ PLAT= none
 # ncurses can only be compiled along with ltinfo. First pass -lncurses and immediately thereafter -ltinfo, not vice versa !
 # See: https://stackoverflow.com/questions/3514852/statically-link-ncurses-to-program
 OS2SYSLIBS= -lm -lmapm -lxlsreader -lxlsxio_read -lxlsxio_write -lz \
-	-lreadline -lncurses -ltinfo -lhistory \
+	-lreadline -lncurses -ltinfo -lhistory -lcsv \
 	-lxls -liconv -lstdc++ -lexpat -lmpfr -lgmp -lg2 -lgd -lsqlite3 \
 	-lreadstat -lpcre2-posix -lpcre2-8 -lfi_lib -lsocket -pthread
 OS2ZFLAGS= -Zdll -Zomf -Zmt
@@ -71,7 +71,7 @@ CORE_O= lapi.o lcode.o ldebug.o ldo.o ldump.o lfunc.o lgc.o llex.o lmem.o lobjec
 	lpair.o
 LIB_O=  agnxlib.o mybuffer.o lbaselib.o ldblib.o liolib.o lmathlib.o loslib.o ltablib.o lrtable.o \
 	agnt64.o lstrlib.o utils.o units.o loadlib.o linit.o curses.o stats.o combinat.o numtheory.o ads.o \
-	xls.o aspell.o agnhlps.o bags.o lookup.o cephes.o calc.o linalg.o binio.o mapm.o xbase.o sqlite.o \
+	csv.o xls.o aspell.o agnhlps.o bags.o lookup.o cephes.o calc.o linalg.o binio.o mapm.o xbase.o sqlite.o \
 	lenviron.o sofa.o interp.o moon.o sunriset.o sdncal.o astro.o skycrane.o gzip.o llist.o cordic.o \
 	net.o lreglib.o xml.o hashes.o numarray.o registry.o zx.o stack.o intvec.o dblvec.o vecoff64.o \
 	bloom.o cuckoo.o clock.o factory.o bytes.o fastmath.o sema.o semalib.o dual.o utf8.o iconv.o \
@@ -266,6 +266,7 @@ stats.o: stats.c cephes.h jbmath.h agena.h agnxlib.h agenalib.h
 combinat.o: combinat.c agena.h agnxlib.h agenalib.h
 mapm.o:	mapm.c agena.h agnxlib.h agenalib.h m_apm.h
 xml.o:	xml.c agena.h agnxlib.h agenalib.h xml.h
+csv.o: csv.c agena.h agnxlib.h agenalib.h
 xbase.o: xbase.c agena.h agnxlib.h agenalib.h
 skycrane.o: skycrane.c agena.h agnxlib.h agenalib.h
 gzip.o:	gzip.c agena.h agnxlib.h agenalib.h

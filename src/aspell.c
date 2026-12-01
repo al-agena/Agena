@@ -32,15 +32,15 @@
 #include "prepdefs.h"
 
 #if defined(__OS2__) || defined(__EMX__)
-  /* Wir zwingen den OS/2-Compiler, die korrekte C-Standard-Aufrufkonvention
-     für alle exportierten Aspell-Funktionen zu nutzen, um den SIGSEGV zu bannen */
+  /* We force the OS/2 compiler to use the correct C standard calling convention
+     for all exported Aspell functions in order to prevent the SIGSEGV */
   #if defined(__GNUC__)
     #define ASPELL_API __attribute__((cdecl))
   #else
     #define ASPELL_API _cdecl
   #endif
 #else
-  /* Für Windows, Linux, Solaris und macOS bleibt das Makro komplett leer */
+  /* For Windows, Linux, Solaris, and macOS, the macro remains completely empty */
   #define ASPELL_API
 #endif
 

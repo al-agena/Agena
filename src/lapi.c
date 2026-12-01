@@ -697,6 +697,8 @@ LUA_API size_t lua_objlen (lua_State *L, int idx) {
     case LUA_TSTRING: return tsvalue(o)->len;
     case LUA_TUSERDATA: return uvalue(o)->len;
     case LUA_TTABLE: return luaH_getn(hvalue(o));
+    case LUA_TSEQ: return seqvalue(o)->size;  /* new 7.13.1 */
+    case LUA_TREG: return regvalue(o)->maxsize;  /* new 7.13.1 */
     case LUA_TNUMBER: {
       size_t l;
       lua_lock(L);  /* `luaV_tostring' may create a new string */
@@ -6309,7 +6311,7 @@ LUA_API int agn_getrtablewritemode (lua_State *L, int idx) {
 /* agn_setrtable completely rewritten and simplified with the help of Gemini AI, 7.5.8 */
 static TValue *aux_getcomponent (lua_State *L, int idx) {
   TValue *o = index2adr(L, idx);
-  /* Wenn es eine Tabelle mit nur einem Element ist, extrahiere den Wert */
+  /* If it is a table with only one element, extract the value */
   if (ttistable(o) && agnH_asize(L, hvalue(o)) == 1) {
     return (TValue *)luaH_getint(hvalue(o), 1);
   }
@@ -7234,7 +7236,7 @@ LUA_API void agn_checkvalidpath (lua_State *L, const char *filename, int pop, co
 
 
 /* for `@` operator; based on 3.17.4 agenaV_map, 7.6.11 revision, 7.7.6 fix proposed by Gemini AI to
-   prevent invalid reads, succesfully tested with Valgrind. There is no increase in speed integrating
+   prevent invalid reads, successfully tested with Valgrind. There is no increase in speed integrating
    this code into lvm.c. */
 LUA_API void agn_map (lua_State *L, int idx1, int idx2) {
   StkId idxb = index2adr(L, idx1);
@@ -7459,7 +7461,7 @@ LUA_API void agn_map (lua_State *L, int idx1, int idx2) {
 
 
 /* for `$` operator, 2.2.5, 17.07.2014, based on agenaV_map; rewritten 2.29.3; 7.6.11 revision;
-   7.7.6 fix proposed by Gemini AI to prevent invalid reads, succesfully tested with Valgrind.
+   7.7.6 fix proposed by Gemini AI to prevent invalid reads, successfully tested with Valgrind.
    There is no increase in speed integrating this code into lvm.c. */
 LUA_API void agn_select (lua_State *L, int idx1, int idx2) {
   StkId idxb = index2adr(L, idx1);
@@ -7691,7 +7693,7 @@ LUA_API void agn_select (lua_State *L, int idx1, int idx2) {
 
 
 /* for `$$` has operator, 2.22.2, based on pre-2.29.3 agenaV_select implementation; 7.6.11 revision;
-   7.7.6 fix proposed by Gemini AI to prevent invalid reads, succesfully tested with Valgrind.
+   7.7.6 fix proposed by Gemini AI to prevent invalid reads, successfully tested with Valgrind.
    There is no increase in speed integrating this code into lvm.c.  */
 LUA_API void agn_checkfor (lua_State *L, int idx1, int idx2) {
   TValue *arg;

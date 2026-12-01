@@ -37,7 +37,7 @@ AR= ar rcu
 RANLIB= ranlib
 RM= rm -f
 LIBS= -lm -lmapm -lreadline -lhistory -lpdcurses -lexpat -lmpfr -lgmp -lxlsxio_read -lxlsxio_write -lxlsreader \
-	-lreadstat -lz -liconv -lpcre2-posix -lpcre2-8 -lsqlite3 -l:fi_lib.a $(MYLIBS)
+	-lreadstat -lz -liconv -lpcre2-posix -lpcre2-8 -lsqlite3 -l:fi_lib.a -lcsv $(MYLIBS)
 
 MYCFLAGS=
 MYLDFLAGS=
@@ -55,13 +55,13 @@ LIB_O=  agnxlib.o  mybuffer.o lbaselib.o ldblib.o liolib.o lmathlib.o loslib.o l
 	agnt64.o lenviron.o lstrlib.o utils.o units.o loadlib.o linit.o stats.o combinat.o numtheory.o \
 	xls.o readstat.o ads.o fractals.o bags.o lookup.o cephes.o calc.o linalg.o binio.o mapm.o sqlite.o xbase.o sofa.o \
 	interp.o moon.o sunriset.o sdncal.o astro.o curses.o skycrane.o gzip.o llist.o cordic.o lreglib.o \
-	xml.o hashes.o numarray.o registry.o zx.o stack.o intvec.o dblvec.o vecoff64.o bloom.o cuckoo.o \
+	csv.o xml.o hashes.o numarray.o registry.o zx.o stack.o intvec.o dblvec.o vecoff64.o bloom.o cuckoo.o \
 	clock.o factory.o bytes.o fastmath.o semalib.o sema.o dual.o utf8.o iconv.o gmp.o mpfr.o charbuf.o \
 	memfile.o luasys.o com.o heaps.o lseqlib.o lsetlib.o bfield.o long.o ints.o tuples.o jwent.o fzy.o \
 	regex.o regex_f.o regexcom.o testlib.o double.o rbtree.o vecint.o bimaps.o jbmath.o ival.o miniz.o \
 	minizip.o fifo.o lifo.o trie.o ints.o dblhash.o numcuckoo.o numfilter.o dcastro.o dd.o ddmath.o \
 	pbl.o pblhash.o pblkf.o keyfile.o abci.o strhash.o strmap.o intmap.o uintmap.o dblmap.o \
-	divsufsort.o sssort.o trsort.o suffix.o binpack.o phones.o dysetarray.o
+	divsufsort.o sssort.o trsort.o suffix.o binpack.o phones.o stsetarray.o
 
 LUA_T=  agena.exe
 LUA_O=  agena.o
@@ -210,7 +210,7 @@ jbmath.o:	jbmath.c jbmath.h
 agnt64.o: agnt64.c agnt64_l.h agnt64_c.h
 intvec.o:	intvec.c intvec.h agnhlps.h
 dblvec.o:	dblvec.c dblvec.h agnhlps.h
-dysetarray.o:	dysetarray.c dysetarray.h
+stsetarray.o:	stsetarray.c stsetarray.h
 vecoff64.o: vecoff64.c vecoff64.h agnhlps.h agncmpt.h
 charbuf.o:	charbuf.c charbuf.h agnhlps.h
 iniparse.o:	iniparse.c iniparse.h
@@ -249,6 +249,7 @@ ival.o:	ival.c agena.h agnxlib.h agnhlps.h agenalib.h
 ints.o:	ints.c agena.h agnxlib.h agnhlps.h agenalib.h
 mapm.o:	mapm.c agena.h agnxlib.h agenalib.h m_apm.h
 xml.o:	xml.c agena.h agnxlib.h agenalib.h
+csv.o: csv.c agena.h agnxlib.h agenalib.h
 xbase.o: xbase.c agena.h agnxlib.h agenalib.h
 skycrane.o: skycrane.c agena.h agnxlib.h agenalib.h
 gzip.o:	gzip.c agena.h agnxlib.h agenalib.h

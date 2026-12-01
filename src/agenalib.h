@@ -199,13 +199,16 @@ LUALIB_API int (luaopen_uintmap) (lua_State *L);  /* 7.7.9 */
 LUALIB_API int (luaopen_intmap) (lua_State *L);   /* 7.7.3/7.7.11 */
 
 #define AGENA_DBLMAPLIBNAME "dblmap"
-LUALIB_API int (luaopen_dblmap) (lua_State *L);  /* 7.7.11 */
+LUALIB_API int (luaopen_dblmap) (lua_State *L);   /* 7.7.11 */
 
 #define AGENA_SUFFIXLIBNAME "suffix"
 LUALIB_API int (luaopen_suffix) (lua_State *L);   /* 7.9.0 */
 
 #define AGENA_BINPACKLIBNAME "binpack"
 LUALIB_API int (luaopen_binpack) (lua_State *L);  /* 7.10.6 */
+
+#define AGENA_CSVLIBNAME "csv"
+LUALIB_API int (luaopen_csv) (lua_State *L);      /* 7.10.6 */
 
 /* *** For DOS, OS/2 and ANSI ***********************************************************/
 
