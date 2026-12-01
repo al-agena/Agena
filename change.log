@@ -1,3 +1,45 @@
+7.13.1 Triton, December 01, 2026
+
+- `save` is now 22 % faster and stores numbers as 4-byte C floats or 2-byte signed integers when possible, resulting
+  in smaller file size. The function is backward-compatible, so previously written Agena file dumps remain fully
+  restorable.
+
+- By interfacing to the libcsv C library, `utils.readcsv` is now about three times faster when called without options
+  or with any combination of 'comma', 'convert', 'delim', 'field', 'fields', 'flat', 'ignorespaces', 'iterate',
+  'newseq', 'quote' and 'skipfaulty'.
+
+- In `utils.readcsv` the 'skipemptylines' and 'skipspaces' options have been removed. CSV lines that are empty or
+  consist of blanks and/or tabs are now generally ignored, you even do not have to pass the 'skipfaulty' option
+  to skip blank lines in most cases.
+
+- The new 'quote' option in `utils.readcsv` specifies the character used to enclose fields, defaults to '"'.
+
+- When `iterate = true` is passed to `utils.readcsv` along with a file handle, the function reads and returns one
+  row at a time on each call instead of loading the entire file into memory at once. Once the end of the file is
+  reached, the return is `null`.
+
+- `utils.readcsv` did not recognise the 'skipempty' option. This has been fixed.
+
+- `utils.writecsv` is now 33 % faster for standard formats (single-character delimiters with either unquoted or 
+  single-quoted fields).
+
+- The new `csv` package is a binding to the libcsv C library:
+
+  - csv.format: converts a structure of values into one properly escaped CSV row string,
+  - csv.parse: reads and parses comma- or semicolon-separated values from a file.
+
+- New `binio.writefloat` writes signed 4-byte floating-point numbers to a file and `binio.readfloat` reads them.
+
+- New `binio.writeshort` writes signed 2-byte integers to a file and `binio.readshort` reads them.
+
+- `binio.readindex` and `binio.writeindex` support data types 'float' for 4-byte floating-point numbers and 'short'
+  for 2-byte signed integers.
+
+- `binio.readindex` returned wrong results on Big Endian platforms when reading in C doubles. This has been fixed.
+
+- This release has been successfully Valgrind-tested on x64 Linux.
+
+
 7.13.0 Triton Cumulative Library Update 1, November 29, 2026
 
 - The `numpy` package can now correctly read and write data of mixed types.
@@ -1469,7 +1511,7 @@ November 24, 2026
 7.8.6 Phobos, August 12, 2026
 
 - New `astro.searchmoonphase` calculates the exact time a specific lunar phase occurs, from a given starting point.
-  Examples for two succeeeding Full Moons:
+  Examples for two succeeding Full Moons:
 
   > import astro;
 
@@ -4425,7 +4467,7 @@ November 24, 2026
 - New `mpf.cmp` compares two real MPFR floating-point objects and returns -1, 0 or 1.
 
 - `mpf.tostring` now returns the numeric values as plain strings, no longer enclosing them in brackets with a prefix. This makes them
-  better suited for re-use, for example with `mpf.new`.
+  better suited for reuse, for example with `mpf.new`.
 
 - The `mpf.arcsec` function never worked due to a clash with the namespace. Use the `arcsec` operator instead.
 
