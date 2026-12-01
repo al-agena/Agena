@@ -43,7 +43,7 @@ procedure abci.inspect(f, all) is
    print()
    if all then
       for i to F.functions do
-         inspect(abci.getfunction(f, i), all)
+         procname(abci.getfunction(f, i), all)
       end
    end
 end

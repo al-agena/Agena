@@ -13,7 +13,7 @@
 # CHANGE THE PATCHLEVEL IF YOU MODIFY library.agn or any other agn library WITHOUT COMPILING
 # A NEW C VERSION. NO Agena library update: comment the following assignment.
 
-environ.libpatchlevel := 1;
+# environ.libpatchlevel := 1;
 
 ##############################################################################################
 # determine operating system and cpu type                                                    #
@@ -1154,15 +1154,23 @@ binio.writeobject := proc(fd, values, option, flag) is
    # check type of values
    case type(values)
       of number then
-         local isint := integral values;  # isint function is much slower, 2.12.1
          # if values is an integer then
-         if isint and 0 <= values <= 255 then  # 6.0.0 RC 2
+         if math.isuint(values, 8) then  # 6.0.0 RC 2
             binio.writechar(fd, 0, values);
-         elif isint and values > environ.system().numberranges.minlong and values < environ.system().numberranges.maxlong then  # Agena 1.8.3 u1 patch
+         elif math.isint(values, 16) then  # Agena 1.8.3 u1 patch
+            # write integer as a int16_t (2 bytes) which consumes less space than a lua_Number;
+            # -32,768 to 32,767 = -2^15 to 2^15-1
+            binio.writechar(fd, 15);
+            binio.writeshort(fd, values)
+         elif math.isint(values, 32) then  # Agena 1.8.3 u1 patch
             # write integer as a uint32_t (4 bytes) which consumes less space than a lua_Number;
             # on 16-bit systems a long is bigger than int.
+            # -2147483648 .. 2147483647 = -2^31 .. 2^31-1
             binio.writechar(fd, 1);
             binio.writelong(fd, values)
+         elif math.isfloat(values) then  # new 7.13.1
+            binio.writechar(fd, 14);
+            binio.writefloat(fd, values)
          else  # write number as lua_Number
                # (converting `short` numbers to strings and converting them back again produces round-off errors)
             binio.writechar(fd, 2);
@@ -1297,7 +1305,7 @@ save := proc(o, fn :: string) is
       binio.close(fd)
    catch
       error('Error in `save`: could not close ' & fn & '.')
-   yrt;
+   yrt
 end;
 
 
@@ -2410,8 +2418,8 @@ utils.aux.tostring := proc(x, dot) is
    esac
 end;
 
-utils.writecsv := proc(tbl, filename, ?) is
-   local file, delim, keyoption, dot, header, enclose, writefn;
+utils.writecsv := proc(tbl, filename :: {string, userdata}, ?) is
+   local file, delim, keyoption, dot, header, enclose, usecsvlib;
    enclose := '';
    if tbl :: userdata and filename :: {listing, set} then  # extended 2.37.7
       return procname([filename], tbl, op(?))
@@ -2439,49 +2447,39 @@ utils.writecsv := proc(tbl, filename, ?) is
       error('Error in `utils.writecsv`: invalid value for delim option.')
    fi;
    assigned(dot) and not(dot :: string and size dot = 1) ?  # changed 2.14.0
-     error('Error in `utils.writecsv`: decimal dot must be replaced by a single character.');
+      error('Error in `utils.writecsv`: decimal dot must be replaced by a single character.');
    assigned(header) and header -: string ?
-     error('Error in `utils.writecsv`: header must be a string.');  # changed 2.14.0
+      error('Error in `utils.writecsv`: header must be a string.');  # changed 2.14.0
    enclose -: string ? error('Error in `utils.writecsv`: enclosure must be a string.');  # changed 2.14.0
    if filename :: string then  # extended 2.37.7
-      writefn := io.write; file := io.open(filename, 'wb')  # 2.37.7 change to 'wb'
-   elif filename :: userdata then
-      file := filename;
-      if io.isfdesc(filename) then
-         writefn := io.write
-      #elif binio.isfdesc(filename) then
-      #   writefn := binio.writestring
-      else
+      file := io.open(filename, 'wb')  # 2.37.7 change to 'wb'
+   else  # userdata
+      if not io.isfdesc(filename) then
          error('Error in `utils.writecsv`: expected an `io` file handle.');  # changed 2.37.7
-      fi
-   else
-      error('Error in `utils.writecsv`: expected a file name or file handle.');  # changed 2.37.7
+      fi;
+      file := filename  # the file handle
    fi;
+   usecsvlib := size delim = 1 and size enclose < 2 and unassigned dot;
    assigned(header) ? io.writeline(file, header);  # changed 2.14.0
    for i, j in tbl do
-      keyoption ? writefn(file, utils.aux.tostring(i), delim);  # write key, changed 2.14.0
-      case type j  # write value
-         of table, set, sequence, register then  # write values in substructure
-            local c, s := 0, size j;
-            for v in j do
-               writefn(file, enclose & utils.aux.tostring(v, dot) & enclose);
-               ++c < s ? writefn(file, delim)
-            od;
-            writefn(file, '\n')
+      keyoption ? io.write(file, utils.aux.tostring(i), delim);  # write key, changed 2.14.0
+      if j :: listing then  # write values in substructure
+         if usecsvlib then
+            io.writeline(file, csv.format(j, delim, enclose))
          else
-            if writefn = io.write then  # io file handle ?
-               io.writeline(file, utils.aux.tostring(j, dot))
-            else  # binio file handle
-               writefn(file, utils.aux.tostring(j, dot));
-               writefn(file, '\n')
-            fi
-         esle
-      esac
+            local c, s, line := 0, size j, seq();
+            for v in j do
+               insert enclose & utils.aux.tostring(v, dot) & enclose into line;
+               ++c < s ? insert delim into line
+            od;
+            io.writeline(file, strings.join(line))
+         fi
+      else  # atomic, functions, userdata, ...
+         io.writeline(file, utils.aux.tostring(j, dot))
+      fi
    od;
    if filename :: string then
       io.close(file)
-   else
-#      io.write(fn, '\n')
    fi
 end;
 
@@ -2490,17 +2488,15 @@ end;
 # options: see below
 # April 22, 2010, 0.31.7; 1.3.3, 1.6.0; 1.7.1 pl 1, 18.07.2012, 18.12.2012, 24.01.2013, 09.06.2013, 14.04.2022
 
-utils.readcsv := proc(fn :: string, ?) is
-   local alloptions, comma, delim, fd, fields, flat, headerline, headermapfields, header, ignorefn, L, line,
+utils.readcsv := proc(fn :: {string, userdata}, ?) is
+   local alloptions, comma, delim, fd, fields, flat, headerline, headermapfields, header, ignorefn, iterate, L, line,
    linenumber, linesize, ignorespaces, ignorespacesgiven, mapfields, mapfn, newseq, option, options, output,
-   removesinglequotes, removedoublequotes, skipemptylines, skipspaces, subst, value, nconvert,  # 2.2.1 fix to former global `nconvert`
+   removesinglequotes, removedoublequotes, subst, value, nconvert,  # 2.2.1 fix to former global `nconvert`
    skipfaultylines, faultylines, checkfield, headererror, dictionary, maxfields, returnresult;
-   not os.exists(fn) ? error('Error in `utils.readcsv`: file `' & fn & '` does not exist.');  # 1.7.1 pl 1, changed 2.14.0
+   not fn :: string and os.exists(fn) ? error('Error in `utils.readcsv`: file `' & fn & '` does not exist.');  # 1.7.1 pl 1, changed 2.14.0
    create sequence L;
    delim := ';';
    flat := false;                # return values in each line in a new sequence
-   skipemptylines := true;       # empty lines are not read
-   skipspaces := false;          # lines including only spaces are not ignored
    ignorespaces := false;        # all spaces in a line are removed, changed 2.6.1
    ignorespacesgiven := false;   # ignorespaces option passed ?
    header := false;              # does file include a header in the first line ?
@@ -2520,13 +2516,17 @@ utils.readcsv := proc(fn :: string, ?) is
                                  # header=true option must be given; 2.26.0 u1
    dictionary := null;           # return a dictionary with the keys defined by the posint passed with the `dictionary` option; 2.26.0 u1
    faultylines := [];            # container with all skipped lines (if skipfaultylines = true)
-   alloptions := {'comma', 'convert', 'delim', 'field', 'fields', 'flat', 'header', 'ignorespaces', 'mapfields', 'newseq',
-      'output', 'remove', 'removedoublequotes', 'skipemptylines', 'skipspaces', 'subs', 'ignore', 'skipfaultylines', 'skipfaulty',
-      'dictionary', 'dict'};
+   iterate := false;             # iterate CSV file row by row with each call, fn must be a file handle returned by io.open
+   alloptions := {'comma', 'convert', 'delim', 'field', 'fields', 'flat', 'header', 'ignore', 'ignorespaces',
+      'iterate', 'mapfields', 'newseq', 'output', 'quote', 'remove', 'removedoublequotes', 'subs',
+      'skipfaultylines', 'skipfaulty', 'dictionary', 'dict'};
+   local libcsvoptions := {'comma', 'convert', 'delim', 'field', 'fields', 'flat', 'ignorespaces', 'iterate', 'newseq', 'quote',
+      'skipfaultylines', 'skipfaulty'};
+   local libcsvnotsupported := alloptions minus libcsvoptions;
    options := checkoptions('utils.readcsv', ?,
-      delim = string, flat = boolean, newseq = boolean, convert = boolean, skipemptylines = boolean, skipspaces = boolean,
-      header = boolean, comma = boolean, removedoublequotes = boolean, ignorespaces = boolean,
-      skipfaulty = boolean, skipfaultylines = boolean, true);
+      delim = string, flat = boolean, newseq = boolean, convert = boolean, header = boolean, comma = boolean,
+      removedoublequotes = boolean, ignorespaces = boolean,
+      quote = string, skipfaulty = boolean, skipfaultylines = boolean, true);
    if options.ignore and (options.ignore -: string and options.ignore -: procedure) then
       error('Error in `utils.readcsv`: pass a string or procedure with the `ignore` option.')
    fi;
@@ -2534,11 +2534,10 @@ utils.readcsv := proc(fn :: string, ?) is
    flat := alternate(flat, options.flat);
    newseq := alternate(newseq, options.newseq);
    nconvert := alternate(nconvert, options.convert);
-   skipemptylines := alternate(skipemptylines, options.skipemptylines);
    skipfaultylines := alternate(skipfaultylines, options.skipfaultylines or options.skipfaulty);  # 7.3.3 fix
-   skipspaces := alternate(skipspaces, options.skipspaces);
    header := alternate(header, options.header);
    comma := alternate(comma, options.comma);
+   iterate := alternate(iterate, options.iterate);
    checkfield := proc(cond, i, text, linenumber, line) is  # new 2.26.0 u1, 2.26.1
       if cond then
          if skipfaultylines then
@@ -2559,11 +2558,13 @@ utils.readcsv := proc(fn :: string, ?) is
          return r
       end
    end;
+   local uselibcsv := true;
    for i in ? do
       if i :: pair then
          option := left(i);
          value := right(i);
          option notin alloptions ? error('Error in `utils.readcsv`: unknown option `' & tostring(option) & '`.');  # changed 2.14.0, 2.16.14
+         option in libcsvnotsupported ? uselibcsv := false;
          case option
             of 'output' then  # Agena 1.3.3
                value notin {'record', 'matrix'} ? error('Error in `utils.readcsv`: unknown option `' & tostring(value) & '`.');  # changed 2.14.0, 2.16.14
@@ -2616,11 +2617,11 @@ utils.readcsv := proc(fn :: string, ?) is
                else
                   ignorefn := value
                fi
-            of 'skipfaultylines' then  # 2.26.0 u1
+            of 'skipfaultylines', 'skipfaulty' then  # 2.26.0 u1, 7.13.1 fix
                skipfaultylines := value = true;  # see also function checkfield defined above
             of 'dictionary', 'dict' then  # 2.26.0 u1
                if value -: posint and value -: string then
-                 argerror(value, 'utils.readcsv', 'positive integer or field name expected for `dictionary` option')
+                  argerror(value, 'utils.readcsv', 'positive integer or field name expected for `dictionary` option')
                fi;
                dictionary := value
          esac
@@ -2630,6 +2631,23 @@ utils.readcsv := proc(fn :: string, ?) is
          argerror(i, 'utils.readcsv', 'pair expected')
       fi
    od;
+   if uselibcsv then  # 3 times faster
+      if options.iterate then
+         if fn -: userdata then
+            error('Error in `utils.readcsv`: need a file handle returned by `io.open` for iteration.')
+         fi;
+         return csv.parse(fn, op(?))
+      fi;
+      fd := io.open(fn);
+      local r := csv.parse(fd, op(?));
+      io.close(fd);
+      if skipfaultylines then
+         return r, ['faulty lines are no longer collected']
+      else
+         return r
+      fi
+   fi;
+#print('old code now being executed')
    if removesinglequotes and removedoublequotes then  # 2.9.8 fix
       error('Error in `utils.readcsv`: cannot remove both single and doublequotes from fields.')
    fi;
@@ -2645,7 +2663,7 @@ utils.readcsv := proc(fn :: string, ?) is
    fd := io.open(fn);
    for keys i in io.lines(fd) do
       linenumber++;
-      next when skipemptylines and i = '' or skipspaces and strings.trim(i) = '';
+      next when i = '';
       next when ignorefn and ignorefn(i) = true;
       line := i;
       ignorespaces ? line := strings.replace(line, ' ', '');  # changed 2.14.0
