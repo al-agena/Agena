@@ -9,7 +9,7 @@ Unicode True
 !ifndef VERSION
   !define VER_MAJOR '7'
   !define VER_MINOR '13'
-  !define VER_REVISION '0'
+  !define VER_REVISION '1'
   !define NICKNAME "Triton"
   !define VERSION '${VER_MAJOR}.${VER_MINOR}.${VER_REVISION}'
 !endif
@@ -443,6 +443,8 @@ ${MementoSection} "Agena Core Files (required)" SecCore
   File ..\..\ports\gdwin32\bin\libpcre2-posix-3.dll
 ; xml
   File ..\..\ports\gdwin32\bin\libexpat-1.dll
+; csv
+  File ..\..\ports\gdwin32\bin\libcsv-3.dll
 
   SetOutPath $INSTDIR\lib
   File ..\..\lib\library.agn

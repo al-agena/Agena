@@ -9,7 +9,7 @@ Unicode True
 !ifndef VERSION
   !define VER_MAJOR '7'
   !define VER_MINOR '13'
-  !define VER_REVISION '0'
+  !define VER_REVISION '1'
   !define NICKNAME "Triton"
   !define VERSION '${VER_MAJOR}.${VER_MINOR}.${VER_REVISION}'
 !endif
@@ -435,6 +435,7 @@ ${MementoSection} "Agena Core Files (required)" SecCore
   File ..\..\ports\gdwin64\libstdc++-6.dll
   File ..\..\ports\gdwin64\libwinpthread-1.dll
   File ..\..\ports\gdwin64\zlib1.dll
+  File ..\..\ports\gdwin64\libcsv-0.dll
 
   SetOutPath $INSTDIR\lib
   File ..\..\lib\library.agn
