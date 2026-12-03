@@ -682,42 +682,52 @@ fractals.draw := proc(fn :: procedure, ?) is
       left(res), ':', right(res), ' with ', iter, ' iterations, iteration radius=', radius, '\n');
    environ.userinfo(fractals.draw, 1, 'Generating image ... ');
    gdi.autoflush(im, false);
+   local colbuf := seq();  /* added 7.13.2 */
    counter := 0;
+   local k := 1;
+   for y from c to d by ystep do  /* added 7.13.2 */
+      colbuf[k] := int((y - c)*yspan + 0.5);
+      colbuf[k + 1] := 0;
+      k := k + 2
+   od;
    t := time();
    # plot them
    if fn :: 'iteratorEsctime' then  # got user-defined escape-time fractal iterator
       if unassigned(pnt) then
          for x from a to b by xstep do
-            inc counter;
-            xpixel := int((x - a)*xspan + 0.5);  # 7.10.0, hardly gives a boost, ~ 1%
-            for y from c to d by ystep do  # the int operator is surprisingly fast
-               gdi.point(im, xpixel, int((y - c)*yspan + 0.5),
-                  COLOURS[int(fn(?[1], x, y, x, y, iter, radius))])
+            xpixel := int((x - a)*xspan + 0.5);
+            k := 2;  /* changed 7.13.2 */
+            for y from c to d by ystep do
+               colbuf[k] := COLOURS[int(fn(?[1], x, y, x, y, iter, radius))];
+               k +:= 2
             od;
-            everyth(counter, update) ? gdi.flush(im)
+            gdi.points(im, xpixel, colbuf);  /* changed 7.13.2 */
+            everyth(++counter, update) ? gdi.flush(im)
          od
       else  # 7.7.5 extension
          local pntr := real(pnt);
          local pnti := imag(pnt);
          for x from a to b by xstep do
-            inc counter;
-            xpixel := int((x - a)*xspan + 0.5);  # 7.10.0, hardly gives a boost, ~ 1%
-            for y from c to d by ystep do  # the int operator is surprisingly fast
-               gdi.point(im, xpixel, int((y - c)*yspan + 0.5),
-                  COLOURS[int(fn(?[1], x, y, pntr, pnti, iter, radius))])
+            xpixel := int((x - a)*xspan + 0.5);
+            k := 2;
+            for y from c to d by ystep do  /* changed 7.13.2 */
+               colbuf[k] := COLOURS[int(fn(?[1], x, y, pntr, pnti, iter, radius))];
+               k +:= 2
             od;
-            everyth(counter, update) ? gdi.flush(im)
+            gdi.points(im, xpixel, colbuf);  /* changed 7.13.2 */
+            everyth(++counter, update) ? gdi.flush(im)
          od
       fi
    else
       for x from a to b by xstep do
-         inc counter;
-         xpixel := int((x - a)*xspan + 0.5);  # 7.10.0, hardly gives a boost, ~ 1%
-         for y from c to d by ystep do  # the int operator is surprisingly fast
-            gdi.point(im, xpixel, int((y - c)*yspan + 0.5),
-               COLOURS[int(fn(x, y, iter, radius, pnt))])
+         xpixel := int((x - a)*xspan + 0.5);
+         k := 2;
+         for y from c to d by ystep do  /* changed 7.13.2 */
+            colbuf[k] := COLOURS[int(fn(x, y, iter, radius, pnt))];
+            k +:= 2
          od;
-         everyth(counter, update) ? gdi.flush(im)
+         gdi.points(im, xpixel, colbuf);
+         everyth(++counter, update) ? gdi.flush(im)
       od
    fi;
    assigned(text) ? gdi.text(im, 10, yres - 38, text, COLOURS[iter + 1]);
@@ -729,7 +739,7 @@ fractals.draw := proc(fn :: procedure, ?) is
    if outfile <> null then
       gdi.close(im)
    elif mouse then
-      local x, y, state, posstr, sposstr;
+      local state, posstr, sposstr;
       do
          x, y, state := gdi.mouse(im);
          posstr := strings.format('x=%+011.06f y=%+011.06f', x/xspan + a, y/yspan + c);
@@ -1287,6 +1297,8 @@ environ.infolevel[fractals.draw] := 1;
 #/ Try one of these:
 import fractals alias;
 draw(mandelbrotfast, -0.65, -0.35, .5);
+draw(mandelbrotfast, -0.65, -0.35, .5, file='mandelbrotfast.png');
+
 draw(lsin, 0, 0, 1, radius=512, iter=512, colour=red);
 draw(mandel, -0.5, 0, 1.5, res=1024:768, colour=blue);
 draw(mandel, -1.35, 0, 0.2, colour=red);
@@ -1322,12 +1334,16 @@ draw(invmandelbrot, 1.25, 0, 3, map='topo.map', iter=255);
 draw(mandel, -0.5, 0, 2, map='topo.map', iter=255);
 draw(mandel, -1.0037855135, 0.2770816775, 0.086686273, map='topo.map', iter=255);
 draw(fractals.lbea, 0, 0, 4, map='basic.map', radius=128, iter=255, lambda=1.0!0.1);
+draw(fractals.lbea, 1.75, 0.5, 0.001, map='basic.map', radius=1024, iter=1024, lambda=1!0.4, res=1920:1080);
 draw(fractals.lbea, 1.75, 0.5, 0.001, map='basic.map', radius=1024, iter=1024, lambda=1!0.4, res=1920:1080, file='lbea.png');
    -> lbea on Atom 330: 99.203 secs
 draw(fractals.lbea, 1.75, 0.5, 0.001, map='basic.map', radius=1024, iter=1024, lambda=1!0.4, res=1920:1080, file='lbea.jpg');
 draw(fractals.lbea, 1.75, 0.5, 0.001, map='basic.map', radius=1024, iter=1024, lambda=1!0.4, res=1920:1080, file='lbea.gif');
 draw(fractals.lbea, 1.75, 0.5, 0.001, map='basic.map', radius=1024, iter=1024, lambda=1!0.4, res=1920:1080, file='lbea.tiff');
+
+# This is the primary test
 draw(fractals.lbea, 1.75, 0.5, 0.001, map='basic.map', radius=1024, iter=1024, lambda=1!0.4, res=1366:768);
+
 draw(fractals.lbea, 2.5, 0.6, 0.001, map='basic.map', radius=1024, iter=128, lambda=1!0.4);
 draw(fractals.albea, 1.75, 0.5, 0.001, map='basic.map', radius=1024, iter=1024, lambda=1!0.4);
 draw(fractals.albea, 1.75, 0.5, 0.001, map='flamey.map', radius=1024, iter=1024, lambda=1!0.4, res=1366:768);
