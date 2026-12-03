@@ -1,3 +1,9 @@
+7.13.2 Triton, December 03, 2026
+
+- `gdi.points` has been tuned, also benefitting `fractals.draw`, improving rendering speed by at least 25% on Windows,
+  including on complex fractals with high-frequency color changes.
+ 
+
 7.13.1 Triton, December 01, 2026
 
 - `save` is now 22 % faster and stores numbers as 4-byte C floats or 2-byte signed integers when possible, resulting
@@ -20,7 +26,7 @@
 
 - `utils.readcsv` did not recognise the 'skipempty' option. This has been fixed.
 
-- `utils.writecsv` is now 33 % faster for standard formats (single-character delimiters with either unquoted or 
+- `utils.writecsv` is now 33 % faster for standard formats (single-character delimiters with either unquoted or
   single-quoted fields).
 
 - The new `csv` package is a binding to the libcsv C library:
