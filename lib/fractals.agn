@@ -739,7 +739,7 @@ fractals.draw := proc(fn :: procedure, ?) is
    if outfile <> null then
       gdi.close(im)
    elif mouse then
-      local state, posstr, sposstr;
+      local x, state, posstr, sposstr;
       do
          x, y, state := gdi.mouse(im);
          posstr := strings.format('x=%+011.06f y=%+011.06f', x/xspan + a, y/yspan + c);
