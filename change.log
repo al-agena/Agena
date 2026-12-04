@@ -1,8 +1,17 @@
+7.13.3 Triton, December 04, 2026
+
+- Sped up numerical for loops with fractional step sizes by 12 %, while simultaneously improving numerical accuracy
+  around zero, with default Kahan-Neumaier summation.
+
+- `fractals.draw` accidently declared a global variable. This has been fixed.
+
+
 7.13.2 Triton, December 03, 2026
 
 - `gdi.points` has been tuned, also benefitting `fractals.draw`, improving rendering speed by at least 25% on Windows,
-  including on complex fractals with high-frequency color changes.
- 
+  including on complex fractals with high-frequency color changes. The improvements surprisingly have no effect on UNIX,
+  though.
+
 
 7.13.1 Triton, December 01, 2026
 
