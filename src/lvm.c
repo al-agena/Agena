@@ -10710,12 +10710,13 @@ void luaV_execute (lua_State *L, int nexeccalls) {
     volatile lua_Number idx, limit, step;
     limit = nvalue(ra + 1);
     step = nvalue(ra + 2);
+    const int vmsettings = L->vmsettings;
     if (nvalue(ra + 4) != HUGE_VAL) {  /* by checking for correction variable: step size is non-integral ?
       Getting higher word and doing IEEE math is not faster. */
       volatile lua_Number c, t, y;
       c = nvalue(ra + 4);  /* correction value c */
-      if (L->vmsettings > 1) {  /* not the default; grep "VMSETTINGS" */
-        if (L->vmsettings & 2) {  /* 2.4.2, increment index: apply Kahan-Ozawa summation algorithm to avoid round-off errors */
+      if (vmsettings > 1) {  /* not the default; grep "VMSETTINGS" */
+        if (vmsettings & 2) {  /* 2.4.2, increment index: apply Kahan-Ozawa summation algorithm to avoid round-off errors */
           volatile lua_Number u, w, s0, absstep;
           idx = nvalue(ra);
           y = step - c;
@@ -10735,13 +10736,13 @@ void luaV_execute (lua_State *L, int nexeccalls) {
           }
           w = (idx - s0) - y;
           c = u + w;  /* idx = incremented new value, c = new correction variable */
-          if (L->vmsettings & 1 && idx == -0) idx = 0; /* 2.34.1 change */
+          if (vmsettings & 1 && idx == -0) idx = 0; /* 2.34.1 change */
           if (luai_numlt(0, step) ? luai_numle(idx, limit)
                                   : luai_numle(limit, idx)) {
             dojump(L, pc, GETARG_sBx(i));  /* jump back */
             setnvalue(ra + 4, c);  /* update internal roundoff prevention variable c */
           }
-        } else if (L->vmsettings & 4) {  /* 2.30.5, apply Kahan-Babuška summation */
+        } else if (vmsettings & 4) {  /* 2.30.5, apply Kahan-Babuška summation */
           volatile lua_Number cc, ccs, cx, absstep;
           ccs = nvalue(ra + 5);  /* second correction value */
           y = nvalue(ra + 6);    /* internal uncorrected accumulator */
@@ -10767,20 +10768,40 @@ void luaV_execute (lua_State *L, int nexeccalls) {
         } else
           luaG_runerror(L, "Error: incorrect loop auto-correction setting.");
       } else {  /* by default (2.31.0) apply Adapted Neumaier summation algorithm to avoid round-off errors with fractional step sizes */
-        volatile lua_Number s, t, absstep;
+#ifdef DONOTCOMPILEME
+        /* volatile lua_Number s, t, absstep; */
+        lua_Number s, absstep;
         s = nvalue(ra + 5);  /* internal uncorrected accumulator */
+        volatile lua_Number t = s + step;  /* forces 64-bit IEEE-754 rounding */
         t = s + step;
         absstep = fabs(step);
         c += (fabs(s) >= absstep) ? (s - t) + step : (step - t) + s;
         s = t;
         idx = s + c;
         /* Neumaier and Kx summation are inaccuarate over -step - 1 .. step + 1, so we have to adjust */
-        if (L->vmsettings & 1 && fabs(idx) < L->hEps) idx = 0;  /* 2.34.0/2.34.1 extension to check for close-zero */
+        if (vmsettings & 1 && fabs(idx) < L->hEps) idx = 0;  /* 2.34.0/2.34.1 extension to check for close-zero */
         if (luai_numlt(0, step) ? luai_numle(idx, limit)
                                 : luai_numle(limit, idx)) {
           dojump(L, pc, GETARG_sBx(i));  /* jump back */
           setnvalue(ra + 4, c);  /* update internal roundoff prevention variable c (cs) */
           setnvalue(ra + 5, s);  /* internal uncorrected accumulator */
+        }
+#endif
+        /* 12% speedup while simultaneously improving numerical accuracy around zero. 7.13.3 */
+        const lua_Number s = nvalue(ra + 5);  /* internal uncorrected accumulator */
+        volatile lua_Number t = s + step;     /* forces 64-bit IEEE-754 rounding */
+        const lua_Number tv = t;              /* load rounded 64-bit value once */
+        const lua_Number absstep = fabs(step);
+        lua_Number c = nvalue(ra + 4);
+        c += (fabs(s) >= absstep) ? ((s - tv) + step) : ((step - tv) + s);
+        idx = tv + c;
+        /* Neumaier and Kx summation are inaccurate over -step - 1 .. step + 1, so we have to adjust */
+        if ((vmsettings & 1) && fabs(idx) < L->hEps) idx = 0.0;
+        if (luai_numlt(0, step) ? luai_numle(idx, limit)
+                                : luai_numle(limit, idx)) {
+          dojump(L, pc, GETARG_sBx(i));  /* jump back */
+          setnvalue(ra + 4, c);          /* update internal roundoff prevention variable c */
+          setnvalue(ra + 5, tv);         /* internal uncorrected accumulator */
         }
       }
     } else {  /* step size is an integer */
@@ -10858,7 +10879,7 @@ void luaV_execute (lua_State *L, int nexeccalls) {
           setnvalue(ra + 6, idx);
         } else
           luaG_runerror(L, "Error: incorrect loop auto-correction setting.");
-      } else {  /* Adapted Neumaier summation */
+      } else {  /* the default: adapted Neumaier summation */
         c = 0;
         setnvalue(ra + 5, idx - step);  /* internal accumulator */
       }

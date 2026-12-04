@@ -842,27 +842,11 @@ static int math_koadd (lua_State *L) {  /* 2.4.1, Kahan-Ozawa summation, gets th
     case LUA_TNUMBER: {
       switch (lua_type(L, 2)) {
         case LUA_TNUMBER: {
-          volatile lua_Number q, s, sold, u, v, w, x, t;
-          s = agn_checknumber(L, 1);    /* cumulative sum */
-          x = agn_checknumber(L, 2);    /* value to be added to sum */
-          q = agnL_optnumber(L, 3, 0);  /* correction value */
-          v = x - q;
-          sold = s;
-          s += v;
-          if (fabs(x) < fabs(q)) {
-            t = x;
-            x = -q;
-            q = t;
-          }
-          u = (v - x) + q;
-          if (fabs(sold) < fabs(v)) {
-            t = sold;
-            sold = v;
-            v = t;
-          }
-          w = (s - sold) - v;
-          q = u + w;
-          lua_pushnumber(L, s);  /* corrected sum */
+          lua_Number s = agn_tonumber(L, 1);        /* cumulative sum */
+          const lua_Number x = agn_tonumber(L, 2);  /* value to be added to sum */
+          volatile lua_Number q = agnL_optnumber(L, 3, 0);  /* correction value */
+          s = tools_koadd(s, x, &q);  /* 7.13.3 change */
+          lua_pushnumber(L, s);
           lua_pushnumber(L, q);
           break;
         }
@@ -941,19 +925,12 @@ static int math_kbadd (lua_State *L) {  /* 3.7.2, Kahan-Babuska summation, gets 
     case LUA_TNUMBER: {
       switch (lua_type(L, 2)) {
         case LUA_TNUMBER: {
-          volatile lua_Number s, x, cs, ccs, t, c, cc;
-          s  = agn_tonumber(L, 1);        /* cumulative sum */
-          x  = agn_tonumber(L, 2);        /* value to be added to sum */
-          cs = agnL_optnumber(L, 3, 0);   /* correction value */
-          ccs = agnL_optnumber(L, 4, 0);  /* correction value */
-          t = s + x;
-          c = (fabs(s) >= fabs(x)) ? (s - t) + x : (x - t) + s;
-          s = t;
-          t = cs + c;
-          cc = (fabs(cs) >= fabs(c)) ? (cs - t) + c : (c - t) + cs;
-          cs = t;
-          ccs += cc;
-          lua_pushnumber(L, s);  /* contains _un_corrected sum s + x */
+          lua_Number s = agn_tonumber(L, 1);                  /* cumulative sum */
+          const lua_Number x = agn_tonumber(L, 2);            /* value to be added to sum */
+          volatile lua_Number cs = agnL_optnumber(L, 3, 0);   /* first-order correction */
+          volatile lua_Number ccs = agnL_optnumber(L, 4, 0);  /* second-order correction */
+          s = tools_kbadd(s, x, &cs, &ccs);
+          lua_pushnumber(L, s);  /* uncorrected sum s + x */
           lua_pushnumber(L, cs);
           lua_pushnumber(L, ccs);
           break;

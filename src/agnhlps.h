@@ -1054,6 +1054,7 @@ LUALIB_API unsigned int    tools_modulo (unsigned int num, unsigned int div);  /
 LUALIB_API long int        tools_gcd (double x, double y);  /* 2.12.3 */
 LUALIB_API double          tools_koadd (volatile double s, volatile double x, volatile double *q);  /* 2.13.0 */
 LUALIB_API double          tools_kbadd (volatile double s, volatile double x, volatile double *cs, volatile double *ccs);
+
 #ifndef __ARMCPU  /* 2.37.1 */
 LUALIB_API long double     tools_koaddl (volatile long double s, volatile long double x, volatile long double *q);
 #endif
