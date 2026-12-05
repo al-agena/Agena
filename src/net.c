@@ -2150,9 +2150,9 @@ static void netcleanup (void) {  /* 1.6.5, cleanup is not called when pressing C
   treepurge(socketattribs);
 #ifdef _WIN32
   WSACleanup();
-  /* When the package invokes WSAStartup(), Windows loads the network subsystem. During this process, a system DLL 
-     overwrites the global x87 FPU Control Word (8087CW), changing the FPU precision from 80-bit extended to 64-bit 
-     double precision.  So we save the CPU state and re-instate it when the function returns. Surprisingly, the 
+  /* When the package invokes WSAStartup(), Windows loads the network subsystem. During this process, a system DLL
+     overwrites the global x87 FPU Control Word (8087CW), changing the FPU precision from 80-bit extended to 64-bit
+     double precision.  So we save the CPU state and re-instate it when the function returns. Surprisingly, the
      phenomenon has not been observed when initialising the `net` package, but we proactively restore the
      80-bit CPU flag here anyway. 7.12.5a fix */
   _control87(_PC_64, _MCW_PC);  /* restore 80-bit CPU math precision */
@@ -2222,16 +2222,14 @@ LUALIB_API int luaopen_net (lua_State *L) {
     /* initialise TCP for Windows (Winsock) */
     /* wVersionRequested = MAKEWORD(1, 1); */
     wVersionRequested = MAKEWORD(2, 2);
-    /* When this function invokes WSAStartup(), Windows loads the network subsystem. During this process, a system DLL 
-       overwrites the global x87 FPU Control Word (8087CW), changing the FPU precision from 80-bit extended to 64-bit 
-       double precision.  So we save the CPU state and re-instate it when the function returns. Surprisingly, the 
-       phenomenon has not been observed when initialising the `net` package, but we proactively save and restore the
-       80-bit CPU flag here anyway. 7.12.5a fix */
-    fenv_t fpu_env;
-    fegetenv(&fpu_env); 
+    /* When this function invokes WSAStartup(), Windows loads the network subsystem. During this process, a system DLL
+       overwrites the global x87 FPU Control Word (8087CW), changing the FPU precision from 80-bit extended to 64-bit
+       double precision. So we save the CPU state and re-instate it when the function returns. 7.12.5a fix */
     if (WSAStartup(wVersionRequested, &wsaData) != 0) {
       int err = WSAGetLastError();
-      fesetenv(&fpu_env); 
+#ifdef _WIN32
+      _control87(_PC_64, _MCW_PC);  /* we must explicitly reset the 80-bit CPU flag on Windows, 7.13.4 */
+#endif
       luaL_error(L, "Error in " LUA_QS " package: initialisation of Winsock failed:\n(%d) %s", "net", err, wstrerror(err));
     }
 #else
@@ -2243,12 +2241,15 @@ LUALIB_API int luaopen_net (lua_State *L) {
     if (socketattribs == NULL) {
 #ifdef _WIN32
       WSACleanup();  /* 5.1.1 fix */
-      fesetenv(&fpu_env); 
+      _control87(_PC_64, _MCW_PC);  /* we must explicitly reset the 80-bit CPU flag on Windows, 7.13.4 */
 #endif
       luaL_error(L, "Error when initialising `net` package: could not create socket administration table.");
     }
     atexit(netcleanup);  /* 1.6.5, cleanup is not called when pressing CTRL+C */
     signal(SIGTERM, netsigcleanup);  /* 2.14.0 fix for CTRL+c */
+#ifdef _WIN32
+    _control87(_PC_64, _MCW_PC);  /* we must explicitly reset the 80-bit CPU flag on Windows, 7.13.4 */
+#endif
   }
   luaL_register(L, AGENA_NETLIBNAME, netlib);
   lua_rawsetstringstring(L, -1, "initstring", AGENA_LIBVERSION);
