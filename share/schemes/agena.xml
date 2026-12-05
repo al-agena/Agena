@@ -1619,6 +1619,7 @@
       <KEYWORD3>binio.writelong</KEYWORD3>
       <KEYWORD3>binio.writelongdouble</KEYWORD3>
       <KEYWORD3>binio.writenumber</KEYWORD3>
+      <KEYWORD3>binio.writeraw</KEYWORD3>
       <KEYWORD3>binio.writeshort</KEYWORD3>
       <KEYWORD3>binio.writeshortstring</KEYWORD3>
       <KEYWORD3>binio.writeobject</KEYWORD3>

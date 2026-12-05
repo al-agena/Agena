@@ -177,7 +177,7 @@ object TPersHolder
             'ieee,isatty,isfdesc,length,lines,open,readbytes,readchar,readchars,readfloat,readindex,readint64,readlong,readlongdouble,readnumber,' +
             'readobject,readshort,readshortstring,readstring,readuint64,rewind,seek,setieee,setieeedouble,setieeeexpo,setieeemahi,' +
             'setieeemalo,setieeesign,sync,toend,writebytes,writechar,writedouble,writefloat,writeindex,writeint64,writelong,' +
-            'writelongdouble,writenumber,writeobject,writeshort,writeshortstring,writestring,writeuint64'
+            'writelongdouble,writenumber,writeobject,writeraw,writeshort,writeshortstring,writestring,writeuint64'
         end
         item
           FontID = 7

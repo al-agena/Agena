@@ -234,6 +234,7 @@ binio.writeint64
 binio.writelong
 binio.writenumber
 binio.writeobject
+binio.writeraw
 binio.writeshort
 binio.writeshortstring
 binio.writestring
