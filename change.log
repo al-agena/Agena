@@ -1,3 +1,18 @@
+7.13.4 Triton, December 05, 2026
+
+- `save` which dumps almost any Agena data structure to file is four times faster now and `read` which reads the data 
+  back into a session is 27 times faster.
+
+- New `binio.writeraw` writes one or more strings as raw, unformatted byte sequences.
+
+- `binio.readobject` has been changed and now includes a built-in buffer speeding up read operations significantly.
+
+- `binio.writebytes` and `stack.readbytes` could crash when trying to write more than 1,048,576 bytes. This has been 
+  fixed.
+  
+- This release has been successfully Valgrind-tested on x64 Linux.
+
+
 7.13.3 Triton, December 04, 2026
 
 - Sped up numerical for loops with fractional step sizes by 12 %, while simultaneously improving numerical accuracy
