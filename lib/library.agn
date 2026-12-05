@@ -1149,108 +1149,112 @@ end;
 # found a type that it can not handle. In this case, nothing is written to the file.
 #
 # October 25, 2008, 0.12.2; extended December 14/31, 2008
-
 binio.writeobject := proc(fd, values, option, flag) is
-   # check type of values
-   case type(values)
-      of number then
-         # if values is an integer then
-         if math.isuint(values, 8) then  # 6.0.0 RC 2
-            binio.writechar(fd, 0, values);
-         elif math.isint(values, 16) then  # Agena 1.8.3 u1 patch
-            # write integer as a int16_t (2 bytes) which consumes less space than a lua_Number;
-            # -32,768 to 32,767 = -2^15 to 2^15-1
-            binio.writechar(fd, 15);
-            binio.writeshort(fd, values)
-         elif math.isint(values, 32) then  # Agena 1.8.3 u1 patch
-            # write integer as a uint32_t (4 bytes) which consumes less space than a lua_Number;
-            # on 16-bit systems a long is bigger than int.
-            # -2147483648 .. 2147483647 = -2^31 .. 2^31-1
-            binio.writechar(fd, 1);
-            binio.writelong(fd, values)
-         elif math.isfloat(values) then  # new 7.13.1
-            binio.writechar(fd, 14);
-            binio.writefloat(fd, values)
-         else  # write number as lua_Number
-               # (converting `short` numbers to strings and converting them back again produces round-off errors)
-            binio.writechar(fd, 2);
-            binio.writenumber(fd, values)
-         fi
-      of string then
-         if size values > 255 then
-            binio.writechar(fd, 3);
-            binio.writestring(fd, values)
+   local buf, n, flush, emit, packobj;
+   buf := [];
+   n := 0;
+   flush := proc() is
+      if n > 0 then
+         binio.writeraw(fd, strings.join(buf));
+         buf := [];
+         n := 0
+      fi
+   end;
+   emit := proc(chunk) is
+      n := n + 1;
+      buf[n] := chunk;
+      if n >= 1024 then
+         flush()
+      fi
+   end;
+   packobj := proc(values) is
+      # check type of values
+      case type(values)
+         of number then
+            # if values is an integer then
+            if math.isuint(values, 8) then  # 6.0.0 RC 2
+               emit(strings.pack('>BB', 0, values))
+            elif math.isint(values, 16) then  # Agena 1.8.3 u1 patch
+               # write integer as a int16_t (2 bytes) which consumes less space than a lua_Number;
+               # -32,768 to 32,767 = -2^15 to 2^15-1
+               emit(strings.pack('>Bi2', 15, values))
+            elif math.isint(values, 32) then  # Agena 1.8.3 u1 patch
+               # write integer as a uint32_t (4 bytes) which consumes less space than a lua_Number;
+               # on 16-bit systems a long is bigger than int.
+               # -2147483648 .. 2147483647 = -2^31 .. 2^31-1
+               emit(strings.pack('>Bi4', 1, values))
+            elif math.isfloat(values) then  # new 7.13.1
+               emit(strings.pack('>Bf', 14, values))
+            else  # write number as lua_Number
+                  # (converting `short` numbers to strings and converting them back again produces round-off errors)
+               emit(strings.pack('>Bd', 2, values))
+            fi
+         of string then
+            if size values > 255 then
+               emit(strings.pack('>Bs4', 3, values))
+            else
+               emit(strings.pack('>Bs1', 4, values))
+            fi
+         # from now on the function is called recursively (except with the last two queries)
+         of table then
+            local utypeset;
+            utypeset := gettype(values);
+            emit(strings.pack('>Bd', 5 || (utypeset <> null)*32, size values));  # 2.18.0 change
+               # 1.8.12 u1,  size does not always return correct number of entries with tables containing holes
+            utypeset <> null ? emit(strings.pack('>s4', utypeset));
+            for i, j in values do
+               packobj(i);  # write key
+               packobj(j)   # write value
+            od
+         of set then
+            emit(strings.pack('>Bd', 6, size values));  # number of entries
+            for i in values do
+               packobj(i)  # write element
+            od
+         of sequence then
+            local utypeset := gettype(values);
+            emit(strings.pack('>Bd', 7 || (utypeset <> null)*32, size values));  # 2.18.0 change
+            utypeset <> null ? emit(strings.pack('>s4', utypeset));
+            for i in values do
+               packobj(i)  # write value
+            od
+         of pair then
+            local utypeset := gettype(values);
+            emit(strings.pack('>B', 8 || (utypeset <> null)*32));  # 2.18.0 change
+            utypeset <> null ? emit(strings.pack('>s4', utypeset));
+            packobj(left(values));
+            packobj(right(values))
+         of complex then
+            emit(strings.pack('>B', 9));
+            packobj(real(values));
+            packobj(imag(values))
+         of boolean then
+            case values
+               of false then emit(strings.pack('>BB', 10, 0))
+               of true then emit(strings.pack('>BB', 10, 1))
+               of fail then emit(strings.pack('>BB', 10, 2))
+            esac
+         of 'null' then
+            emit(strings.pack('>B', 11))
+         of procedure then  # Agena 1.6.1
+            local dumped := strings.dump(values);
+            size dumped > environ.system().numberranges.maxlong ? error('Error in `binio.writeobject`: procedure too large.');
+            emit(strings.pack('>Bs4', 12, dumped))
+         of register then  # Agena 2.3.0 RC 3
+            emit(strings.pack('>Bd', 13, size values));  # number of visible entries  # 2.4.0 adaption
+            for i in values do
+               packobj(i)  # write value
+            od
          else
-            binio.writechar(fd, 4);
-            binio.writeshortstring(fd, values)
-         fi
-      # from now on the function is called recursively (except with the last two queries)
-      of table then
-         local utypeset;
-         utypeset := gettype(values);
-         binio.writechar(fd, 5 || (utypeset <> null)*32);  # 2.18.0 change
-         binio.writenumber(fd, size values);  # number of entries
-            # 1.8.12 u1,  size does not always return correct number of entries with tables containing holes
-         utypeset <> null ? binio.writestring(fd, utypeset);
-         for i, j in values do
-            binio.writeobject(fd, i);  # write key
-            binio.writeobject(fd, j)   # write value
-         od
-      of set then
-         binio.writechar(fd, 6);
-         binio.writenumber(fd, size values);  # number of entries
-         for i in values do
-            binio.writeobject(fd, i)  # write element
-         od
-      of sequence then
-         local utypeset := gettype(values);
-         binio.writechar(fd, 7 || (utypeset <> null)*32);  # 2.18.0 change
-         binio.writenumber(fd, size values);  # number of entries
-         utypeset <> null ? binio.writestring(fd, utypeset);
-         for i in values do
-            binio.writeobject(fd, i)  # write value
-         od
-      of pair then
-         local utypeset := gettype(values);
-         binio.writechar(fd, 8 || (utypeset <> null)*32);  # 2.18.0 change
-         utypeset <> null ? binio.writestring(fd, utypeset);
-         binio.writeobject(fd, left(values));
-         binio.writeobject(fd, right(values))
-      of complex then
-         binio.writechar(fd, 9);
-         binio.writeobject(fd, real(values));
-         binio.writeobject(fd, imag(values))
-      of boolean then
-         binio.writechar(fd, 10);
-         case values
-            of false then binio.writechar(fd, 0);
-            of true then binio.writechar(fd, 1);
-            of fail then binio.writechar(fd, 2)
-         esac
-      of 'null' then
-         binio.writechar(fd, 11)
-      of procedure then  # Agena 1.6.1
-         local str := toseq(strings.dump(values));  # writing a string to the binary file does not work
-         size str > environ.system().numberranges.maxlong ? error('Error in `binio.writeobject`: procedure too large.');
-         binio.writechar(fd, 12);
-         binio.writelong(fd, size str);
-         for i in str do
-            binio.writechar(fd, |i|)
-         od
-      of register then  # Agena 2.3.0 RC 3
-         binio.writechar(fd, 13);
-         binio.writenumber(fd, size values);  # number of visible entries  # 2.4.0 adaption
-         for i in values do
-            binio.writeobject(fd, i)  # write value
-         od
-      else
-         not(option) ? error('Error in `binio.writeobject`: type ' & type(values) & ' not supported.')  # 0.31.7 patch, changed 2.14.0
-   esac
+            not(option) ? error('Error in `binio.writeobject`: type ' & type(values) & ' not supported.')  # 0.31.7 patch, changed 2.14.0
+      esac
+   end;
+   packobj(values);
+   flush()
 end;
 
 
-# save an object to the given file denoted by fn (a string); 0.12.2, 26.10.2008
-
+# save(): save an object o to the given file denoted by filename fn (a string); 0.12.2, 26.10.2008
 binio.writetable := proc(o, fd) is  # 4.10.4
    binio.writechar(fd, 5);       # mark value as table
    binio.writenumber(fd, size o);  # number of entries
