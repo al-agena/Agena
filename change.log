@@ -1,16 +1,20 @@
 7.13.4 Triton, December 05, 2026
 
-- `save` which dumps almost any Agena data structure to file is four times faster now and `read` which reads the data 
+- `save` which dumps almost any Agena data type to file is four times faster now and `read` which reads the data
   back into a session is 27 times faster.
 
 - New `binio.writeraw` writes one or more strings as raw, unformatted byte sequences.
 
 - `binio.readobject` has been changed and now includes a built-in buffer speeding up read operations significantly.
 
-- `binio.writebytes` and `stack.readbytes` could crash when trying to write more than 1,048,576 bytes. This has been 
+- `binio.writebytes` and `stack.readbytes` could crash when trying to write more than 1,048,576 bytes. This has been
   fixed.
-  
-- This release has been successfully Valgrind-tested on x64 Linux.
+
+- On Windows, the `net` package now explicitly resets the CPU state to 80 bits to fully restore correct floating-point
+  arithmetic after loading the network subsystem. This prevents incorrect results of various mathematical functions 
+  when run subsequently on some older 64-bit Windows flavours.
+
+- This release has been successfully Valgrind-tested on x86 and x64 Debian.
 
 
 7.13.3 Triton, December 04, 2026
