@@ -21132,36 +21132,16 @@ LUALIB_API char *tools_itoa (int64_t val, int base) {
 }
 
 
-/* Kahan-Ozawa Summation, 2.13.0 */
-#ifdef DONOTCOMPILEME
-LUALIB_API double tools_koadd (volatile double s, volatile double x, volatile double *q) {
-  volatile lua_Number sold, u, v, w, t;
-  v = x - *q;
-  sold = s;
-  s += v;
-  if (fabs(x) < fabs(*q)) {
-    t = x;
-    x = -(*q);
-    *q = t;
-  }
-  u = (v - x) + *q;
-  if (fabs(sold) < fabs(v)) {
-    t = sold;
-    sold = v;
-    v = t;
-  }
-  w = (s - sold) - v;
-  *q = u + w;
-  return s;  /* s now contains sumdata */
-}
-#endif
-
+/* Kahan-Ozawa Summation, 2.13.0. We must keep the volatile declarations here for the function would not correctly
+   sum up otherwise; tuned 7.13.3 by Gemini AI */
 LUALIB_API double tools_koadd (volatile double s, volatile double x, volatile double *q) {  /* tuned 7.13.3 */
-  lua_Number q_val = *q;
-  volatile lua_Number v_mem = x - q_val;  /* force 64-bit IEEE-754 rounding */
-  lua_Number v = v_mem;
-  lua_Number sold = s;
-  volatile lua_Number s_mem = sold + v;   /* force 64-bit IEEE-754 rounding */
+  lua_Number q_val, v, sold;
+  volatile lua_Number s_mem, v_mem;
+  q_val = *q;
+  v_mem = x - q_val;  /* force 64-bit IEEE-754 rounding */
+  v = v_mem;
+  sold = s;
+  s_mem = sold + v;   /* force 64-bit IEEE-754 rounding */
   const lua_Number s_new = s_mem;
   if (fabs(x) < fabs(q_val)) {
     const lua_Number t = x;
@@ -21176,25 +21156,13 @@ LUALIB_API double tools_koadd (volatile double s, volatile double x, volatile do
   }
   const lua_Number w = (s_new - sold) - v;
   *q = u + w;
-  return s_new;  
+  return s_new;
 }
 
-/* Kahan-Babuska Summation, 3.7.2 */
-#ifdef DONOTCOMPILEME
+
+/* Kahan-Babuska Summation, 3.7.2. We must keep the volatile declarations here for the function would not correctly
+   sum up otherwise; tuned 7.13.3 by Gemini AI */
 LUALIB_API double tools_kbadd (volatile double s, volatile double x, volatile double *cs, volatile double *ccs) {
-  volatile lua_Number t, c, cc;
-  t = s + x;
-  c = (fabs(s) >= fabs(x)) ? (s - t) + x : (x - t) + s;
-  s = t;
-  t = *cs + c;
-  cc = (fabs(*cs) >= fabs(c)) ? (*cs - t) + c : (c - t) + *cs;
-  *cs = t;
-  *ccs += cc;
-  return s;  /* s contains the raw, uncorrected sum, after the last summation add cs and ccs to s to get the corrected sum */
-}
-#endif
-
-LUALIB_API double tools_kbadd (volatile double s, volatile double x, volatile double *cs, volatile double *ccs) {  /* tuned 7.13.3 */
   volatile lua_Number t1 = s + x;  /* force 64-bit IEEE-754 rounding */
   const lua_Number tv1 = t1;       /* load rounded sum once into register */
   const lua_Number c = (fabs(s) >= fabs(x)) ? ((s - tv1) + x) : ((x - tv1) + s);

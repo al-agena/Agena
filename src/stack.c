@@ -1507,7 +1507,7 @@ static int stack_readbytes (lua_State *L) {
   lua_settop(L, nargs);  /* remove options from argument stack */
   /* end of option check */
   n = agnL_optnumber(L, 2, L->buffersize);
-  if (n < 1) n = L->buffersize;  /* 2.34.9 adaption */
+  if (n < 1 || n > 1048576) n = L->buffersize;  /* 2.34.9/7.13.4 adaption */
   unsigned char buffer[n];
   set_errno(0);  /* 2.39.5 reset, better be sure than sorry, as Windows 2000 seems susceptible to uncleared errno's */
   res = read(hnd, buffer, n);
