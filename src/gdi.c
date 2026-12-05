@@ -52,8 +52,15 @@ LUALIB_API int (luaopen_gdi) (lua_State *L);
 #define MAX_G2_DEVICES 64
 static int dev_last_pen[MAX_G2_DEVICES];
 
+#ifdef __OS2__
+extern int png_sig_cmp(const unsigned char *sig, size_t start, size_t num_to_check);
+int png_check_sig(unsigned char *sig, int num) {
+    return png_sig_cmp(sig, 0, num) == 0;
+}
+#endif
 
-static inline void gdi_set_pen_cached(int d, int c) {
+
+static inline void gdi_set_pen_cached (int d, int c) {
   if (d >= 0 && d < MAX_G2_DEVICES) {
     if (dev_last_pen[d] != c) {
       g2_pen(d, c);
@@ -65,7 +72,7 @@ static inline void gdi_set_pen_cached(int d, int c) {
 }
 
 
-static inline void gdi_invalidate_pen(int d) {
+static inline void gdi_invalidate_pen (int d) {
   if (d >= 0 && d < MAX_G2_DEVICES) {
     dev_last_pen[d] = -1;
   }
@@ -365,7 +372,7 @@ static int gdi_open (lua_State *L) {
 #elif defined(_WIN32)
     d = g2_open_win32(width, height, "agena >> plot", 0);
 #else
-    d = NULL;
+    d = 0;
 #endif
   else {
     fn = strstr(filename, ".ps");
@@ -378,7 +385,6 @@ static int gdi_open (lua_State *L) {
       d = g2_open_FIG(filename);
       goto l100;
     }
-#ifndef __OS2__
     fn = strstr(filename, ".gif");
     if (fn != NULL && strlen(fn) == 4) {  /* 2.25.1 tweak */
       d = g2_open_gd(filename, width, height, g2_gd_gif);
@@ -395,7 +401,6 @@ static int gdi_open (lua_State *L) {
       goto l100;
     }
     luaL_error(L, "Error in " LUA_QS ": unknown file type.", "gdi.open");
-#endif
   }
 l100:
   gdi_invalidate_pen(d);  /* added 7.13.2 */

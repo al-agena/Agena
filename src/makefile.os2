@@ -36,7 +36,7 @@ PLAT= none
 # See: https://stackoverflow.com/questions/3514852/statically-link-ncurses-to-program
 OS2SYSLIBS= -lm -lmapm -lxlsreader -lxlsxio_read -lxlsxio_write -lz \
 	-lreadline -lncurses -ltinfo -lhistory -lcsv \
-	-lxls -liconv -lstdc++ -lexpat -lmpfr -lgmp -lg2 -lgd -lsqlite3 \
+	-lxls -liconv -lstdc++ -lexpat -lmpfr -lgmp -lg2 -lgd -lpng -ljpeg -lz -lsqlite3 \
 	-lreadstat -lpcre2-posix -lpcre2-8 -lfi_lib -lsocket -pthread
 OS2ZFLAGS= -Zdll -Zomf -Zmt
 OS2DFLAGS= -DLUA_BUILD_AS_DLL -D_FILE_OFFSET_BITS=64 -D_DIRENT_HAVE_D_TYPE -DPCRE2_CODE_UNIT_WIDTH=8 -D__ST_MT_ERRNO__ \
