@@ -406,7 +406,7 @@ DBFHandle SHPAPI_CALL DBFOpen (const char *pszFilename, const char *pszAccess) {
     free(psDBF);
     return NULL;
   }
-  for (iField = 0; iField < nFields; iField++) {
+  for (iField=0; iField < nFields; iField++) {
     unsigned char *pabyFInfo;
     pabyFInfo = pabyBuf + iField*32;
     if (pabyFInfo[11] == 'N' || pabyFInfo[11] == 'F') {
@@ -485,7 +485,6 @@ static int xbase_readdbf (lua_State *L) {  /* fixed 2.2.0 RC 2; extended 2.2.0 R
     if (fn != NULL) DBFClose(hnd);  /* 2.9.8 */
     luaL_error(L, "Error in " LUA_QS ": memory allocation failed.", "xbase.readdbf");
   }
-  agn_createseq(L, nrecords);
   for (j=0; j < nfields; j++) {
     fieldinfo[j] = DBFGetFieldInfo(hnd, j, NULL, NULL, NULL);
   }
@@ -497,7 +496,7 @@ static int xbase_readdbf (lua_State *L) {  /* fixed 2.2.0 RC 2; extended 2.2.0 R
     agn_pairgeti(L, 2, 1);  /* get left-hand side */
     if (lua_type(L, -1) != LUA_TSTRING) {
       int type = lua_type(L, -1);
-      lua_pop(L, 2);  /* clear stack */
+      lua_pop(L, 1);  /* clear stack */
       xfree(fieldinfo);
       if (fn != NULL) DBFClose(hnd);  /* 2.9.8 */
       luaL_error(L, "Error in " LUA_QS ": string expected for left-hand side, got %s.", "xbase.readdbf",
@@ -600,6 +599,7 @@ static int xbase_readdbf (lua_State *L) {  /* fixed 2.2.0 RC 2; extended 2.2.0 R
   }
   offset = 0;
   multifields = ncols != 1;
+  agn_createseq(L, nrecords);
   for (i=0; i < nrecords; i++) {
     if (DBFIsRecordDeleted(hnd, i)) {  /* ignore records marked deleted, 2.2.0 RC 2 */
       offset++;
@@ -621,8 +621,9 @@ static int xbase_readdbf (lua_State *L) {  /* fixed 2.2.0 RC 2; extended 2.2.0 R
             luaL_error(L, "Error in " LUA_QS ": I/O failed.", "xbase.readdbf");
           }
           else if (ismarked) offset++;
-          else
+          else {
             lua_seqrawsetistring(L, -1, (multifields) ? j + 1 : i + 1-offset, result);
+          }
           break;
         }
         case FTDouble: {
@@ -633,8 +634,9 @@ static int xbase_readdbf (lua_State *L) {  /* fixed 2.2.0 RC 2; extended 2.2.0 R
             luaL_error(L, "Error in " LUA_QS ": I/O failed.", "xbase.readdbf");
           }
           else if (ismarked) offset++;
-          else
+          else {
             agn_seqsetinumber(L, -1, (multifields) ? j + 1 : i + 1-offset, result);
+          }
           break;
         }
         case FTBinDouble: {
@@ -645,8 +647,9 @@ static int xbase_readdbf (lua_State *L) {  /* fixed 2.2.0 RC 2; extended 2.2.0 R
             luaL_error(L, "Error in " LUA_QS ": I/O failed.", "xbase.readdbf");
           }
           else if (ismarked) offset++;
-          else
+          else {
             agn_seqsetinumber(L, -1, (multifields) ? j + 1 : i + 1-offset, result);
+          }
           break;
         }
         case FTBinComplex: {  /* 2.31.5 */
@@ -673,8 +676,9 @@ static int xbase_readdbf (lua_State *L) {  /* fixed 2.2.0 RC 2; extended 2.2.0 R
             luaL_error(L, "Error in " LUA_QS ": I/O failed.", "xbase.readdbf");
           }
           else if (ismarked) offset++;
-          else
+          else {
             agn_seqsetinumber(L, -1, (multifields) ? j + 1 : i + 1-offset, result);
+          }
           break;
         }
         case FTLogical: {
@@ -689,8 +693,9 @@ static int xbase_readdbf (lua_State *L) {  /* fixed 2.2.0 RC 2; extended 2.2.0 R
             luaL_error(L, "Error in " LUA_QS ": I/O failed.", "xbase.readdbf");
           }
           else if (ismarked) offset++;
-          else
+          else {
             lua_seqrawsetistring(L, -1, (multifields) ? j + 1 : i + 1-offset, result);
+          }
           break;
         }
         case FTByte: {  /* 2.31.6 */
@@ -714,8 +719,9 @@ static int xbase_readdbf (lua_State *L) {  /* fixed 2.2.0 RC 2; extended 2.2.0 R
             luaL_error(L, "Error in " LUA_QS ": I/O failed.", "xbase.readdbf");
           }
           else if (ismarked) offset++;
-          else
+          else {
             agn_seqsetinumber(L, -1, (multifields) ? j + 1 : i + 1-offset, result);
+          }
           break;
         }
         case FTDate: {
@@ -728,9 +734,11 @@ static int xbase_readdbf (lua_State *L) {  /* fixed 2.2.0 RC 2; extended 2.2.0 R
             xfree(fieldinfo); xfree(cols);
             if (fn != NULL) DBFClose(hnd);  /* 2.9.8 */
             luaL_error(L, "Error in " LUA_QS ": could not successfully read date in database.", "xbase.readdbf");
-          } else if (ismarked) offset++;
-          else
+          } else if (ismarked) {
+            offset++;
+          } else {
             lua_seqrawsetistring(L, -1, (multifields) ? j + 1 : i + 1-offset, result);
+          }
           break;
         }
         case FTInteger: {  /* 2.9.8 */
@@ -741,8 +749,9 @@ static int xbase_readdbf (lua_State *L) {  /* fixed 2.2.0 RC 2; extended 2.2.0 R
             luaL_error(L, "Error in " LUA_QS ": I/O failed.", "xbase.readdbf");
           }
           else if (ismarked) offset++;
-          else
+          else {
             agn_seqsetinumber(L, -1, (multifields) ? j + 1 : i + 1-offset, result);
+          }
           break;
         }
         case FTUShort: {  /* 7.3.3 */
@@ -753,8 +762,9 @@ static int xbase_readdbf (lua_State *L) {  /* fixed 2.2.0 RC 2; extended 2.2.0 R
             luaL_error(L, "Error in " LUA_QS ": I/O failed.", "xbase.readdbf");
           }
           else if (ismarked) offset++;
-          else
+          else {
             agn_seqsetinumber(L, -1, (multifields) ? j + 1 : i + 1-offset, result);
+          }
           break;
         }
         case FTShort: {  /* 7.3.3 */
@@ -765,8 +775,9 @@ static int xbase_readdbf (lua_State *L) {  /* fixed 2.2.0 RC 2; extended 2.2.0 R
             luaL_error(L, "Error in " LUA_QS ": I/O failed.", "xbase.readdbf");
           }
           else if (ismarked) offset++;
-          else
+          else {
             agn_seqsetinumber(L, -1, (multifields) ? j + 1 : i + 1-offset, result);
+          }
           break;
         }
         case FTTimeStamp: {  /* 2.9.8 */
@@ -795,10 +806,421 @@ static int xbase_readdbf (lua_State *L) {  /* fixed 2.2.0 RC 2; extended 2.2.0 R
         }
       }
     }
-    if (multifields) lua_seqrawseti(L, -2, i + 1 - offset);
+    if (multifields) { lua_seqrawseti(L, -2, i + 1 - offset); }
   }
   xfree(fieldinfo); xfree(cols);
   if (fn != NULL) DBFClose(hnd);
+  return 1;
+}
+
+
+/************************************************************************/
+/*                             Iterator                                 */
+/*                  written by Gemini AI, 7.13.5                        */
+/************************************************************************/
+
+#define XBASE_ITER_MT "xbase.dbfiter"
+
+typedef struct {
+  DBFHandle hnd;
+  int *fieldinfo;
+  lua_Integer *cols;
+  int nrecords;
+  int ncols;
+  int cur_record;
+  int owned;      /* 1 if opened by filename (must DBFClose), 0 if passed as userdata */
+  int closed;     /* 1 once cleaned up */
+} dbf_iter_state;
+
+static void xbase_iter_cleanup (dbf_iter_state *st) {
+  if (st == NULL || st->closed) return;
+  if (st->fieldinfo != NULL) {
+    xfree(st->fieldinfo);
+    st->fieldinfo = NULL;
+  }
+  if (st->cols != NULL) {
+    xfree(st->cols);
+    st->cols = NULL;
+  }
+  if (st->owned && st->hnd != NULL) {
+    DBFClose(st->hnd);
+    st->hnd = NULL;
+  }
+  st->closed = 1;
+}
+
+static int xbase_iter_gc (lua_State *L) {
+  dbf_iter_state *st = (dbf_iter_state *)lua_touserdata(L, 1);
+  xbase_iter_cleanup(st);
+  return 0;
+}
+
+/* Iterator closure called on each iteration */
+static int xbase_dbf_next (lua_State *L) {
+  dbf_iter_state *st = (dbf_iter_state *)lua_touserdata(L, lua_upvalueindex(1));
+  int i, j, multifields;
+  char iofailure, ismarked;
+  if (st == NULL || st->closed) {
+    lua_pushnil(L);
+    return 1;
+  }
+  multifields = (st->ncols != 1);
+  while (st->cur_record < st->nrecords) {
+    i = st->cur_record++;
+    if (DBFIsRecordDeleted(st->hnd, i)) continue;  /* ignore records marked deleted */
+    if (multifields) {
+      agn_createseq(L, st->ncols);
+    }
+    for (j=0; j < st->ncols; j++) {
+      switch (st->fieldinfo[st->cols[j]]) {
+        case FTString: case FTMemo: case FTBinary: case FTOle: {
+          const char *result = DBFReadStringAttribute(st->hnd, i, st->cols[j], &iofailure, &ismarked);
+          if (result == NULL) {
+            xbase_iter_cleanup(st);
+            return luaL_error(L, "Error in " LUA_QS ": no string stored in database.", "xbase.iterate");
+          } else if (iofailure) {
+            xbase_iter_cleanup(st);
+            return luaL_error(L, "Error in " LUA_QS ": I/O failed.", "xbase.iterate");
+          } else if (!ismarked) {
+            if (multifields) { lua_seqrawsetistring(L, -1, j + 1, result); }
+            else lua_pushstring(L, result);
+          }
+          break;
+        }
+        case FTDouble: {
+          lua_Number result = DBFReadDoubleAttribute(st->hnd, i, st->cols[j], &iofailure, &ismarked);
+          if (iofailure) {
+            xbase_iter_cleanup(st);
+            return luaL_error(L, "Error in " LUA_QS ": I/O failed.", "xbase.iterate");
+          } else if (!ismarked) {
+            if (multifields) { agn_seqsetinumber(L, -1, j + 1, result); }
+            else lua_pushnumber(L, result);
+          }
+          break;
+        }
+        case FTBinDouble: {
+          lua_Number result = DBFReadBinDoubleAttribute(st->hnd, i, st->cols[j], &iofailure, &ismarked);
+          if (iofailure) {
+            xbase_iter_cleanup(st);
+            return luaL_error(L, "Error in " LUA_QS ": I/O failed.", "xbase.iterate");
+          } else if (!ismarked) {
+            if (multifields) { agn_seqsetinumber(L, -1, j + 1, result); }
+            else lua_pushnumber(L, result);
+          }
+          break;
+        }
+        case FTBinComplex: {
+          lua_Number re, im;
+          re = DBFReadBinComplexAttribute(st->hnd, i, st->cols[j], &iofailure, &ismarked, 0);
+          im = DBFReadBinComplexAttribute(st->hnd, i, st->cols[j], &iofailure, &ismarked, sizeof(lua_Number));
+          if (iofailure) {
+            xbase_iter_cleanup(st);
+            return luaL_error(L, "Error in " LUA_QS ": I/O failed.", "xbase.iterate");
+          } else if (!ismarked) {
+            agn_pushcomplex(L, re, im);
+            if (multifields) { lua_seqrawseti(L, -2, j + 1); }
+          }
+          break;
+        }
+        case FTFloat: {
+          lua_Number result = DBFReadFloatAttribute(st->hnd, i, st->cols[j], &iofailure, &ismarked);
+          if (iofailure) {
+            xbase_iter_cleanup(st);
+            return luaL_error(L, "Error in " LUA_QS ": I/O failed.", "xbase.iterate");
+          } else if (!ismarked) {
+            if (multifields) { agn_seqsetinumber(L, -1, j + 1, result); }
+            else lua_pushnumber(L, result);
+          }
+          break;
+        }
+        case FTLogical: {
+          const char *result = DBFReadLogicalAttribute(st->hnd, i, st->cols[j], &iofailure, &ismarked);
+          if (result == NULL) {
+            xbase_iter_cleanup(st);
+            return luaL_error(L, "Error in " LUA_QS ": no logical value stored in database.", "xbase.iterate");
+          } else if (iofailure) {
+            xbase_iter_cleanup(st);
+            return luaL_error(L, "Error in " LUA_QS ": I/O failed.", "xbase.iterate");
+          } else {
+            switch (*result) {
+              case 'Y': case 'y': case 'T': case 't':
+                lua_pushtrue(L);
+                lua_seqrawseti(L, -2, j + 1);
+                break;
+              case 'N': case 'n': case 'F': case 'f':
+                lua_pushfalse(L);
+                lua_seqrawseti(L, -2, j + 1);
+                break;
+              default:
+                lua_pushfail(L);
+                lua_seqrawseti(L, -2, j + 1);
+            }
+          }
+          break;
+        }
+        case FTByte: {
+          lua_Number result = DBFReadByteAttribute(st->hnd, i, st->cols[j], &iofailure, &ismarked);
+          if (iofailure) {
+            xbase_iter_cleanup(st);
+            return luaL_error(L, "Error in " LUA_QS ": I/O failed.", "xbase.iterate");
+          } else if (!ismarked) {
+            if (multifields) { agn_seqsetinumber(L, -1, j + 1, (lua_Number)result); }
+            else lua_pushnumber(L, (lua_Number)result);
+          }
+          break;
+        }
+        case FTDecimal: {
+          lua_Number result = DBFReadDecimalAttribute(st->hnd, i, st->cols[j], &iofailure, &ismarked);
+          if (iofailure) {
+            xbase_iter_cleanup(st);
+            return luaL_error(L, "Error in " LUA_QS ": I/O failed.", "xbase.iterate");
+          } else if (!ismarked) {
+            if (multifields) { agn_seqsetinumber(L, -1, j + 1, result); }
+            else lua_pushnumber(L, result);
+          }
+          break;
+        }
+        case FTDate: {
+          const char *result = DBFReadDateAttribute(st->hnd, i, st->cols[j], &iofailure, &ismarked);
+          if (result == NULL) {
+            xbase_iter_cleanup(st);
+            return luaL_error(L, "Error in " LUA_QS ": no date value stored in database.", "xbase.iterate");
+          } else if (iofailure) {
+            xbase_iter_cleanup(st);
+            return luaL_error(L, "Error in " LUA_QS ": could not successfully read date in database.", "xbase.iterate");
+          } else if (!ismarked) {
+            if (multifields) { lua_seqrawsetistring(L, -1, j + 1, result); }
+            else lua_pushstring(L, result);
+          }
+          break;
+        }
+        case FTInteger: {
+          lua_Number result = DBFReadIntegerAttribute(st->hnd, i, st->cols[j], &iofailure, &ismarked);
+          if (iofailure) {
+            xbase_iter_cleanup(st);
+            return luaL_error(L, "Error in " LUA_QS ": I/O failed.", "xbase.iterate");
+          } else if (!ismarked) {
+            if (multifields) { agn_seqsetinumber(L, -1, j + 1, result); }
+            else lua_pushnumber(L, result);
+          }
+          break;
+        }
+        case FTUShort: {
+          lua_Number result = DBFReadUShortAttribute(st->hnd, i, st->cols[j], &iofailure, &ismarked);
+          if (iofailure) {
+            xbase_iter_cleanup(st);
+            return luaL_error(L, "Error in " LUA_QS ": I/O failed.", "xbase.iterate");
+          } else if (!ismarked) {
+            if (multifields) { agn_seqsetinumber(L, -1, j + 1, result); }
+            else lua_pushnumber(L, result);
+          }
+          break;
+        }
+        case FTShort: {
+          lua_Number result = DBFReadShortAttribute(st->hnd, i, st->cols[j], &iofailure, &ismarked);
+          if (iofailure) {
+            xbase_iter_cleanup(st);
+            return luaL_error(L, "Error in " LUA_QS ": I/O failed.", "xbase.iterate");
+          } else if (!ismarked) {
+            if (multifields) { agn_seqsetinumber(L, -1, j + 1, result); }
+            else lua_pushnumber(L, result);
+          }
+          break;
+        }
+        case FTTimeStamp: {
+          int ms;
+          lua_Number result = DBFReadTimeStampAttribute(st->hnd, i, st->cols[j], &iofailure, &ismarked, &ms);
+          if (iofailure) {
+            xbase_iter_cleanup(st);
+            return luaL_error(L, "Error in " LUA_QS ": I/O failed.", "xbase.iterate");
+          } else if (!ismarked) {
+            agn_createpairnumbers(L, result, ms);
+            if (multifields) lua_seqrawseti(L, -2, j + 1);
+          }
+          break;
+        }
+        case FTInvalid: {
+          if (multifields) { lua_seqrawsetistring(L, -1, j + 1, "(invalid)"); }
+          else lua_pushstring(L, "(invalid)");
+          break;
+        }
+        default: {
+          xbase_iter_cleanup(st);
+          return luaL_error(L, "Error in " LUA_QS ": unknown type of data.", "xbase.iterate");
+        }
+      }
+    }
+    /* In single-field mode, if the lone attribute had ismarked set, nothing was pushed; advance to next record */
+    if (!multifields && ismarked) continue;
+    return 1;
+  }
+  /* End of file reached: free buffers and close file immediately */
+  xbase_iter_cleanup(st);
+  return 0;
+}
+
+/* Factory function: returns an iterator closure */
+static int xbase_iterate (lua_State *L) {
+  const char *fn;
+  DBFHandle hnd;
+  int nrecords, nfields, i, j, ncols, nargs;
+  int *fieldinfo;
+  lua_Integer *cols;
+  dbf_iter_state *st;
+  fn = NULL;
+  if (lua_isstring(L, 1)) {
+    fn = lua_tostring(L, 1);
+    hnd = DBFOpen(fn, "rb");
+    if (hnd == NULL)
+      luaL_error(L, "Error in " LUA_QS ": could not open " LUA_QS ".", "xbase.iterate", fn);
+  } else {
+    hnd = *aux_gethandle(L, 1, "xbase.iterate");
+  }
+  nrecords = DBFGetRecordCount(hnd);
+  nfields = DBFGetFieldCount(hnd);
+  if (nrecords == 0 || nfields == 0) {
+    if (fn != NULL) DBFClose(hnd);
+    luaL_error(L, "Error in " LUA_QS ": database is empty.", "xbase.iterate");
+  }
+  fieldinfo = malloc(nfields * sizeof(int));
+  if (fieldinfo == NULL) {
+    if (fn != NULL) DBFClose(hnd);
+    luaL_error(L, "Error in " LUA_QS ": memory allocation failed.", "xbase.iterate");
+  }
+  for (j=0; j < nfields; j++) {
+    fieldinfo[j] = DBFGetFieldInfo(hnd, j, NULL, NULL, NULL);
+  }
+  ncols = 0;
+  nargs = lua_gettop(L);
+  cols = NULL;
+  if (nargs > 1 && lua_ispair(L, 2)) {
+    const char *setting;
+    agn_pairgeti(L, 2, 1);  /* get left-hand side */
+    if (lua_type(L, -1) != LUA_TSTRING) {
+      int type = lua_type(L, -1);
+      lua_pop(L, 1);  /* clear stack */
+      xfree(fieldinfo);
+      if (fn != NULL) DBFClose(hnd);
+      luaL_error(L, "Error in " LUA_QS ": string expected for left-hand side, got %s.", "xbase.iterate",
+        lua_typename(L, type));
+    }
+    setting = lua_tostring(L, -1);
+    if (tools_streqx(setting, "field", "fields", NULL)) {
+      lua_Integer x;
+      ncols = 1;
+      agn_pairgeti(L, 2, 2);  /* get right-hand side */
+      if (agn_isnumber(L, -1)) {
+        cols = malloc(1 * sizeof(lua_Integer));
+        if (cols == NULL) {
+          xfree(fieldinfo);
+          if (fn != NULL) DBFClose(hnd);
+          lua_pop(L, 2);
+          luaL_error(L, "Error in " LUA_QS ": memory allocation failed.", "xbase.iterate");
+        }
+        x = (lua_Integer)agn_tonumber(L, -1);
+        if (x < 1 || x > nfields) {
+          xfreeall(fieldinfo, cols);
+          if (fn != NULL) DBFClose(hnd);
+          lua_pop(L, 2);
+          luaL_error(L, "Error in " LUA_QS ": field %d does not exist.", "xbase.iterate", x);
+        }
+        cols[0] = x - 1;
+        lua_pop(L, 2);
+      } else if (lua_istable(L, -1)) {
+        ncols = agn_size(L, -1);
+        if (ncols < 1) {
+          xfree(fieldinfo);
+          if (fn != NULL) DBFClose(hnd);
+          lua_pop(L, 2);
+          luaL_error(L, "Error in " LUA_QS ", in option fields: table is empty.", "xbase.iterate");
+        }
+        cols = malloc(ncols * sizeof(lua_Integer));
+        if (cols == NULL) {
+          xfree(fieldinfo);
+          if (fn != NULL) DBFClose(hnd);
+          lua_pop(L, 2);
+          luaL_error(L, "Error in " LUA_QS ": memory allocation failed.", "xbase.iterate");
+        }
+        for (i=0; i < ncols; i++) {
+          x = (lua_Integer)agn_getinumber(L, -1, i + 1);
+          if (x < 1 || x > nfields) {
+            xfreeall(fieldinfo, cols);
+            if (fn != NULL) DBFClose(hnd);
+            lua_pop(L, 2);
+            luaL_error(L, "Error in " LUA_QS ": field %d does not exist.", "xbase.iterate", x);
+          }
+          cols[i] = x - 1;
+        }
+        lua_pop(L, 2);
+      } else if (lua_isseq(L, -1)) {
+        ncols = agn_seqsize(L, -1);
+        if (ncols < 1) {
+          xfree(fieldinfo);
+          if (fn != NULL) DBFClose(hnd);
+          lua_pop(L, 2);
+          luaL_error(L, "Error in " LUA_QS ", in option fields: sequence is empty.", "xbase.iterate");
+        }
+        cols = malloc(ncols * sizeof(lua_Integer));
+        if (cols == NULL) {
+          xfree(fieldinfo);
+          if (fn != NULL) DBFClose(hnd);
+          lua_pop(L, 2);
+          luaL_error(L, "Error in " LUA_QS ": memory allocation failed.", "xbase.iterate");
+        }
+        for (i=0; i < ncols; i++) {
+          x = (lua_Integer)agn_seqgetinumber(L, -1, i + 1);
+          if (x < 1 || x > nfields) {
+            xfreeall(fieldinfo, cols);
+            if (fn != NULL) DBFClose(hnd);
+            lua_pop(L, 2);
+            luaL_error(L, "Error in " LUA_QS ": field %d does not exist.", "xbase.iterate", x);
+          }
+          cols[i] = x - 1;
+        }
+        lua_pop(L, 2);
+      } else {
+        xfree(fieldinfo);
+        if (fn != NULL) DBFClose(hnd);
+        luaL_error(L, "Error in " LUA_QS ": invalid right-hand side for fields option.", "xbase.iterate");
+      }
+    } else {
+      agn_poptop(L);
+      xfree(fieldinfo);
+      if (fn != NULL) DBFClose(hnd);
+      luaL_error(L, "Error in " LUA_QS ": unknown option %s.", "xbase.iterate", setting);
+    }
+  } else {
+    ncols = nfields;
+    cols = malloc(ncols * sizeof(lua_Integer));
+    if (cols == NULL) {
+      xfree(fieldinfo);
+      if (fn != NULL) DBFClose(hnd);
+      luaL_error(L, "Error in " LUA_QS ": memory allocation failed.", "xbase.iterate");
+    }
+    for (i=0; i < ncols; i++) cols[i] = i;
+  }
+  /* Allocate userdata to hold iterator state and guarantee cleanup via __gc */
+  st = (dbf_iter_state *)lua_newuserdata(L, sizeof(dbf_iter_state));
+  st->hnd = hnd;
+  st->fieldinfo = fieldinfo;
+  st->cols = cols;
+  st->nrecords = nrecords;
+  st->ncols = ncols;
+  st->cur_record = 0;
+  st->owned = (fn != NULL) ? 1 : 0;
+  st->closed = 0;
+  if (luaL_newmetatable(L, XBASE_ITER_MT)) {
+    lua_pushcfunction(L, xbase_iter_gc);
+    lua_setfield(L, -2, "__gc");
+  }
+  lua_setmetatable(L, -2);
+  /* Keep the original handle userdata pinned as upvalue #2 if passed in by user */
+  if (fn == NULL) {
+    lua_pushvalue(L, 1);
+  } else {
+    lua_pushnil(L);
+  }
+  lua_pushcclosure(L, xbase_dbf_next, 2);
   return 1;
 }
 
@@ -890,7 +1312,7 @@ DBFHandle SHPAPI_CALL DBFCreate (const char *pszFilename) {
   pszBasename = (char *)malloc((tools_strlen(pszFilename) + 5) * CHARSIZE);  /* 2.17.8 tweak */
   if (pszBasename == NULL) return NULL;  /* 4.11.5 fix */
   strcpy(pszBasename, pszFilename);
-  for (i = tools_strlen(pszBasename) - 1;  /* 2.17.8 tweak */
+  for (i=tools_strlen(pszBasename) - 1;  /* 2.17.8 tweak */
     i > 0 && pszBasename[i] != '.' && pszBasename[i] != '/'
           && pszBasename[i] != '\\';
     i--) {}
@@ -1245,7 +1667,7 @@ int SHPAPI_CALL DBFAddField (DBFHandle psDBF, const char *pszFieldName,
   psDBF->pszHeader = (char *)SfRealloc(psDBF->pszHeader, psDBF->nFields*32);
   if (!psDBF->pszHeader) return -1;
   pszFInfo = psDBF->pszHeader + 32 * (psDBF->nFields - 1);
-  for (i = 0; i < 32; i++)
+  for (i=0; i < 32; i++)
     pszFInfo[i] = '\0';
   strlenpszFieldName = tools_strlen(pszFieldName);  /* 2.17.8 tweak */
   if (strlenpszFieldName < 10)
@@ -3168,6 +3590,7 @@ static const luaL_Reg xbase[] = {
   {"ismarked",     xbase_ismarked},      /* 10.03.2014 / 26.05.2014 */
   {"isopen",       xbase_isopen},        /* 26.05.2014 */
   {"isvoid",       xbase_isvoid},        /* 13.06.2010 */
+  {"iterate",      xbase_iterate},       /* 06.12.2026 */
   {"kernel",       xbase_kernel},        /* 09.09.2022 */
   {"lock",         xbase_lock},          /* 12.06.2010 */
   {"mark",         xbase_mark},          /* 10.03.2014 / 26.05.2014 */
@@ -3210,12 +3633,17 @@ static void createmeta (lua_State *L) {
   luaL_register(L, NULL, xbase_lib);  /* 7.11.2 simplification */
 }
 
+
 LUALIB_API int luaopen_xbase (lua_State *L) {
   createmeta(L);
+  lua_pop(L, 1);
+  if (luaL_newmetatable(L, XBASE_ITER_MT)) {
+    lua_pushcfunction(L, xbase_iter_gc);
+    lua_setfield(L, -2, "__gc");
+  }
   lua_pop(L, 1);
   luaL_register(L, AGENA_XBASELIBNAME, xbase);
   lua_newtable(L);
   lua_setfield(L, -2, "openfiles");  /* table for information on all open files */
   return 1;
 }
-

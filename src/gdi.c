@@ -52,13 +52,6 @@ LUALIB_API int (luaopen_gdi) (lua_State *L);
 #define MAX_G2_DEVICES 64
 static int dev_last_pen[MAX_G2_DEVICES];
 
-#ifdef __OS2__
-extern int png_sig_cmp(const unsigned char *sig, size_t start, size_t num_to_check);
-int png_check_sig(unsigned char *sig, int num) {
-    return png_sig_cmp(sig, 0, num) == 0;
-}
-#endif
-
 
 static inline void gdi_set_pen_cached (int d, int c) {
   if (d >= 0 && d < MAX_G2_DEVICES) {

@@ -411,11 +411,6 @@ static int xls_read (lua_State *L) {
     char *value;
     int colidx = 0, pos = 0;
     while ((value = xlsxioread_sheet_next_cell(sheet)) != NULL) {
-/*
-import xls
-L := xls.read('../testall/antarct.xlsx', fields=[3, 1, 2])
-L.data[1]:
-*/
       colidx++;
       if (fields) {
         if (colidx > AGN_MAXFIELDS) {

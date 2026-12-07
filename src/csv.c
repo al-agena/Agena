@@ -148,6 +148,10 @@ static void push_processed_field (csv_ctx_t *ctx, const char *s, size_t len) {
     }
   }
   lua_pushlstring(L, src, slen);
+  if (ctx->convert && slen > 0)
+    /* try to convert to complex number, replaces string with complex number, otherwise leaves string on stack, 7.13.5 */
+    agnL_strtocomplex (L, -1);
+  return;
 }
 
 
@@ -176,7 +180,6 @@ static void cb_field (void *field, size_t len, void *data) {
     if (ctx->col_idx > AGN_MAXFIELDS) return;
     out_pos = ctx->fields[ctx->col_idx - 1];
     if (out_pos == 0) return;
-
     push_processed_field(ctx, s, len);
     if (ctx->stop_requested) return;
     lua_seqrawseti(L, ctx->row_tbl, out_pos);
@@ -444,16 +447,20 @@ static int l_csv_parse (lua_State *L) {
     lua_pushnil(L);
     return 1;
   }
+  if (ctx.row_idx == 0) {
+    lua_pushnil(L);
+    return 1;
+  }
   lua_pushvalue(L, ctx.rows_tbl);
   return 1;
 }
 
 /* Converts a single Agena table, sequence or register obj of values into one properly escaped CSV row string.
 
-   By default, the fields are separated by a semicolon. You may pass another single-letter delimiter with the 
+   By default, the fields are separated by a semicolon. You may pass another single-letter delimiter with the
    optional second argument delim.
 
-   Also by default, the values to be written will not be enclosed in single or double quotes, be they numbers, 
+   Also by default, the values to be written will not be enclosed in single or double quotes, be they numbers,
    strings, Booleans or null's. If you give an enclosing single-letter quote as the optional third argument,
    then strings, Booleans and null's will be enclosed by quote. */
 static int l_csv_format (lua_State *L) {

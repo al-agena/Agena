@@ -31,7 +31,7 @@
 #define agena_h
 
 #define AGENA_VERSION     "agena 7.13"
-#define AGENA_EDITION     "7.13.4"
+#define AGENA_EDITION     "7.13.5"
 #define AGENA_MOTTO       "triton"
 #define AGENA_NAME        "agena"
 #define AGENA_LOGO        ">>"
@@ -824,96 +824,112 @@ LUA_API void agn_checkvalidpath (lua_State *L, const char *filename, int pop, co
 /* macros to insert into tables */
 
 /* use agn_setinumber instead, this functionality is used quite often in Agena */
-#define lua_rawsetinumber(L, idx, n, num) { \
+#define lua_rawsetinumber(L, idx, n, num) do { \
   lua_pushnumber(L, num); \
-  lua_rawseti(L, (idx) - 1, n); }
+  lua_rawseti(L, (idx) - 1, n); \
+} while (0)
 
-#define lua_rawsetiinteger(L, idx, n, num) { \
+#define lua_rawsetiinteger(L, idx, n, num) do { \
   lua_pushinteger(L, num); \
-  lua_rawseti(L, (idx) - 1, n); }
+  lua_rawseti(L, (idx) - 1, n); \
+} while (0)
 
 /* -1 = fail, 0 = false, 1 = true */
-#define lua_rawsetiboolean(L, idx, n, num) { \
+#define lua_rawsetiboolean(L, idx, n, num) do { \
   lua_pushboolean(L, num); \
-  lua_rawseti(L, (idx) - 1, n); }
+  lua_rawseti(L, (idx) - 1, n); \
+} while (0)
 
-#define lua_rawsetistring(L,idx,n,str) { \
+#define lua_rawsetistring(L,idx,n,str) do { \
   lua_pushstring(L, str); \
-  lua_rawseti(L, (idx) - 1, n); }
+  lua_rawseti(L, (idx) - 1, n); \
+} while (0)
 
-#define lua_rawsetilstring(L,idx,n,str,l) { \
+#define lua_rawsetilstring(L,idx,n,str,l) do { \
   lua_pushlstring(L, str, l); \
-  lua_rawseti(L, (idx) - 1, n); }
+  lua_rawseti(L, (idx) - 1, n); \
+} while (0)
 
-#define lua_rawsetstringnumber(L, idx, str, n) { \
+#define lua_rawsetstringnumber(L, idx, str, n) do { \
   lua_pushnumber(L, n); \
-  agn_rawsetfield(L, (idx) - 1, str); }
+  agn_rawsetfield(L, (idx) - 1, str); \
+} while (0)
 
-#define lua_rawsetstringinteger(L, idx, str, n) { \
+#define lua_rawsetstringinteger(L, idx, str, n) do { \
   lua_pushinteger(L, n); \
-  agn_rawsetfield(L, (idx) - 1, str); }
+  agn_rawsetfield(L, (idx) - 1, str); \
+} while (0)
 
-#define lua_rawsetstringstring(L, idx, str, text) { \
+#define lua_rawsetstringstring(L, idx, str, text) do { \
   lua_pushstring(L, text); \
-  agn_rawsetfield(L, (idx) - 1, str); }
+  agn_rawsetfield(L, (idx) - 1, str); \
+} while (0)
 
-#define lua_rawsetstringchar(L, idx, str, chr) { \
+#define lua_rawsetstringchar(L, idx, str, chr) do { \
   char __rsscchar[2]; \
   __rsscchar[0] = (char)chr; \
   __rsscchar[1] = '\0'; \
   lua_pushlstring(L, __rsscchar, 1); \
-  agn_rawsetfield(L, (idx) - 1, str); }
+  agn_rawsetfield(L, (idx) - 1, str); \
+} while (0)
 
-#define lua_rawsetstringboolean(L, idx, str, boolean) { \
+#define lua_rawsetstringboolean(L, idx, str, boolean) do { \
   agn_pushboolean(L, boolean); \
-  agn_rawsetfield(L, (idx) - 1, str); }
+  agn_rawsetfield(L, (idx) - 1, str); \
+} while (0)
 
-#define lua_rawsetstringpairnumbers(L, idx, str, x, y) { \
+#define lua_rawsetstringpairnumbers(L, idx, str, x, y) do { \
   lua_pushnumber(L, (x)); \
   lua_pushnumber(L, (y)); \
   agn_createpair(L, -2, -1); \
   lua_remove(L, -2); \
   lua_remove(L, -2); \
-  agn_rawsetfield(L, (idx) - 1, str); }
+  agn_rawsetfield(L, (idx) - 1, str);\
+} while (0)
 
 /* macros to insert into sets */
 
-#define lua_srawsetnumber(L,idx,n) { \
+#define lua_srawsetnumber(L,idx,n) do { \
   lua_pushnumber(L, n); \
-  lua_srawset(L, (idx) - 1); }
+  lua_srawset(L, (idx) - 1); \
+} while (0)
 
-#define lua_srawsetstring(L,idx,str) { \
+#define lua_srawsetstring(L,idx,str) do { \
   lua_pushstring(L, str); \
-  lua_srawset(L, (idx) - 1); }
+  lua_srawset(L, (idx) - 1); \
+} while (0)
 
-#define lua_srawsetlstring(L,idx,str,l) { \
+#define lua_srawsetlstring(L,idx,str,l) do { \
   lua_pushlstring(L, str, l); \
-  lua_srawset(L, (idx) - 1); }
+  lua_srawset(L, (idx) - 1); \
+} while (0)
 
 /* macros to insert into sequences */
 
-#define lua_seqrawsetistring(L, idx, n, str) { \
+#define lua_seqrawsetistring(L, idx, n, str) do { \
   lua_pushstring(L, str); \
-  lua_seqrawseti(L, (idx) - 1, n); }
+  lua_seqrawseti(L, (idx) - 1, n); \
+} while (0)
 
-#define lua_seqrawsetilstring(L, idx, n, str, len) { \
+#define lua_seqrawsetilstring(L, idx, n, str, len) do { \
   lua_pushlstring(L, str, len); \
-  lua_seqrawseti(L, (idx) - 1, n); }
+  lua_seqrawseti(L, (idx) - 1, n); \
+} while (0)
 
 
 /* creates an array a of type lua_Number with size n, FREE it ! 7.5.15 Dr. Memory fix */
-#define agn_createarray(a, n, procname) { \
+#define agn_createarray(a, n, procname) do { \
   (a) = calloc((n), sizeof(lua_Number)); \
   if ((a) == NULL) \
     luaL_error(L, "Error in " LUA_QS ": memory allocation failed.", (procname)); \
-}
+} while (0)
 
 /* creates an array a of type lua_Number with size n, FREE it ! 7.5.15 Dr. Memory fix */
-#define agn_createlongarray(a, n, procname) { \
+#define agn_createlongarray(a, n, procname) do { \
   (a) = calloc((n), sizeof(long double)); \
   if ((a) == NULL) \
     luaL_error(L, "Error in " LUA_QS ": memory allocation failed.", (procname)); \
-}
+} while (0)
 
 /*
 ** compatibility macros
