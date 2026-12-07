@@ -2165,6 +2165,7 @@ xbase.header
 xbase.ismarked
 xbase.isopen
 xbase.isvoid
+xbase.iterate
 xbase.kernel
 xbase.lock
 xbase.mark

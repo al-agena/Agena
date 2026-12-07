@@ -473,7 +473,7 @@ object TPersHolder
           FontID = 7
           Name = 'xbase'
           Keywords =
-            'xbase,attrib,close,eof,field,fields,fieldtype,filepos,header,ismarked,isopen,isvoid,kernel,lock,mark,new,open,purge,readdbf,' +
+            'xbase,attrib,close,eof,field,fields,fieldtype,filepos,header,ismarked,isopen,isvoid,iterate,kernel,lock,mark,new,open,purge,readdbf,' +
             'readvalue,record,records,sync,unlock,wipe,write,writeboolean,writebyte,writecomplex,writedate,writedecimal,writefloat,writelong,' +
             'writenumber,writeshort,writestring,writetime,writeushort'
         end

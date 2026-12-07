@@ -1846,6 +1846,7 @@
       <KEYWORD3>xbase.ismarked</KEYWORD3>
       <KEYWORD3>xbase.isopen</KEYWORD3>
       <KEYWORD3>xbase.isvoid</KEYWORD3>
+      <KEYWORD3>xbase.iterate</KEYWORD3>
       <KEYWORD3>xbase.kernel</KEYWORD3>
       <KEYWORD3>xbase.lock</KEYWORD3>
       <KEYWORD3>xbase.new</KEYWORD3>
