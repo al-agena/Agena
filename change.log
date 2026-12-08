@@ -1,3 +1,52 @@
+7.13.6 Triton, December 08, 2026
+
+- The `readstat` library has been moved into the Agena core and no longer needs to be initialised with the `import`
+  statement.
+
+- Redesigned readstat.iterate across all platforms to buffer parsed cells in a compact C array instead of a massive 
+  Lua table, releasing string values progressively and freeing the entire buffer immediately at end-of-file. This 
+  drastically reduces memory usage and prevents out-of-memory errors or system slowdowns on large datasets (such as 
+  600,000+ row SPSS .sav files). 
+  
+  On OS/2 and ArcaOS, also added explicit binary file I/O and high-memory support so large files and DLLs can utilize 
+  memory beyond the 512 MB limit.
+
+- The `readstat` package now fully supports reading and writing Booleans, `null`, complex numbers and `undefined` to
+  SPSS (.sav, .zsav, .por), Stata (.dta) and SAS (.sas7bdat, .sas7bcat, .xpt) data files. You no longer have to manually
+  convert or fumble them apart when exporting and explicitly restore them when reading them back in.
+
+  The changes have been made while maintaining full compatibility with the file formats.
+
+- The new `rows` option to `readstat.load`, `readstat.read` extracts one or more rows from SPSS, Stata and SAS files.
+
+- `tables.isrectangular` and `tables.issquare` now take `nulls` in subtables into account, properly determining the
+  number of columns in 2-dimensional tables.
+
+- Migrated the mass numerical regression test cases from dBASE IV to compressed SPSS (.sav) files, cutting file sizes
+  by roughly two-thirds and speeding up the math regression suite by 20%.
+
+- The executable Windows installers have been created with latest NSIS 3.13.
+
+- Reduced external runtime dependencies in the macOS edition: expat, pcre2, readstat, and libcsv are now statically linked
+  into the Agena core (while iconv and zlib use the built-in macOS system libraries), and the external xls binding is
+  statically linked against expat, libxls, libxlsreader, and libxlsxio.
+
+- AgenaEdit and the `xls` package now work on Raspberry Pi 32-bit and 64-bit.
+
+- This release has been successfully Valgrind-tested on x86 and x64 Debian.
+
+
+7.13.5 Triton, December 06, 2026
+
+- New `xbase.iterate` is a factory creating an iterator function that each time it is called, returns a new record
+  from a dBASE file. The iterator is around 8 % faster than calling `xbase.record` with a record number.
+
+- With values already marked for deletions, `xbase.readdbf` could smash the stack. This has been fixed.
+
+- Fixed `csv.parse` to ensure that the function will always return `null` at end-of-file. The function also tries
+  to convert a string to a complex number if possible if the option `convert = true` has been given in the call.
+
+
 7.13.4 Triton, December 05, 2026
 
 - `save` which dumps almost any Agena data type to file is four times faster now and `read` which reads the data
@@ -11,8 +60,15 @@
   fixed.
 
 - On Windows, the `net` package now explicitly resets the CPU state to 80 bits to fully restore correct floating-point
-  arithmetic after loading the network subsystem. This prevents incorrect results of various mathematical functions 
+  arithmetic after loading the network subsystem. This prevents incorrect results of various mathematical functions
   when run subsequently on some older 64-bit Windows flavours.
+
+- In OS/2, you can now create PNG, GIF and JPEG files with the `gdi` package. This also means that you can generate
+  fractal images with the `fractals` package. Example:
+
+  > import fractals alias
+
+  > draw(fractals.lbea, 1.75, 0.5, 0.001, map='basic.map', radius=1024, iter=1024, lambda=1!0.4, res=1920:1080, file='lbea.png');
 
 - This release has been successfully Valgrind-tested on x86 and x64 Debian.
 
