@@ -9,7 +9,7 @@ Unicode True
 !ifndef VERSION
   !define VER_MAJOR '7'
   !define VER_MINOR '13'
-  !define VER_REVISION '5'
+  !define VER_REVISION '6'
   !define NICKNAME "Triton"
   !define VERSION '${VER_MAJOR}.${VER_MINOR}.${VER_REVISION}'
 !endif
@@ -436,6 +436,7 @@ ${MementoSection} "Agena Core Files (required)" SecCore
   File ..\..\ports\gdwin64\libwinpthread-1.dll
   File ..\..\ports\gdwin64\zlib1.dll
   File ..\..\ports\gdwin64\libcsv-0.dll
+  File ..\..\ports\gdwin64\libreadstat-0.dll
 
   SetOutPath $INSTDIR\lib
   File ..\..\lib\library.agn
@@ -920,27 +921,6 @@ ${MementoSection} "xls" SecPluginsXls
 ${MementoSectionEnd}
 
 
-${MementoSection} "readstat" SecPluginsReadstat
-
-  SetDetailsPrint both
-  DetailPrint "Installing plus package readstat ..."
-  SetDetailsPrint listonly
-
-  SectionIn 1
-
-  SetOutPath $INSTDIR\lib
-  File ..\..\lib\readstat.dll
-  File ..\..\lib\readstat.agn
-
-  SetOutPath $INSTDIR\bin
-  File ..\..\ports\gdwin64\libreadstat-0.dll
-
-  SetOutPath "$INSTDIR\data"
-  File "..\..\data\hotel.sav"
-
-${MementoSectionEnd}
-
-
 ${MementoSection} "numpy" SecPluginsNumpy
 
   SetDetailsPrint both
@@ -1338,14 +1318,15 @@ ${MementoSection} "Data files" SecMiscData
   SectionIn 1
 
   SetOutPath $INSTDIR\data
-  File ..\..\data\langreg.csv
-  File ..\..\data\viking2.csv
-  File ..\..\data\viking2.txt
   File ..\..\data\airlines.csv
   File ..\..\data\airlines.txt
+  File ..\..\data\gothic.csv
+  File ..\..\data\hotel.sav
+  File ..\..\data\langreg.csv
   File ..\..\data\sunspots.csv
   File ..\..\data\sunspots.txt
-  File ..\..\data\gothic.csv
+  File ..\..\data\viking2.csv
+  File ..\..\data\viking2.txt
 
 ${MementoSectionEnd}
 
@@ -1469,7 +1450,6 @@ SectionEnd
   !insertmacro MUI_DESCRIPTION_TEXT ${SecPluginsGzip} "UNIX gzip compression library"
   !insertmacro MUI_DESCRIPTION_TEXT ${SecPluginsMinizip} "ZIP compression library"
   !insertmacro MUI_DESCRIPTION_TEXT ${SecPluginsXls} "Excel file import/export library"
-  !insertmacro MUI_DESCRIPTION_TEXT ${SecPluginsReadstat} "SPSS file import/export readstat library"
   !insertmacro MUI_DESCRIPTION_TEXT ${SecPluginsNumpy} "NumPy Data File import/export library"
   !insertmacro MUI_DESCRIPTION_TEXT ${SecPluginsTar} "UNIX tape archive library"
   !insertmacro MUI_DESCRIPTION_TEXT ${SecPluginsSqlite} "SQLite3 database library"

@@ -9,7 +9,7 @@ Unicode True
 !ifndef VERSION
   !define VER_MAJOR '7'
   !define VER_MINOR '13'
-  !define VER_REVISION '5'
+  !define VER_REVISION '6'
   !define NICKNAME "Triton"
   !define VERSION '${VER_MAJOR}.${VER_MINOR}.${VER_REVISION}'
 !endif
@@ -445,6 +445,8 @@ ${MementoSection} "Agena Core Files (required)" SecCore
   File ..\..\ports\gdwin32\bin\libexpat-1.dll
 ; csv
   File ..\..\ports\gdwin32\bin\libcsv-3.dll
+; readstat
+  File ..\..\ports\gdwin32\bin\libreadstat-1.dll
 
   SetOutPath $INSTDIR\lib
   File ..\..\lib\library.agn
@@ -923,27 +925,6 @@ ${MementoSection} "xls" SecPluginsXls
 ${MementoSectionEnd}
 
 
-${MementoSection} "readstat" SecPluginsReadstat
-
-  SetDetailsPrint both
-  DetailPrint "Installing plus package readstat ..."
-  SetDetailsPrint listonly
-
-  SectionIn 1
-
-  SetOutPath $INSTDIR\lib
-  File ..\..\lib\readstat.dll
-  File ..\..\lib\readstat.agn
-
-  SetOutPath $INSTDIR\bin
-  File ..\..\ports\gdwin32\bin\libreadstat-1.dll
-
-  SetOutPath "$INSTDIR\data"
-  File "..\..\data\hotel.sav"
-
-${MementoSectionEnd}
-
-
 ${MementoSection} "numpy" SecPluginsNumpy
 
   SetDetailsPrint both
@@ -1337,14 +1318,15 @@ ${MementoSection} "Data files" SecMiscData
   SectionIn 1
 
   SetOutPath $INSTDIR\data
-  File ..\..\data\langreg.csv
-  File ..\..\data\viking2.csv
-  File ..\..\data\viking2.txt
   File ..\..\data\airlines.csv
   File ..\..\data\airlines.txt
+  File ..\..\data\gothic.csv
+  File ..\..\data\hotel.sav
+  File ..\..\data\langreg.csv
   File ..\..\data\sunspots.csv
   File ..\..\data\sunspots.txt
-  File ..\..\data\gothic.csv
+  File ..\..\data\viking2.csv
+  File ..\..\data\viking2.txt
 
 ${MementoSectionEnd}
 
@@ -1467,7 +1449,6 @@ SectionEnd
   !insertmacro MUI_DESCRIPTION_TEXT ${SecPluginsGzip} "UNIX gzip compression library"
   !insertmacro MUI_DESCRIPTION_TEXT ${SecPluginsMinizip} "ZIP compression library"
   !insertmacro MUI_DESCRIPTION_TEXT ${SecPluginsXls} "Excel file import/export library"
-  !insertmacro MUI_DESCRIPTION_TEXT ${SecPluginsReadstat} "SPSS, Stata & SAS file import/export readstat library"
   !insertmacro MUI_DESCRIPTION_TEXT ${SecPluginsNumpy} "NumPy Data File import/export library"
   !insertmacro MUI_DESCRIPTION_TEXT ${SecPluginsTar} "UNIX tape archive library"
   !insertmacro MUI_DESCRIPTION_TEXT ${SecPluginsSqlite} "SQLite3 database library"
@@ -1689,15 +1670,15 @@ Section "Uninstall"
   ;remove lib only if it is empty
   RMDir $INSTDIR\lib
   RMDIr /r $INSTDIR\src
-  Delete $INSTDIR\data\langreg.csv
-  Delete $INSTDIR\data\viking2.csv
-  Delete $INSTDIR\data\viking2.txt
-  Delete $INSTDIR\data\hotel.sav
   Delete $INSTDIR\data\airlines.csv
   Delete $INSTDIR\data\airlines.txt
+  Delete $INSTDIR\data\gothic.csv
+  Delete $INSTDIR\data\hotel.sav
+  Delete $INSTDIR\data\langreg.csv
   Delete $INSTDIR\data\sunspots.csv
   Delete $INSTDIR\data\sunspots.txt
-  Delete $INSTDIR\data\gothic.csv
+  Delete $INSTDIR\data\viking2.csv
+  Delete $INSTDIR\data\viking2.txt
   RMDir $INSTDIR\data
 
   Delete $INSTDIR\share\fractint\*
