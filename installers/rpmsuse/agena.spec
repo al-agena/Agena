@@ -2,7 +2,7 @@
 # ! build Agena in /home/proglang/agena !
 Summary: Agena Programming Language
 Name: agena
-Version: 7.13.5
+Version: 7.13.6
 Release: 1
 # change Release number in build.sh file, as well.
 #Source0: %{name}-%{version}-src.tar.gz
@@ -124,8 +124,6 @@ cp /home/proglang/agena/lib/net.so $RPM_BUILD_ROOT/usr/agena/lib
 cp /home/proglang/agena/lib/numpy.agn $RPM_BUILD_ROOT/usr/agena/lib
 cp /home/proglang/agena/lib/phones.agn $RPM_BUILD_ROOT/usr/agena/lib
 cp /home/proglang/agena/lib/phones.so $RPM_BUILD_ROOT/usr/agena/lib
-cp /home/proglang/agena/lib/readstat.agn $RPM_BUILD_ROOT/usr/agena/lib
-cp /home/proglang/agena/lib/readstat.so $RPM_BUILD_ROOT/usr/agena/lib
 cp /home/proglang/agena/lib/skycrane.agn $RPM_BUILD_ROOT/usr/agena/lib
 cp /home/proglang/agena/lib/skycrane.so $RPM_BUILD_ROOT/usr/agena/lib
 cp /home/proglang/agena/lib/strhash.so $RPM_BUILD_ROOT/usr/agena/lib
@@ -398,8 +396,6 @@ rm -rf $RPM_BUILD_ROOT
 /usr/agena/lib/numpy.agn
 /usr/agena/lib/phones.agn
 /usr/agena/lib/phones.so
-/usr/agena/lib/readstat.agn
-/usr/agena/lib/readstat.so
 /usr/agena/lib/skycrane.agn
 /usr/agena/lib/skycrane.so
 /usr/agena/lib/sqlite.so
