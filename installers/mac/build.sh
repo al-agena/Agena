@@ -110,8 +110,6 @@ cp $AGENAHOME/lib/net.so $AGENATARGET_USR/agena/lib
 cp $AGENAHOME/lib/numpy.agn $AGENATARGET_USR/agena/lib
 cp $AGENAHOME/lib/phones.agn $AGENATARGET_USR/agena/lib
 cp $AGENAHOME/lib/phones.so $AGENATARGET_USR/agena/lib
-cp $AGENAHOME/lib/readstat.agn $AGENATARGET_USR/agena/lib
-cp $AGENAHOME/lib/readstat.so $AGENATARGET_USR/agena/lib
 cp $AGENAHOME/lib/skycrane.agn $AGENATARGET_USR/agena/lib
 cp $AGENAHOME/lib/skycrane.so $AGENATARGET_USR/agena/lib
 cp $AGENAHOME/lib/sqlite.so $AGENATARGET_USR/agena/lib
