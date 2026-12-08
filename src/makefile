@@ -49,17 +49,36 @@ LIBS= -lm $(MYLIBS)
 MYCFLAGS= -g
 MYLDFLAGS=
 
-MYLIBS= -lz -lexpat -lmpfr -lpcre2-posix -lpcre2-8
+MYLIBS= -lreadstat -liconv -lz -lexpat -lmpfr -lpcre2-posix -lpcre2-8
 
 WINSYSLIBS= -lole32 -luuid -lgdi32 -lpowrprof -lnetapi32 -lkernel32 -lpsapi \
             -lversion -lsetupapi -liphlpapi -lmpr -lws2_32 -lmswsock -lm -lcsv
 
 SOLSYSLIBS= -lm -lc -lreadline -lcurses -lkstat -lsocket -lnsl \
             -lpcre2-posix -lpcre2-8 -lz -lexpat -liconv -lrt \
-            -lX11 -lXext -lXrandr -lcsv
+            -lX11 -lXext -lXrandr -lcsv -lreadstat -liconv
 
 LINSYSLIBS= -ldl -lreadline -lhistory -lncurses -lrt -lexpat \
-						-lpcre2-posix -lpcre2-8 -lX11 -lXrandr -lcsv
+						-lpcre2-posix -lpcre2-8 -lX11 -lXrandr -lcsv \
+						-lreadstat -liconv -lz
+
+#MACSYSLIBS= -lreadline -lcurses -lexpat -lpcre2-posix -lpcre2-8 -lpthread \
+#            -lcsv -lreadstat -liconv -lz \
+#            -framework ApplicationServices \
+#            -framework IOKit \
+#            -framework CoreFoundation
+
+MACSYSLIBS= -lreadline -lcurses -lpthread \
+		/usr/local/lib/libexpat.a \
+		/usr/local/lib/libpcre2-posix.a \
+		/usr/local/lib/libpcre2-8.a \
+		/usr/local/lib/libreadstat.a \
+		/usr/local/lib/libcsv.a \
+		/usr/lib/libiconv.dylib \
+		/usr/lib/libz.dylib \
+            -framework ApplicationServices \
+            -framework IOKit \
+            -framework CoreFoundation
 
 # Specific flags for Double-Double precision logic to prevent
 # compiler "simplification" of high-precision math.
@@ -85,12 +104,12 @@ LIB_O= agnxlib.o mybuffer.o lbaselib.o ldblib.o liolib.o lmathlib.o loslib.o \
   linit.o cephes.o binio.o xml.o sofa.o sdncal.o iniparse.o lreglib.o registry.o \
   binpack.o stack.o intvec.o dblvec.o charbuf.o memfile.o lseqlib.o lsetlib.o \
   agnhlps.o pbl.o pblhash.o pblkf.o keyfile.o bfield.o jwent.o fzy.o tuples.o \
-  csv.o long.o ints.o interp.o calc.o linalg.o stats.o combinat.o numtheory.o dual.o \
-  xbase.o utf8.o llist.o bags.o lookup.o numarray.o factory.o bytes.o \
-  sema.o semalib.o vecint.o jbmath.o trie.o regex.o regex_f.o regexcom.o hashes.o \
-  bloom.o cuckoo.o fifo.o lifo.o rbtree.o clock.o bimaps.o heaps.o dblhash.o \
-  numcuckoo.o numfilter.o dd.o ddmath.o network.o uintmap.o intmap.o dblmap.o \
-  suffix.o divsufsort.o sssort.o trsort.o stsetarray.o
+  readstat.o csv.o long.o ints.o interp.o calc.o linalg.o stats.o combinat.o \
+  numtheory.o dual.o xbase.o utf8.o llist.o bags.o lookup.o numarray.o factory.o \
+  bytes.o sema.o semalib.o vecint.o jbmath.o trie.o regex.o regex_f.o regexcom.o \
+  hashes.o bloom.o cuckoo.o fifo.o lifo.o rbtree.o clock.o bimaps.o heaps.o \
+  dblhash.o numcuckoo.o numfilter.o dd.o ddmath.o network.o uintmap.o intmap.o \
+  dblmap.o suffix.o divsufsort.o sssort.o trsort.o stsetarray.o
 
 LUA_T= agena
 LUA_O= agena.o
@@ -216,12 +235,10 @@ raspi:
 Darwin macos macosx:
 	$(MAKE) all \
 	MYCFLAGS="-std=gnu99 -O2 -g -DLUA_USE_LINUX -DNOINLINE -D_DIRENT_HAVE_D_TYPE \
-		-force_cpusubtype_ALL -mmacosx-version-min=10.4" \
-	MYLIBS="-lreadline -lcurses -lexpat -lpcre2-posix -lpcre2-8 -lpthread \
-		-framework ApplicationServices \
-		-framework IOKit \
-		-framework CoreFoundation" \
-	MYLDFLAGS="-Wl,-force_cpusubtype_ALL -mmacosx-version-min=10.4"
+		-I/usr/local/include -force_cpusubtype_ALL -mmacosx-version-min=10.4" \
+	MYLIBS="$(MACSYSLIBS)" \
+	MYLDFLAGS="-L/usr/local/lib -Wl,-force_cpusubtype_ALL -mmacosx-version-min=10.4"
+
 
 check-memory: agena.exe
 	@# If it is a 32-bit machine, verify it has the 0x032f or 0x0020 flag active
@@ -277,18 +294,6 @@ drmem:
 	"LIBS=$(MYLIBS) $(WINSYSLIBS)" \
 	"MYLDFLAGS=-g3 -static-libgcc" agena.exe
 
-mingwsse:
-	windres agena.rc -O coff -o agena.res
-	$(MAKE) "WINLUA_A=agena.dll" "WINLUA_T=agena.exe" \
-	"AR=$(CC) -O3 -shared -fgnu89-inline -o" \
-	"RANLIB=strip --strip-unneeded" \
-	"MYCFLAGS=-O3 -msse2 -mfpmath=sse -march=nehalem -Wall -Wno-attributes \
-		-Wno-deprecated-declarations -fgnu89-inline -DWIN32_LEAN_AND_MEAN \
-		-DLUA_BUILD_AS_DLL -D_FILE_OFFSET_BITS=64 -DPCRE2_CODE_UNIT_WIDTH=8 -DSSE2" \
-	"MYLIBS=$(MYLIBS) agena.res" \
-	"LIBS=$(MYLIBS) $(WINSYSLIBS)" \
-	"MYLDFLAGS=-s -Wl,--large-address-aware" agena.exe
-
 posix:
 	$(MAKE) all MYCFLAGS=-DLUA_USE_POSIX
 
@@ -300,29 +305,7 @@ solaris:
 			-D__EXTENSIONS__ -DLUA_USE_READLINE -fPIC" \
 		MYLIBS="-ldl $(SOLSYSLIBS)"
 	strip $(LUA_T)
-	$(CC) -shared -o libagena.so -h libagena.so -O3 -fPIC -ldl $(SOLSYSLIBS) *.o
-	strip libagena.so
-
-# Hybrid target: Fast like "solarisold", standard compliance like "solaris".
-# The OS will be forced to make a private copy of the entire library in RAM for every single process using it,
-# so the code cannot be shared. Almost as fast as "solarisold".
-solarishybrid:
-	$(MAKE) all \
-		MYCFLAGS="-O3 -Wno-attributes -fgnu89-inline -DLUA_USE_POSIX -DLUA_USE_DLOPEN \
-			-D__EXTENSIONS__ -DLUA_USE_READLINE" \
-		MYLIBS="-ldl $(SOLSYSLIBS)"
-	strip $(LUA_T)
-	$(CC) -shared -o libagena.so -h libagena.so -O3 -mimpure-text -lm -lc $(SOLSYSLIBS) *.o
-	strip libagena.so
-
-# Old GCC 6.3.0 statement
-solarisold:
-	$(MAKE) all \
-		MYCFLAGS="-O3 -Wno-attributes -fgnu89-inline -DLUA_USE_POSIX -DLUA_USE_DLOPEN \
-			-D__EXTENSIONS__ -DLUA_USE_READLINE" \
-		MYLIBS="-ldl $(SOLSYSLIBS)"
-	strip $(LUA_T)
-	gcc -o libagena.so -G -h libagena.so -O3 -fpic -lm -lc $(SOLSYSLIBS) *.o
+	$(CC) -shared -o libagena.so -h libagena.so -O3 -fPIC *.o -ldl $(SOLSYSLIBS)
 	strip libagena.so
 
 # for OpenSUSE
@@ -444,6 +427,7 @@ combinat.o: combinat.c agena.h agnxlib.h agenalib.h
 numtheory.o: numtheory.c agena.h agnxlib.h agenalib.h
 dual.o: dual.c agena.h agnxlib.h agenalib.h
 xbase.o: xbase.c agena.h agnxlib.h agenalib.h
+readstat.o:	readstat.c agena.h agnxlib.h agenalib.h agnhlps.h
 csv.o: csv.c agena.h agnxlib.h agenalib.h
 utf8.o: utf8.c lprefix.h agena.h agnconf.h agnxlib.h agenalib.h
 llist.o:	llist.c agena.h agnxlib.h agenalib.h

@@ -15,7 +15,7 @@
 
 #include "agenalib.h"
 #include "agnxlib.h"
-#include "dysetarray.h"
+#include "stsetarray.h"
 #include "linalg.h"
 #include "lopcodes.h"
 
@@ -553,7 +553,8 @@ static int aux_getdim (lua_State *L, int idx, int *rows, int *cols) {
   for (i=0; i < *rows; i++) {
     lua_rawgeti(L, idx, i + 1);  /* push item */
     if (lua_istable(L, -1)) {  /* a row */
-      *cols = agn_asize(L, -1);
+      /* *cols = agn_asize(L, -1); */
+      *cols = luaL_getn(L, -1);  /* 7.13.6 change to correctly account for `nulls` in sublists */
       if (i == 0) c = *cols;
       rc = (c != *cols);
     } else {  /* not a row */
@@ -858,19 +859,19 @@ static int tbl_col (lua_State *L) {  /* 7.3.7 */
   la_getrange(L, 2 + ncols, nargs, &l, &u, m, "tables.col");
   c = 0;
   if (gettype) {
-    /* When given the string 'types' as the very last argument, the function collects type information about 
-       the values in the columns of a rectangular 2-dimensional table. You can either query one or more 
-       specific columns, by passing their indices i, ... or all columns by omitting index positions. 
-       
-       The return is a table of sets with the first set including information on the first column examined, 
-       the second set including information on the second column checked, etc. The respective sets include 
-       one or more pairs with the left-hand side representing the Agena type found and the right-hand side 
-       representing additional information on this type: 
+    /* When given the string 'types' as the very last argument, the function collects type information about
+       the values in the columns of a rectangular 2-dimensional table. You can either query one or more
+       specific columns, by passing their indices i, ... or all columns by omitting index positions.
+
+       The return is a table of sets with the first set including information on the first column examined,
+       the second set including information on the second column checked, etc. The respective sets include
+       one or more pairs with the left-hand side representing the Agena type found and the right-hand side
+       representing additional information on this type:
        - with strings, the maximum string length of all the strings in the respective column is given;
-       - with numbers 0 indicates that all numbers in the column are integral, and 1 indicates that at least 
+       - with numbers 0 indicates that all numbers in the column are integral, and 1 indicates that at least
          one of the numbers in the column is fractional;
        - with all other types the right-hand side is meaningless and always set to 0.
-       
+
        L := [
          [4, 3, '4',  1],
          [1, 4, '10', 1],
@@ -881,10 +882,10 @@ static int tbl_col (lua_State *L) {  /* 7.3.7 */
 
        tables.col(L, 'types'):
        [{number:0}, {number:1}, {string:2}, {number:0, string:5}]
-       
+
        {number:0} indicates that all the values in the column are integers, {number:1} indicates that all the
        values in the column are numbers with at least one being fractional, {string:2} indicates that all the
-       values in the column are strings with a maximum length of 2, and {number:0, string:5} means that the 
+       values in the column are strings with a maximum length of 2, and {number:0, string:5} means that the
        column has both integers and strings (with a maximum length of 5).
 
        To examine columns 2 and 4 only, issue:
@@ -892,48 +893,42 @@ static int tbl_col (lua_State *L) {  /* 7.3.7 */
        tables.col(L, 2, 4, 'types'):
        [{number:1}, {number:0, string:5}] */
     int start, stop, narray;
-    size_t k;
-    narray = (ncols == 0) ? n : ncols;
+    narray = (ncols) ? ncols : n;
     start = 2; stop = 2 + narray;
-    luaL_checkstack(L, 3, "not enough stack space");
-    DynamicSetArray *dsa = dsa_create(narray);
+    StaticSetArray *ssa = ssa_create(narray);
     for (i=l; i <= u; i++) {   /* for each row vector i in range */
       lua_rawgeti(L, 1, i);  /* push l-th row vector in matrix at idx */
       checkvector(L, -1, "tables.col");
       for (j=start; j < stop; j++) {  /* scan argument list: for each column j */
         lua_rawgeti(L, -1, (ncols) ? tools_posrelat(agn_tointeger(L, j), n) : j - 1);  /* get value at column j */
         int type = lua_type(L, -1);
+        size_t bucket_idx = (size_t)(j - start);
         switch (type) {
           case LUA_TNUMBER:
-            dsa_insert(dsa, j - 2, LUA_TNUMBER, tools_isfrac(agn_tonumber(L, -1)), 1);
+            ssa_insert(ssa, bucket_idx, LUA_TNUMBER, tools_isfrac(agn_tonumber(L, -1)), 1);
             break;
           case LUA_TSTRING:
-            dsa_insert(dsa, j - 2, LUA_TSTRING, lua_strlen(L, -1), 1);
+            ssa_insert(ssa, bucket_idx, LUA_TSTRING, lua_strlen(L, -1), 1);
             break;
           default:
-            dsa_insert(dsa, j - 2, type, 0, 0);
+            ssa_insert(ssa, bucket_idx, type, 0, 0);
         }
         agn_poptop(L);  /* pop column value */
       }
       agn_poptop(L);  /* drop row vector */
     }
     lua_createtable(L, narray, 0);
-    narray = (ncols) ? ncols : n;
     for (i=0; i < narray; i++) {
       agn_createset(L, 1);
-      lua_rawseti(L, -2, i + 1);
-    }
-    for (k=0; k < dsa->count; k++) {
-      lua_rawgeti(L, -1, dsa_getidx(k) + 1);  /* get set */
-      Node *curr = dsa->buckets[k].head;
+      StaticSetArrayNode *curr = ssa->buckets[i];
       while (curr != NULL) {
         agn_createpairstringnumber(L, lua_typename(L, curr->key), (lua_Number)curr->value);
         lua_srawset(L, -2);
         curr = curr->next;
       }
-      agn_poptop(L);
+      lua_rawseti(L, -2, i + 1);
     }
-    dsa_destroy(dsa);
+    ssa_destroy(ssa);
     return 1;
   }
   luaL_checkstack(L, 3 + (ncols != 1), "not enough stack space");

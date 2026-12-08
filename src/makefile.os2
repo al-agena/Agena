@@ -38,7 +38,7 @@ OS2SYSLIBS= -lm -lmapm -lxlsreader -lxlsxio_read -lxlsxio_write -lz \
 	-lreadline -lncurses -ltinfo -lhistory -lcsv \
 	-lxls -liconv -lstdc++ -lexpat -lmpfr -lgmp -lg2 -lgd -lpng -ljpeg -lz -lsqlite3 \
 	-lreadstat -lpcre2-posix -lpcre2-8 -lfi_lib -lsocket -pthread
-OS2ZFLAGS= -Zdll -Zomf -Zmt
+OS2ZFLAGS= -Zdll -Zomf -Zhigh-mem -Zmt
 OS2DFLAGS= -DLUA_BUILD_AS_DLL -D_FILE_OFFSET_BITS=64 -D_DIRENT_HAVE_D_TYPE -DPCRE2_CODE_UNIT_WIDTH=8 -D__ST_MT_ERRNO__ \
 	-DLUA_USE_LINUX -DINCL_BASE -DHAVE_NCURSES_H -DSTDC_HEADERS -DHAVE_STDLIB_H
 

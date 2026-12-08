@@ -210,6 +210,9 @@ LUALIB_API int (luaopen_binpack) (lua_State *L);  /* 7.10.6 */
 #define AGENA_CSVLIBNAME "csv"
 LUALIB_API int (luaopen_csv) (lua_State *L);      /* 7.10.6 */
 
+#define AGENA_READSTATLIBNAME "readstat"
+LUALIB_API int (luaopen_readstat) (lua_State *L);  /* 7.12.4 */
+
 /* *** For DOS, OS/2 and ANSI ***********************************************************/
 
 #if defined(__DJGPP__) || defined(__OS2__) || defined(LUA_ANSI)
@@ -290,9 +293,6 @@ LUALIB_API int luaopen_minizip (lua_State *L);
 
 #define AGENA_CURSESLIBNAME "curses"
 LUALIB_API int (luaopen_curses) (lua_State *L);    /* 4.7.5 addition */
-
-#define AGENA_READSTATLIBNAME "readstat"
-LUALIB_API int (luaopen_readstat) (lua_State *L);  /* 7.12.4 */
 
 #define AGENA_XLSLIBNAME "xls"
 LUALIB_API int (luaopen_xls) (lua_State *L);       /* 7.12.8 */

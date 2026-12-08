@@ -9733,7 +9733,7 @@ static int aux_gettbldim (lua_State *L, int idx) {
     agn_poptop(L);
     return 0;
   }
-  cols = agn_asize(L, -1);
+  cols = luaL_getn(L, -1);  /* 7.13.6 change to correctly account for `nulls` in sublists */
   agn_poptop(L);
   for (i=2; i <= rows; i++) {
     lua_rawgeti(L, idx, i);

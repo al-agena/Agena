@@ -12,7 +12,7 @@ export EXPORTTO="../lib"
 for i in abci.o ads.o aspell.o astro.o charbuf.o com.o cordic.o curses.o \
     dcastro.o double.o fastmath.o fractals.o gmp.o iconv.o \
     interp.o luasys.o miniz.o minizip.o moon.o mpfr.o net.o phones.o \
-    phq.o readstat.o skycrane.o sqlite.o sqlite3.o strhash.o sunriset.o \
+    phq.o skycrane.o sqlite.o sqlite3.o strhash.o sunriset.o \
     strmap.o testlib.o xls.o zx.o
 do
   if [ -f "$i" ]; then
@@ -22,10 +22,11 @@ done
 
 
 printf "Compiling xls ... "
-gcc $OPTIONS -w -o xls.so xls.c -I/usr/local/include -L/usr/local/lib -Wl,-Bstatic -lxlsxio_read -lxlsxio_write -lxlsreader -lminizip  -Wl,-Bdynamic -lexpat -lz
+gcc $OPTIONS -w -o xls.so xls.c -I/usr/local/include -I/usr/local/include/xlslib -L/usr/local/lib -Wl,-Bstatic -lxls -lxlsxio_read -lxlsxio_write -lxlsreader -lminizip  -Wl,-Bdynamic -lexpat -liconv -lz -lstdc++ -lm
 strip xls.so
 mv -f xls.so $EXPORTTO
 printf "done.\n"
+
 
 printf "Compiling abci ... "
 gcc $OPTIONS -o abci.so abci.c
@@ -142,15 +143,6 @@ printf "Compiling phones ... "
 gcc $OPTIONS -o phones.so phones.c
 strip phones.so
 mv -f phones.so $EXPORTTO
-printf "done.\n"
-
-printf "Compiling readstat ... "
-READSTAT_INCLUDES="-I/usr/local/include -I../src"
-READSTAT_LIBS="-Wl,-Bstatic -L/usr/local/lib -lreadstat -lz -Wl,-Bdynamic -liconv"
-gcc $MYFLAGS $READSTAT_INCLUDES -c -o readstat.o readstat.c
-gcc -shared $MYFLAGS -o readstat.so readstat.o $READSTAT_LIBS
-rm -f readstat.o
-mv -f readstat.so $EXPORTTO
 printf "done.\n"
 
 printf "Compiling skycrane ... "

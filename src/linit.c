@@ -80,6 +80,7 @@ static const luaL_Reg lualibs[] = {
   {AGENA_SUFFIXLIBNAME, luaopen_suffix},      /* 7.9.0 */
   {AGENA_BINPACKLIBNAME, luaopen_binpack},    /* 7.10.6 */
   {AGENA_CSVLIBNAME, luaopen_csv},            /* 7.13.1 */
+  {AGENA_READSTATLIBNAME, luaopen_readstat},  /* 7.12.4 */
 #if defined(__DJGPP__) || defined(__OS2__) || defined(LUA_ANSI)
   {AGENA_ICONVLIBNAME, luaopen_iconv},        /* 2.26.1 */
   {AGENA_ADSLIBNAME, luaopen_ads},
@@ -106,7 +107,6 @@ static const luaL_Reg lualibs[] = {
   {AGENA_FRACTLIBNAME, luaopen_fractals},     /* 2.21.11 ArcaOS */
   {AGENA_IVALLIBNAME, luaopen_ival},          /* 5.0.0 */
   {AGENA_SQLITELIBNAME, luaopen_sqlite},      /* 5.2.1 */
-  {AGENA_READSTATLIBNAME, luaopen_readstat},  /* 7.12.4 */
   {AGENA_XLSLIBNAME, luaopen_xls},            /* 7.12.8 */
 #endif
 #if defined(__OS2__)
