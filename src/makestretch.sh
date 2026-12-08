@@ -1,6 +1,10 @@
 #!/bin/sh
 # This script builds Agena and the plus packages on Intel/AMD Debian Stretch in the src folder.
 # Execute this script in the Agena src folder WITH PRECEEDING sudo.
+
+# Interrupts script on any error during compilation
+set -e
+
 make clean
 rm -f *.o *.so *.a
 make config

@@ -4940,7 +4940,7 @@ LUALIB_API void tools_strnrev (char *s, int n) {
  * SUCH DAMAGE.
  */
 LUALIB_API size_t tools_strnlen (const char *str, size_t maxlen) {  /* 3.7.8 */
-  char*  p = memchr(str, 0, maxlen);
+  char *p = (char *)memchr(str, 0, maxlen);
   if (p == NULL) return maxlen;
   else return (p - str);
 }
@@ -5061,7 +5061,7 @@ LUALIB_API char *tools_between (const char *s, size_t s_len,
     return NULL;
   }
   ppos = NULL; qpos = NULL;
-  ppos = strstr(s, p);  /* tools_lmemfind is a little bit slower */
+  ppos = (char *)strstr(s, p);  /* tools_lmemfind is a little bit slower */
   if (ppos != NULL) {
     qpos = strstr(ppos + p_len, q);
     if (qpos != NULL) {

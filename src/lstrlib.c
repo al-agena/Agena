@@ -4370,7 +4370,7 @@ static int str_chomp (lua_State *L) {  /* 2.10.0, based on agenaV_atendof */
       lua_pushlstring(L, s, s_len);
     } else if (pmatching == 0) {
       s = s + s_len - p_len;
-      pos = strstr(s, p);
+      pos = (char *)strstr(s, p);
       if (pos == s)  /* found */
         lua_pushlstring(L, olds, pos - olds);
       else
@@ -4413,7 +4413,7 @@ static int str_appendmissing (lua_State *L) {  /* 2.10.0, based on agenaV_atendo
     lua_pushvalue(L, 1);
   else {
     s = s + s_len - p_len;
-    pos = strstr(s, p);
+    pos = (char *)strstr(s, p);
     if (pos == s)  /* match */
       lua_pushvalue(L, 1);
     else {
@@ -4441,12 +4441,12 @@ static int str_wrap (lua_State *L) {  /* 2.10.0; based on str_iswrapped, extende
   if (p_len == 0)
     lua_pushvalue(L, 1);
   else if (agnL_optboolean(L, 3, 0)) {
-    pos = strstr(s, p);
+    pos = (char *)strstr(s, p);
     if (pos == s)  /* match at the start */
       lua_pushvalue(L, 1);
     else {
       const char *s0 = s + s_len - p_len;
-      pos = strstr(s0, p);
+      pos = (char *)strstr(s0, p);
       if (pos != s0) {
         lua_pushvalue(L, 2);
         lua_pushlstring(L, s, s_len);
@@ -4500,12 +4500,12 @@ static int str_iswrapped (lua_State *L) {  /* 2.10.0 */
   else if (s_len < p_len)
     lua_pushfalse(L);
   else {
-    pos = strstr(s, p);
+    pos = (char *)strstr(s, p);
     if (pos != s)  /* no match at the start */
       lua_pushfalse(L);
     else {
       s = s + s_len - p_len;
-      pos = strstr(s, p);
+      pos = (char *)strstr(s, p);
       lua_pushboolean(L, pos == s);
     }
   }
@@ -4665,7 +4665,7 @@ static int str_cut (lua_State *L) {  /* 2.10.0 */
   char *r;
   s = agn_checkstring(L, 1);
   p = agn_checkstring(L, 2);
-  r = strpbrk(s, p);  /* we need the exact matching position, so do not use tools_strpbrk */
+  r = (char *)strpbrk(s, p);  /* we need the exact matching position, so do not use tools_strpbrk */
   if (r == NULL) {    /* delimiter not found ? */
     lua_pushstring(L, s);
     lua_pushnil(L);
@@ -6587,8 +6587,8 @@ static int str_issplit (lua_State *L) {  /* documented in 7.12.1 */
 
 #define NUMBEROFCHARMAPS 16  /* 7.12.2: changed from 8 to 16, where maps 9 to 16 are reserved
   for the interpreter.
-  Gemini AI: Arrays declared outside of any function or with the static keyword don't touch 
-  the C stack or heap at all. It slightly increases the memory footprint of the executable 
+  Gemini AI: Arrays declared outside of any function or with the static keyword don't touch
+  the C stack or heap at all. It slightly increases the memory footprint of the executable
   when it launches, but has zero effect on runtime stack or heap limits. */
 static unsigned char strings_maps[NUMBEROFCHARMAPS][256];
 

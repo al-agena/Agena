@@ -62,6 +62,10 @@ LINSYSLIBS= -ldl -lreadline -lhistory -lncurses -lrt -lexpat \
 						-lpcre2-posix -lpcre2-8 -lX11 -lXrandr -lcsv \
 						-lreadstat -liconv -lz
 
+OPENSUSELIBS= -ldl -lreadline -lhistory -lncurses -lrt -lexpat \
+						-lpcre2-posix -lpcre2-8 -lX11 -lXrandr -lcsv \
+						-lreadstat -lz
+
 #MACSYSLIBS= -lreadline -lcurses -lexpat -lpcre2-posix -lpcre2-8 -lpthread \
 #            -lcsv -lreadstat -liconv -lz \
 #            -framework ApplicationServices \
@@ -189,8 +193,8 @@ generic:
 
 opensuse:
 	$(MAKE) all \
-		MYCFLAGS="-O2 -g -Wno-attributes -fgnu89-inline -DLUA_USE_LINUX -DOPENSUSE -D_FILE_OFFSET_BITS=64" \
-		MYLIBS="-Wl,-E $(LINSYSLIBS)"
+		MYCFLAGS="-O2 -g -Wno-attributes -fgnu89-inline -fPIC -DLUA_USE_LINUX -DOPENSUSE -D_FILE_OFFSET_BITS=64" \
+		MYLIBS="-Wl,-E $(OPENSUSELIBS)"
 	strip $(LUA_T)
 	$(CC) $(MYCFLAGS) -o libagena.so -shared *.o
 	strip libagena.so

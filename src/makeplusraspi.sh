@@ -13,19 +13,12 @@ for i in abci.o ads.o aspell.o astro.o charbuf.o com.o cordic.o curses.o \
     dcastro.o double.o fastmath.o fractals.o gmp.o iconv.o \
     interp.o luasys.o miniz.o minizip.o moon.o mpfr.o net.o phones.o \
     phq.o skycrane.o sqlite.o sqlite3.o strhash.o sunriset.o \
-    strmap.o testlib.o xls.o zx.o
+    strmap.o testlib.o xls.o zx.o mapm.o gdi.o ival.o
 do
   if [ -f "$i" ]; then
     rm "$i"
   fi
 done
-
-
-printf "Compiling xls ... "
-gcc $OPTIONS -w -o xls.so xls.c -I/usr/local/include -I/usr/local/include/xlslib -L/usr/local/lib -Wl,-Bstatic -lxls -lxlsxio_read -lxlsxio_write -lxlsreader -lminizip  -Wl,-Bdynamic -lexpat -liconv -lz -lstdc++ -lm
-strip xls.so
-mv -f xls.so $EXPORTTO
-printf "done.\n"
 
 
 printf "Compiling abci ... "
@@ -103,6 +96,18 @@ strip fractals.so
 mv -f fractals.so $EXPORTTO
 printf "done.\n"
 
+printf "Compiling gdi ... "
+gcc $OPTIONS -I../ports/g2agena/src -I/usr/local/include \
+  -DLINUX=1 -DDO_PS=1 -DDO_FIG=1 -DDO_X11=1 -DDO_XDBE=1 -DDO_GD=1 -DDO_GIF=1 \
+  -DSTDC_HEADERS=1 -DHAVE_SYS_TYPES_H=1 -DHAVE_SYS_STAT_H=1 -DHAVE_STDLIB_H=1 \
+  -DHAVE_STRING_H=1 -DHAVE_MEMORY_H=1 -DHAVE_STRINGS_H=1 -DHAVE_INTTYPES_H=1 \
+  -DHAVE_STDINT_H=1 -DHAVE_UNISTD_H=1 -DHAVE_LIMITS_H=1 \
+  -o gdi.so gdi.c \
+  -L/usr/local/lib -lg2 -lgd -lz -ljpeg -lpng -lX11 -lXext -lm
+strip gdi.so
+mv -f gdi.so $EXPORTTO
+printf "done.\n"
+
 printf "Compiling gmp ... "
 gcc $OPTIONS -o gmp.so gmp.c -lgmp
 strip gmp.so
@@ -121,8 +126,14 @@ strip iconv.so
 mv -f iconv.so $EXPORTTO
 printf "done.\n"
 
+printf "Compiling mapm ... "
+gcc $OPTIONS -I../ports/mapm_4.9.5 -o mapm.so mapm.c ../ports/mapm_4.9.5/libmapm.a -lm
+strip mapm.so
+mv -f mapm.so $EXPORTTO
+printf "done.\n"
+
 printf "Compiling minizip ... "
-gcc $OPTIONS -o minizip.so minizip.c miniz.c -lagena
+gcc $OPTIONS -o minizip.so minizip.c miniz.c
 strip minizip.so
 mv -f minizip.so $EXPORTTO
 printf "done.\n"
@@ -152,7 +163,10 @@ mv -f skycrane.so $EXPORTTO
 printf "done.\n"
 
 printf "Compiling sqlite ... "
-gcc $OPTIONS -o sqlite.so sqlite.c sqlite3.c sqlite3.h -lagena
+if [ ! -f libsqlite3_static.o ] || [ sqlite3.c -nt libsqlite3_static.o ]; then
+  gcc -O2 -fPIC -c sqlite3.c -o libsqlite3_static.o
+fi
+gcc $OPTIONS -o sqlite.so sqlite.c libsqlite3_static.o
 strip sqlite.so
 mv -f sqlite.so $EXPORTTO
 printf "done.\n"
@@ -173,6 +187,12 @@ printf "Compiling testlib ... "
 gcc $OPTIONS -o testlib.so testlib.c
 strip testlib.so
 mv -f testlib.so $EXPORTTO
+printf "done.\n"
+
+printf "Compiling xls ... "
+gcc $OPTIONS -w -o xls.so xls.c -I/usr/local/include -I/usr/local/include/xlslib -L/usr/local/lib -Wl,-Bstatic -lxls -lxlsxio_read -lxlsxio_write -lxlsreader -lminizip  -Wl,-Bdynamic -lexpat -liconv -lz -lstdc++ -lm
+strip xls.so
+mv -f xls.so $EXPORTTO
 printf "done.\n"
 
 printf "Compiling zx ... "

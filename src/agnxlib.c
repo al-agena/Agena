@@ -2258,7 +2258,7 @@ LUALIB_API void luaL_aux_nstructure (lua_State *L, const char *fn, size_t *nargs
 LUALIB_API char *agnL_strmatch (lua_State *L, const char *data, int datalen, const char *pattern, int patternlen) {  /* 2.37.7 */
   char *lookup;
   if (!tools_hasstrchr(pattern, SPECIALS, patternlen)) {
-    lookup = strstr(data, pattern);
+    lookup = (char *)strstr(data, pattern);
   } else {
     ptrdiff_t start, end;
     lookup = (char *)agn_strmatch(L, data, datalen, pattern, 1, &start, &end);

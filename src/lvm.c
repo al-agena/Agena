@@ -821,7 +821,7 @@ LUAI_FUNC void agenaV_in (lua_State *L, const TValue *value, const TValue *what,
         char *search;
         const char *str = svalue(what);
         const char *sub = svalue(value);
-        search = strstr(str, sub);
+        search = (char *)strstr(str, sub);
         if (!search)  /* 2.29.3: catch NULL situation. */
           setnilvalue(idx);
         else {
@@ -963,7 +963,7 @@ LUAI_FUNC void agenaV_notin (lua_State *L, const TValue *value, const TValue *wh
         ptrdiff_t pos;  /* 2.26.0 fix for 64-bit */
         const char *str = svalue(what);
         const char *sub = svalue(value);
-        search = strstr(str, sub);
+        search = (char *)strstr(str, sub);
         if (!search) { /* 2.29.3: catch NULL situation */
           setbvalue(idx, 1);
         } else {
@@ -1084,7 +1084,7 @@ LUAI_FUNC void agenaV_atendof (lua_State *L, StkId idxa, StkId idxb, StkId idxc)
     } else {
       olds = s;
       s = s + s_len - p_len;
-      pos = strstr(s, p);
+      pos = (char *)strstr(s, p);
       if (pos == s) {
         setnvalue(idxa, pos - olds + 1);
       } else {
@@ -6270,7 +6270,7 @@ int agenaV_instr (lua_State *L, StkId idx, int nargs) {
         lua_unlock(L);
         return dogc;
       }
-      search = strstr(s + init, p);
+      search = (char *)strstr(s + init, p);
       if (!search)  /* 2.29.3 catch NULL situation */
         setnilvalue(idx);
       else {

@@ -1261,7 +1261,7 @@ static int ini_dump (lua_State *L) {  /* 4.6.6/4.6.7 */
       }
       /* we have a key~value pair, structure: '<sectionname>:<keyname>' */
       flag = 0;
-      if ((res = strchr(key, ':')) == NULL) {
+      if ((res = (char *)strchr(key, ':')) == NULL) {
         agn_poptop(L);  /* drop table */
         luaL_error(L, "Error in " LUA_QS ": key " LUA_QS " is malformed.", "ini.dump", key);
       }
