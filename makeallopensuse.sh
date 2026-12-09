@@ -2,7 +2,8 @@
 cd src
 sh makeopensuse.sh
 cd ..
-#cd ../../../../fltk-1.1.10/editor
-#make -f makefile.linux clean
-#make -f makefile.linux
-#cd ../../agena
+
+cd ../../../../fltk-1.4.5/editor
+make -f makefile.fedora clean
+make -f makefile.fedora
+cd ../../agena
