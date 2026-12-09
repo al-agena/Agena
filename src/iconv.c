@@ -273,7 +273,7 @@ static int Liconv_convert (lua_State *L) {
 
 
 /* a GNU extension */
-#ifndef __OS2__
+#if !defined(__OS2__) && !defined(__linux__)
 static int push_one (unsigned int cnt, const char * const *names, void *data) {
   int i, n;
   lua_State *L = (lua_State*) data;
@@ -296,7 +296,7 @@ static int push_one (unsigned int cnt, const char * const *names, void *data) {
 static int Liconv_list (lua_State *L) {
   luaL_checkstack(L, 3, "");  /* 2.31.6/7 fix */
   lua_newtable(L);
-#ifdef __OS2__  /* 7.12.13, after an update of the development environment GNU iconv has gone ... */
+#if defined(__OS2__)  /* 7.12.13, after an update of the development environment GNU iconv has gone ... */
   int idx = 1;
   FILE *fp = fopen("C:\\LANGUAGE\\CODEPAGE\\ucstbl.lst", "r");
   if (fp != NULL) {
@@ -314,6 +314,23 @@ static int Liconv_list (lua_State *L) {
     }
     fclose(fp);
   }
+#elif defined(__linux__)
+  int idx = 1;
+  FILE *fp = popen("iconv -l 2>/dev/null", "r");
+  if (fp != NULL) {
+    char line[256];
+    while (fgets(line, sizeof(line), fp) != NULL) {
+      size_t len = strlen(line);
+      while (len > 0 && (line[len - 1] == '\n' || line[len - 1] == '\r' || line[len - 1] == '/')) {
+        line[--len] = '\0';
+      }
+      if (len > 0) {
+        lua_pushstring(L, line);
+        lua_rawseti(L, -2, idx++);
+      }
+    }
+    pclose(fp);
+  }
 #else
   lua_pushnumber(L, 1);
   /* Stack:   <tbl> 1 */
@@ -329,8 +346,8 @@ static int Liconv_list (lua_State *L) {
   lua_call(L, 1, 0);
   return 1;  /* return table */
 }
-/* of GNU extension */
-
+/* of GNU extension */  
+  
 
 static int Liconv_close (lua_State *L) {
   int i, n;

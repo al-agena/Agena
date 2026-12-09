@@ -58,19 +58,22 @@ SOLSYSLIBS= -lm -lc -lreadline -lcurses -lkstat -lsocket -lnsl \
             -lpcre2-posix -lpcre2-8 -lz -lexpat -liconv -lrt \
             -lX11 -lXext -lXrandr -lcsv -lreadstat -liconv
 
-LINSYSLIBS= -ldl -lreadline -lhistory -lncurses -lrt -lexpat \
-						-lpcre2-posix -lpcre2-8 -lX11 -lXrandr -lcsv \
-						-lreadstat -liconv -lz
+#LINSYSLIBS= -ldl -lreadline -lhistory -lncurses -lrt -lexpat \
+#						-lpcre2-posix -lpcre2-8 -lX11 -lXrandr /usr/local/lib/libcsv.a \
+#						/usr/local/lib/libreadstat.a -liconv -lz
+
+LINSYSLIBS= -ldl -lreadline -lhistory -lncurses -lrt \
+            /usr/local/lib/libexpat.a \
+            /usr/local/lib/libpcre2-posix.a \
+            /usr/local/lib/libpcre2-8.a \
+            -lX11 -lXrandr \
+            /usr/local/lib/libcsv.a \
+            /usr/local/lib/libreadstat.a \
+            /usr/local/lib/libz.a
 
 OPENSUSELIBS= -ldl -lreadline -lhistory -lncurses -lrt -lexpat \
-						-lpcre2-posix -lpcre2-8 -lX11 -lXrandr -lcsv \
-						-lreadstat -lz
-
-#MACSYSLIBS= -lreadline -lcurses -lexpat -lpcre2-posix -lpcre2-8 -lpthread \
-#            -lcsv -lreadstat -liconv -lz \
-#            -framework ApplicationServices \
-#            -framework IOKit \
-#            -framework CoreFoundation
+						-lpcre2-posix -lpcre2-8 -lX11 -lXrandr /usr/local/lib/libcsv.a \
+						/usr/local/lib/libreadstat.a -lz
 
 MACSYSLIBS= -lreadline -lcurses -lpthread \
 		/usr/local/lib/libexpat.a \

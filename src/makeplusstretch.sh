@@ -12,7 +12,6 @@
 
 export OPTIONS="-DLUA_USE_LINUX -DDEBIAN -Wall -O2 -g -shared -fgnu89-inline -fPIC -I../src -L../src"
 export MYFLAGS="-fgnu89-inline -fPIC"
-
 export EXPORTTO="../lib"
 
 # delete *.o files not deleted by make clean
@@ -109,7 +108,9 @@ gcc $OPTIONS -I../ports/g2agena/src -I/usr/local/include \
   -DHAVE_STRING_H=1 -DHAVE_MEMORY_H=1 -DHAVE_STRINGS_H=1 -DHAVE_INTTYPES_H=1 \
   -DHAVE_STDINT_H=1 -DHAVE_UNISTD_H=1 -DHAVE_LIMITS_H=1 \
   -o gdi.so gdi.c \
-  -L/usr/local/lib -lg2 -lgd -lz -ljpeg -lpng -lX11 -lXext -lm
+  /usr/local/lib/libg2.a /usr/local/lib/libgd.a \
+  /usr/local/lib/libpng16.a /usr/local/lib/libjpeg.a /usr/local/lib/libz.a \
+  -lX11 -lXext -lm
 strip gdi.so
 mv -f gdi.so $EXPORTTO
 printf "done.\n"
@@ -126,16 +127,16 @@ strip gzip.so
 mv -f gzip.so $EXPORTTO
 printf "done.\n"
 
+printf "Compiling iconv ... "
+gcc $OPTIONS -o iconv.so iconv.c
+strip iconv.so
+mv -f iconv.so $EXPORTTO
+printf "done.\n"
+
 printf "Compiling ival ... "
 gcc $OPTIONS -std=c99 -I../ports/ival/src -o ival.so ival.c ../ports/ival/src/fi_lib.a -lm
 strip ival.so
 mv -f ival.so $EXPORTTO
-printf "done.\n"
-
-printf "Compiling iconv ... "
-gcc $OPTIONS -o iconv.so iconv.c -liconv
-strip iconv.so
-mv -f iconv.so $EXPORTTO
 printf "done.\n"
 
 printf "Compiling mapm ... "
@@ -174,13 +175,14 @@ strip skycrane.so
 mv -f skycrane.so $EXPORTTO
 printf "done.\n"
 
+mkdir -p .cache
 printf "Compiling sqlite ... "
-if [ ! -f libsqlite3_static.o ] || [ sqlite3.c -nt libsqlite3_static.o ]; then
-  gcc -O2 -fPIC -c sqlite3.c -o libsqlite3_static.o
+if [ ! -f .cache/libsqlite3_static.o ] || [ -n "$(find sqlite3.c -prune -newer .cache/libsqlite3_static.o 2>/dev/null)" ]; then
+  gcc -O2 -fPIC -c sqlite3.c -o .cache/libsqlite3_static.o
 fi
-gcc $OPTIONS -o sqlite.so sqlite.c libsqlite3_static.o
+gcc $OPTIONS -o sqlite.so sqlite.c .cache/libsqlite3_static.o
 strip sqlite.so
-mv -f sqlite.so $EXPORTTO
+mv -f sqlite.so "$EXPORTTO"
 printf "done.\n"
 
 printf "Compiling strhash ... "
@@ -201,9 +203,21 @@ strip testlib.so
 mv -f testlib.so $EXPORTTO
 printf "done.\n"
 
+#printf "Compiling xls ... "
+#gcc $OPTIONS -w -o xls.so xls.c -I/usr/local/include -I/usr/local/include/xlslib -L/usr/local/lib \
+#  -Wl,-Bstatic -lxls -lxlsxio_read -lxlsxio_write -lxlsreader -lzip -Wl,-Bdynamic -lexpat -lz -lstdc++ -lm
+#strip xls.so
+#mv -f xls.so $EXPORTTO
+#printf "done.\n"
+
 printf "Compiling xls ... "
+if [ "$(uname -m)" = "i686" ] || [ "$(uname -m)" = "i386" ]; then
+  XLS_ZIP_LIB="-lminizip"
+else
+  XLS_ZIP_LIB="-lzip"
+fi
 gcc $OPTIONS -w -o xls.so xls.c -I/usr/local/include -I/usr/local/include/xlslib -L/usr/local/lib \
-	-Wl,-Bstatic -lxls -lxlsxio_read -lxlsxio_write -lxlsreader -Wl,-Bdynamic -lexpat -liconv -lzip -lstdc++ -lm
+  -Wl,-Bstatic -lxls -lxlsxio_read -lxlsxio_write -lxlsreader $XLS_ZIP_LIB -Wl,-Bdynamic -lexpat -lz -lstdc++ -lm
 strip xls.so
 mv -f xls.so $EXPORTTO
 printf "done.\n"
