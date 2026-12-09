@@ -1,14 +1,39 @@
 7.13.6 Triton, December 08, 2026
 
+- Uploaded a Red Hat installer of the latest Agena release, compiled on latest Fedora 45: agena-7.13.6-linux.x86_64.rpm.
+
+- The source files have been adapted so that Agena can be built on current Red Hat distributions.
+
+- Removed legacy 32-bit openSUSE support from the sources and overhauled the Linux build scripts to eliminate
+  unnecessary complexity, avoid redundant recompilations (such as SQLite), and significantly speed up build times.
+
+- Eliminated remaining third-party shared library dependencies across all Linux builds (Debian/Ubuntu 64-bit,
+  Debian 32-bit, and Fedora 45 64-bit) so users no longer need to manually install non-standard libraries:
+
+  * Core executable (`agena`) and `libagena.so`: statically linked `libexpat`, `pcre2`, `libcsv`, `readstat`, and
+    `zlib` on Debian/Ubuntu, and rebuilt `readstat` against native glibc `iconv` to drop external GNU `libiconv`
+    dependencies.
+  * `gdi` graphics package: statically embedded `libg2`, `libgd` (configured without optional external dependencies
+    such as TIFF, WebP, XPM, JBIG, or libimagequant), `libpng`, `libjpeg`, and `zlib` with PIC support.
+  * `xls` Excel package: statically linked `xlslib`, `libxlsreader`, `xlsxio`, and `libzip`/`minizip`, and rebuilt
+    `xlslib` and `libxlsreader` against native glibc `iconv`.
+  * `iconv` package: implemented native Linux `iconv.list` enumeration via `iconv -l` to remove the external
+    GNU `libiconv` dependency.
+
+- New 32-bit and 64-bit Debian installers have been uploaded.
+
+
+7.13.6 Triton, December 08, 2026
+
 - The `readstat` library has been moved into the Agena core and no longer needs to be initialised with the `import`
   statement.
 
-- Redesigned readstat.iterate across all platforms to buffer parsed cells in a compact C array instead of a massive 
-  Lua table, releasing string values progressively and freeing the entire buffer immediately at end-of-file. This 
-  drastically reduces memory usage and prevents out-of-memory errors or system slowdowns on large datasets (such as 
-  600,000+ row SPSS .sav files). 
-  
-  On OS/2 and ArcaOS, also added explicit binary file I/O and high-memory support so large files and DLLs can utilize 
+- Redesigned `readstat.iterate` across all platforms to buffer parsed cells in a compact C array instead of a massive
+  Lua table, releasing string values progressively and freeing the entire buffer immediately at end-of-file. This
+  drastically reduces memory usage and prevents out-of-memory errors or system slowdowns on large datasets (such as
+  600,000+ row SPSS .sav files).
+
+  On OS/2 and ArcaOS, also added explicit binary file I/O and high-memory support so large files and DLLs can utilize
   memory beyond the 512 MB limit.
 
 - The `readstat` package now fully supports reading and writing Booleans, `null`, complex numbers and `undefined` to
@@ -28,8 +53,8 @@
 - The executable Windows installers have been created with latest NSIS 3.13.
 
 - Reduced external runtime dependencies in the macOS edition: expat, pcre2, readstat, and libcsv are now statically linked
-  into the Agena core (while iconv and zlib use the built-in macOS system libraries), and the external xls binding is
-  statically linked against expat, libxls, libxlsreader, and libxlsxio.
+  into the Agena core (while iconv and zlib use the built-in macOS system libraries), and the external `xls` binding is
+  statically linked against expat, libxls, libxlsreader and libxlsxio.
 
 - AgenaEdit and the `xls` package now work on Raspberry Pi 32-bit and 64-bit.
 
