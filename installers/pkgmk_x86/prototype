@@ -27,7 +27,6 @@ f none agena/lib/astro.agn=/export/home/proglang/agena/lib/astro.agn 0755 root o
 f none agena/lib/astro.so=/export/home/proglang/agena/lib/astro.so 0755 root other
 f none agena/lib/com.so=/export/home/proglang/agena/lib/com.so 0755 root other
 f none agena/lib/cordic.so=/export/home/proglang/agena/lib/cordic.so 0755 root other
-f none agena/lib/cuckoo.so=/export/home/proglang/agena/lib/cuckoo.so 0755 root other
 f none agena/lib/curses.so=/export/home/proglang/agena/lib/curses.so 0755 root other
 f none agena/lib/curses.agn=/export/home/proglang/agena/lib/curses.agn 0755 root other
 f none agena/lib/divs.agn=/export/home/proglang/agena/lib/divs.agn 0755 root other
