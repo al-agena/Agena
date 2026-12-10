@@ -1,22 +1,18 @@
-#/bin/sh
-# shell script for building an Agena RPM package on OpenSUSE 10.3 and 11.x
-# execute this script in the /installers/rpm folder
-# Comment all `make install` statements in the Agena makefile before executing this script !
+#!/bin/sh
+# Shell script for building a 64-bit Agena RPM package on Fedora / modern RPM distros
+# Execute this script in the /root/agena/installers/rpmsuse folder
+set -e
 
-# !!! DO NOT ADD A SUFFIX BEHIND THE NUMERIC VERSION NUMBER !!!
-export AGENANAME="agena-7.13.6"
-
-# change the following path according to your needs
-export AGENADIR="/home/proglang/agena"
+export AGENANAME="agena-7.13.7"
+export AGENADIR="/root/agena"
 export REL="-1"
-cd $AGENADIR/src
-rmdir $AGENANAME
-mkdir $AGENANAME
-cp *.c *.h *.def makefile readme.txt change.log $AGENANAME
-tar cfv /usr/src/packages/SOURCES/$AGENANAME-src.tar.gz $AGENANAME
-rpmbuild -ba --target=i386 $AGENADIR/installers/rpmsuse/agena.spec
-#rpmbuild --nobuild --target=i386 $AGENADIR/installers/rpmsuse/agena.spec
-cd $AGENADIR
-cp /usr/src/packages/RPMS/i386/$AGENANAME$REL.i386.rpm .
-mv -f $AGENANAME$REL.i386.rpm $AGENANAME-linux.i386.rpm
-alien --scripts -d --keep-version $AGENANAME-linux.i386.rpm
+
+rpmdev-setuptree
+
+strip --strip-unneeded /root/agena/src/libagena.a
+strip /root/fltk-1.4.5/editor/agenaedit
+rpmbuild -bb ./agena.spec
+
+cp -f /root/rpmbuild/RPMS/x86_64/$AGENANAME$REL.x86_64.rpm $AGENADIR/$AGENANAME-linux.x86_64.rpm
+
+echo "Fertig: $AGENADIR/$AGENANAME-linux.x86_64.rpm"

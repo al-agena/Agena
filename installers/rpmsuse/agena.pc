@@ -1,7 +1,7 @@
-V= 7.13
-prefix= /usr
+V=7.13.7
+prefix=/usr/local
 exec_prefix=${prefix}
-libdir=/usr/lib
+libdir=${exec_prefix}/lib
 includedir=${prefix}/include
 
 Name: Agena
@@ -10,3 +10,4 @@ Version: ${V}
 Requires:
 Libs: -L${libdir} -lagena -lm -lreadline -ldl
 Cflags: -I${includedir}
+
