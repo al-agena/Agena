@@ -1,3 +1,33 @@
+7.13.7 Triton, December 09, 2026
+
+- The Solaris edition has been improved.
+
+  • Zero-Dependency Startup: agena and agenaedit now launch immediately out of the box on a clean Solaris 10
+    system without ld.so.1 dynamic linker failures, eliminating the need to pre-install any third-party libraries
+    or GCC runtime packages.
+
+  • Updated 21 extension packages to run out of the box without external /usr/local/lib libraries.
+
+  • The dependencies thus have been reduced to: expat, fontconfig, freetype, jpeg, libgcc (inkl. libstdc++),
+    libgd, libgmp-10, libiconv, libmpfr-6 and libpng.
+
+  • Added native Solaris libc iconv support and charset mapping `iconv.list`.
+
+  • Overhauled the build scripts to eliminate unnecessary complexity, avoid redundant recompilations, and
+    significantly speed up build times.
+
+- Fixed a bug in `iconv.convert` across all platforms that caused character encoding conversions to fail or
+  return empty strings.
+
+- Added `iconv.aliases` returning a table mapping common encoding aliases (such as LATIN1, ASCII, or CP1252)
+  to the operating system's native iconv names on Solaris and OS/2 (or `null` on platforms that resolve
+  aliases natively).
+
+- Implemented `iconv.list` on Linux and Solaris 10 using the system's native iconv registry instead of GNU libiconv.
+
+- There are no warnings any more on OS/2 and ArcaOS when compiling the sources.
+
+
 7.13.6 Triton, December 08, 2026
 
 - Uploaded a Red Hat installer of the latest Agena release, compiled on latest Fedora 45: agena-7.13.6-linux.x86_64.rpm.
