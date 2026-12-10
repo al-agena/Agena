@@ -2,7 +2,7 @@
 
 # 1. Configuration
 set -e
-export AGENAVER="7.13.6"
+export AGENAVER="7.13.7"
 export BUILD_USER="pi"
 export AGENAHOME="/home/$BUILD_USER/agena"
 
