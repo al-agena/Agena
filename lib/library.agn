@@ -318,8 +318,10 @@ end;
 # issue a warning if the C dynamic link library could not be found. 0.32.2a
 package.checkclib := proc(pn :: string) is
    if pn notin tables.indices(package.loaded) then  # 2.16.14 change
-      print('Warning, the C dynamic link library for package `' & pn & '` could not be found.');
+      print('Warning, the C dynamic link library (DLL/so) for package `' & pn & '` could not');
+      print('be found or is missing.');
       print('You can only try to use those package functions written in the Agena language.');
+      print('Missing dynamic link libraries can mostly be installed separately.');
       create table _G[pn]  # initialise package table
    fi
 end;
