@@ -3670,3 +3670,8 @@ numpy.read
 numpy.save
 numpy.readz
 numpy.savez
+iconv.aliases
+iconv.close
+iconv.convert
+iconv.list
+iconv.open

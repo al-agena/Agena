@@ -3653,6 +3653,11 @@
       <KEYWORD3>numpy.save</KEYWORD3>
       <KEYWORD3>numpy.readz</KEYWORD3>
       <KEYWORD3>numpy.savez</KEYWORD3>
+      <KEYWORD3>iconv.aliases</KEYWORD3>
+      <KEYWORD3>iconv.close</KEYWORD3>
+      <KEYWORD3>iconv.convert</KEYWORD3>
+      <KEYWORD3>iconv.list</KEYWORD3>
+      <KEYWORD3>iconv.open</KEYWORD3>
     </KEYWORDS>
   </RULES>
 </MODE>

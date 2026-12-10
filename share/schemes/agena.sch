@@ -509,6 +509,12 @@ object TPersHolder
         end
         item
           FontID = 7
+          Name = 'iconv'
+          Keywords =
+            'iconv,aliases,close,convert,list,open'
+        end
+        item
+          FontID = 7
           Name = 'tar'
           Keywords =
             'tar,close,extract,lines,open'
