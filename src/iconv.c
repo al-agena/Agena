@@ -36,14 +36,21 @@
 
 #include <stdlib.h>
 #include <string.h>  /* for strdup */
-#ifdef __OS2__
-#include <strings.h>  /* for strcasecmp */
-#endif
 
 #include "agena.h"
 
 #include "agenalib.h"
 #include "agnxlib.h"
+#include "prepdefs.h"
+
+#ifdef __OS2__
+#include <strings.h>  /* for strcasecmp */
+#endif
+
+#ifdef __SOLARIS
+#include <strings.h>  /* for strcasecmp */
+#include <dirent.h>   /* for DIR, opendir, readdir, closedir */
+#endif
 
 #define LIB_NAME        "iconv_t"
 #define LIB_VERSION     LIB_NAME " 7"
@@ -95,88 +102,147 @@ static iconv_t get_iconv_t (lua_State *L, int i) {
 }
 
 
-#ifdef __OS2__  /* 7.12.13, created by Gemini AI */
-static const char *mapos2encoding (const char *enc) {
+#if defined(__OS2__) || defined(__sun) || defined(__SOLARIS) /* 7.12.13, extended for Solaris 10 */
+static const struct {
+  const char *alias;
+  const char *sys_name;
+} encoding_map[] = {
+#if defined(__sun) || defined(__SOLARIS)
+  /* ISO Latin aliases -> Solaris /usr/lib/iconv names */
+  { "LATIN1",       "8859-1"      },
+  { "LATIN-1",      "8859-1"      },
+  { "L1",           "8859-1"      },
+  { "ISO-8859-1",   "8859-1"      },
+  { "LATIN2",       "8859-2"      },
+  { "LATIN-2",      "8859-2"      },
+  { "L2",           "8859-2"      },
+  { "LATIN3",       "8859-3"      },
+  { "LATIN-3",      "8859-3"      },
+  { "L3",           "8859-3"      },
+  { "LATIN4",       "8859-4"      },
+  { "LATIN-4",      "8859-4"      },
+  { "L4",           "8859-4"      },
+  { "CYRILLIC",     "8859-5"      },
+  { "ARABIC",       "8859-6"      },
+  { "GREEK",        "8859-7"      },
+  { "HEBREW",       "8859-8"      },
+  { "LATIN5",       "8859-9"      },
+  { "LATIN-5",      "8859-9"      },
+  { "L5",           "8859-9"      },
+  { "LATIN6",       "8859-10"     },
+  { "LATIN-6",      "8859-10"     },
+  { "L6",           "8859-10"     },
+  { "THAI",         "8859-11"     },
+  { "LATIN7",       "8859-13"     },
+  { "LATIN-7",      "8859-13"     },
+  { "L7",           "8859-13"     },
+  { "LATIN8",       "8859-14"     },
+  { "LATIN-8",      "8859-14"     },
+  { "L8",           "8859-14"     },
+  { "LATIN9",       "8859-15"     },
+  { "LATIN-9",      "8859-15"     },
+  { "LATIN0",       "8859-15"     },
+  { "L9",           "8859-15"     },
+  { "LATIN10",      "8859-16"     },
+  { "LATIN-10",     "8859-16"     },
+  { "ASCII",        "646"         },
+  { "US-ASCII",     "646"         },
+#else
+  /* ISO Latin aliases -> OS/2 ULS names */
+  { "LATIN1",       "ISO-8859-1"  },
+  { "LATIN-1",      "ISO-8859-1"  },
+  { "L1",           "ISO-8859-1"  },
+  { "LATIN2",       "ISO-8859-2"  },
+  { "LATIN-2",      "ISO-8859-2"  },
+  { "L2",           "ISO-8859-2"  },
+  { "LATIN3",       "ISO-8859-3"  },
+  { "LATIN-3",      "ISO-8859-3"  },
+  { "L3",           "ISO-8859-3"  },
+  { "LATIN4",       "ISO-8859-4"  },
+  { "LATIN-4",      "ISO-8859-4"  },
+  { "L4",           "ISO-8859-4"  },
+  { "CYRILLIC",     "ISO-8859-5"  },
+  { "ARABIC",       "ISO-8859-6"  },
+  { "GREEK",        "ISO-8859-7"  },
+  { "HEBREW",       "ISO-8859-8"  },
+  { "LATIN5",       "ISO-8859-9"  },
+  { "LATIN-5",      "ISO-8859-9"  },
+  { "L5",           "ISO-8859-9"  },
+  { "LATIN6",       "ISO-8859-10" },
+  { "LATIN-6",      "ISO-8859-10" },
+  { "L6",           "ISO-8859-10" },
+  { "THAI",         "ISO-8859-11" },
+  { "LATIN7",       "ISO-8859-13" },
+  { "LATIN-7",      "ISO-8859-13" },
+  { "L7",           "ISO-8859-13" },
+  { "LATIN8",       "ISO-8859-14" },
+  { "LATIN-8",      "ISO-8859-14" },
+  { "L8",           "ISO-8859-14" },
+  { "LATIN9",       "ISO-8859-15" },
+  { "LATIN-9",      "ISO-8859-15" },
+  { "LATIN0",       "ISO-8859-15" },
+  { "L9",           "ISO-8859-15" },
+  { "LATIN10",      "ISO-8859-16" },
+  { "LATIN-10",     "ISO-8859-16" },
+  { "ASCII",        "IBM-367"     },
+  { "US-ASCII",     "IBM-367"     },
+#endif
+  /* Common Windows / DOS codepages -> IBM-* (shared by OS/2 and Solaris) */
+  { "WINDOWS-1250", "IBM-1250"    },
+  { "CP1250",       "IBM-1250"    },
+  { "WINDOWS-1251", "IBM-1251"    },
+  { "CP1251",       "IBM-1251"    },
+  { "WINDOWS-1252", "IBM-1252"    },
+  { "CP1252",       "IBM-1252"    },
+  { "WINDOWS-1253", "IBM-1253"    },
+  { "CP1253",       "IBM-1253"    },
+  { "WINDOWS-1254", "IBM-1254"    },
+  { "CP1254",       "IBM-1254"    },
+  { "WINDOWS-1255", "IBM-1255"    },
+  { "CP1255",       "IBM-1255"    },
+  { "WINDOWS-1256", "IBM-1256"    },
+  { "CP1256",       "IBM-1256"    },
+  { "WINDOWS-1257", "IBM-1257"    },
+  { "CP1257",       "IBM-1257"    },
+  { "CP437",        "IBM-437"     },
+  { "CP850",        "IBM-850"     },
+  { "CP852",        "IBM-852"     },
+  { "CP866",        "IBM-866"     },
+  /* Miscellaneous standard aliases */
+  { "UTF8",         "UTF-8"       },
+  { "UTF16",        "UCS-2"       },
+  { "UTF-16",       "UCS-2"       },
+  { "UTF-16LE",     "UCS-2LE"     },
+  { "UTF-16BE",     "UCS-2BE"     }
+};
+
+static const char *mapencoding (const char *enc) {
   size_t i;
-  static const struct {
-    const char *alias;
-    const char *os2_name;
-  } map[] = {
-    /* ISO Latin aliases -> OS/2 ULS names */
-    { "LATIN1",       "ISO-8859-1"  },
-    { "LATIN-1",      "ISO-8859-1"  },
-    { "L1",           "ISO-8859-1"  },
-    { "LATIN2",       "ISO-8859-2"  },
-    { "LATIN-2",      "ISO-8859-2"  },
-    { "L2",           "ISO-8859-2"  },
-    { "LATIN3",       "ISO-8859-3"  },
-    { "LATIN-3",      "ISO-8859-3"  },
-    { "L3",           "ISO-8859-3"  },
-    { "LATIN4",       "ISO-8859-4"  },
-    { "LATIN-4",      "ISO-8859-4"  },
-    { "L4",           "ISO-8859-4"  },
-    { "CYRILLIC",     "ISO-8859-5"  },
-    { "ARABIC",       "ISO-8859-6"  },
-    { "GREEK",        "ISO-8859-7"  },
-    { "HEBREW",       "ISO-8859-8"  },
-    { "LATIN5",       "ISO-8859-9"  },
-    { "LATIN-5",      "ISO-8859-9"  },
-    { "L5",           "ISO-8859-9"  },
-    { "LATIN6",       "ISO-8859-10" },
-    { "LATIN-6",      "ISO-8859-10" },
-    { "L6",           "ISO-8859-10" },
-    { "THAI",         "ISO-8859-11" },
-    { "LATIN7",       "ISO-8859-13" },
-    { "LATIN-7",      "ISO-8859-13" },
-    { "L7",           "ISO-8859-13" },
-    { "LATIN8",       "ISO-8859-14" },
-    { "LATIN-8",      "ISO-8859-14" },
-    { "L8",           "ISO-8859-14" },
-    { "LATIN9",       "ISO-8859-15" },
-    { "LATIN-9",      "ISO-8859-15" },
-    { "LATIN0",       "ISO-8859-15" },
-    { "L9",           "ISO-8859-15" },
-    { "LATIN10",      "ISO-8859-16" },
-    { "LATIN-10",     "ISO-8859-16" },
-    /* Common Windows / DOS codepages -> IBM-* */
-    { "WINDOWS-1250", "IBM-1250"    },
-    { "CP1250",       "IBM-1250"    },
-    { "WINDOWS-1251", "IBM-1251"    },
-    { "CP1251",       "IBM-1251"    },
-    { "WINDOWS-1252", "IBM-1252"    },
-    { "CP1252",       "IBM-1252"    },
-    { "WINDOWS-1253", "IBM-1253"    },
-    { "CP1253",       "IBM-1253"    },
-    { "WINDOWS-1254", "IBM-1254"    },
-    { "CP1254",       "IBM-1254"    },
-    { "WINDOWS-1255", "IBM-1255"    },
-    { "CP1255",       "IBM-1255"    },
-    { "WINDOWS-1256", "IBM-1256"    },
-    { "CP1256",       "IBM-1256"    },
-    { "WINDOWS-1257", "IBM-1257"    },
-    { "CP1257",       "IBM-1257"    },
-    { "CP437",        "IBM-437"     },
-    { "CP850",        "IBM-850"     },
-    { "CP852",        "IBM-852"     },
-    { "CP866",        "IBM-866"     },
-    /* Miscellaneous standard aliases */
-    { "ASCII",        "IBM-367"     },
-    { "US-ASCII",     "IBM-367"     },
-    { "UTF8",         "UTF-8"       },
-    { "UTF16",        "UCS-2"       },
-    { "UTF-16",       "UCS-2"       },
-    { "UTF-16LE",     "UCS-2LE"     },
-    { "UTF-16BE",     "UCS-2BE"     }
-  };
   if (enc == NULL) return NULL;
-  for (i=0; i < sizeof(map) / sizeof(map[0]); i++) {
-    if (strcasecmp(enc, map[i].alias) == 0) {
-      return map[i].os2_name;
+  for (i = 0; i < sizeof(encoding_map) / sizeof(encoding_map[0]); i++) {
+    if (strcasecmp(enc, encoding_map[i].alias) == 0) {
+      return encoding_map[i].sys_name;
     }
   }
   return enc;
 }
 #endif
+
+static int Liconv_aliases (lua_State *L) {
+#if defined(__OS2__) || defined(__sun) || defined(__SOLARIS)
+  size_t i;
+  size_t n = sizeof(encoding_map) / sizeof(encoding_map[0]);
+  lua_createtable(L, 0, (int)n);
+  for (i = 0; i < n; i++) {
+    lua_pushstring(L, encoding_map[i].sys_name);
+    lua_setfield(L, -2, encoding_map[i].alias);
+  }
+#else
+  lua_pushnil(L);
+#endif
+  return 1;
+}
+
 
 static int Liconv_open (lua_State *L) {
   /* order of arguments changed in Agena to `from` -> `to` */
@@ -185,10 +251,10 @@ static int Liconv_open (lua_State *L) {
   size_t i, l_from, l_to;
   fromcode = luaL_checklstring(L, 1, &l_from);
   tocode = luaL_checklstring(L, 2, &l_to);
-#ifdef __OS2__  /* 7.12.13 */
-  fromcode = mapos2encoding(fromcode);
+#if defined(__OS2__) || defined(__SOLARIS) /* 7.12.13/7.13.7 */
+  fromcode = mapencoding(fromcode);
   l_from = strlen(fromcode);
-  tocode = mapos2encoding(tocode);
+  tocode = mapencoding(tocode);
   l_to = strlen(tocode);
 #endif
   if (fromcode == NULL || tocode == NULL) {
@@ -225,7 +291,7 @@ static int Liconv_convert (lua_State *L) {
   luaL_Buffer b;
   size_t ibleft;
   iconv_t cd = get_iconv_t(L, 1);
-#if defined(__SOLARIS) || defined(__OS2__)  /* 2.26.2 fix for OS/2 */
+#if defined(__SOLARIS)  /* 2.26.2 fix for OS/2 */
   const char *inbuf = luaL_checklstring(L, 2, &ibleft);
 #else
   char *inbuf = (char*)luaL_checklstring(L, 2, &ibleft);
@@ -241,11 +307,8 @@ static int Liconv_convert (lua_State *L) {
   }
   luaL_buffinit(L, &b);
   do {
-#ifdef __OS2__
-    ret = iconv(cd, (char **)&inbuf, &ibleft, &outbuf, &obleft);
-#else
+    errno = 0;
     ret = iconv(cd, &inbuf, &ibleft, &outbuf, &obleft);
-#endif
     if (ret == (size_t)(-1)) {
       luaL_addlstring(&b, outbufs, CONV_BUF_SIZE - obleft);
       if (errno == EILSEQ) {
@@ -273,7 +336,7 @@ static int Liconv_convert (lua_State *L) {
 
 
 /* a GNU extension */
-#if !defined(__OS2__) && !defined(__linux__)
+#if !defined(__OS2__) && !defined(__linux__) && !defined(__SOLARIS)
 static int push_one (unsigned int cnt, const char * const *names, void *data) {
   int i, n;
   lua_State *L = (lua_State*) data;
@@ -314,19 +377,48 @@ static int Liconv_list (lua_State *L) {
     }
     fclose(fp);
   }
+#elif defined(__SOLARIS)
+  int idx = 1;
+  DIR *dir = opendir("/usr/lib/iconv");
+  if (dir != NULL) {
+    struct dirent *ent;
+    while ((ent = readdir(dir)) != NULL) {
+      char *pct = strchr(ent->d_name, '%');
+      char *dot = strstr(ent->d_name, ".so");
+      if (pct != NULL && dot != NULL && dot > pct) {
+        size_t len1 = (size_t)(pct - ent->d_name);
+        size_t len2 = (size_t)(dot - (pct + 1));
+        if (len1 > 0 && len1 < 128) {
+          char name1[128];
+          memcpy(name1, ent->d_name, len1);
+          name1[len1] = '\0';
+          lua_pushstring(L, name1);
+          lua_rawseti(L, -2, idx++);
+        }
+        if (len2 > 0 && len2 < 128) {
+          char name2[128];
+          memcpy(name2, pct + 1, len2);
+          name2[len2] = '\0';
+          lua_pushstring(L, name2);
+          lua_rawseti(L, -2, idx++);
+        }
+      }
+    }
+    closedir(dir);
+  }
 #elif defined(__linux__)
   int idx = 1;
-  FILE *fp = popen("iconv -l 2>/dev/null", "r");
+  FILE *fp = popen("/usr/bin/iconv -l 2>/dev/null", "r");
   if (fp != NULL) {
-    char line[256];
+    char line[512];
     while (fgets(line, sizeof(line), fp) != NULL) {
-      size_t len = strlen(line);
-      while (len > 0 && (line[len - 1] == '\n' || line[len - 1] == '\r' || line[len - 1] == '/')) {
-        line[--len] = '\0';
-      }
-      if (len > 0) {
-        lua_pushstring(L, line);
-        lua_rawseti(L, -2, idx++);
+      char *tok = strtok(line, " \t\r\n/,");
+      while (tok != NULL) {
+        if (*tok != '\0') {
+          lua_pushstring(L, tok);
+          lua_rawseti(L, -2, idx++);
+        }
+        tok = strtok(NULL, " \t\r\n/,");
       }
     }
     pclose(fp);
@@ -346,8 +438,8 @@ static int Liconv_list (lua_State *L) {
   lua_call(L, 1, 0);
   return 1;  /* return table */
 }
-/* of GNU extension */  
-  
+/* of GNU extension */
+
 
 static int Liconv_close (lua_State *L) {
   int i, n;
@@ -405,6 +497,7 @@ static const luaL_Reg iconvlib[] = {
   {"close",   Liconv_close},
   {"convert", Liconv_convert},
   {"list",    Liconv_list},
+  {"aliases", Liconv_aliases},
   { NULL, NULL }
 };
 

@@ -6711,7 +6711,7 @@ static void __cpuid_alt (uint32_t info[4], int l) {
 #define __builtin_cpu_is(x) (0)
 #define __builtin_cpu_supports(x) (0)
 
-#elif defined(__x86_64__) || defined(__i386__)
+#elif defined(__linux__) && (defined(__x86_64__) || defined(__i386__))
 
 #include <cpuid.h>
 

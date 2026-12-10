@@ -2083,7 +2083,8 @@ static int agnB_readlib (lua_State *L) {
 #if !(defined(__OS2__) || defined(LUA_ANSI) || defined(__DJGPP__))
   const char *libopener;
 #endif
-  int nargs, i, clibsuccess, success, globalsuccess, printsearchpaths, debug, printdllerror;
+  int nargs, i, clibsuccess, isreadable, success, globalsuccess, printsearchpaths, debug, printdllerror;
+  (void)isreadable;
   printsearchpaths = 0;
   nargs = lua_gettop(L);
   procname = "readlib";
@@ -2198,10 +2199,11 @@ static int agnB_readlib (lua_State *L) {
       if (tools_exists(fn)) {
         agnL_debuginfo3(debug, "   File ", fn, tools_exists(fn) ? " found.\n" : " not found.\n");
       }
-      libopener = fastloader_C(L, (const char*)fn, libname, &clibsuccess, debug);  /* pushes nothing */
+      libopener = fastloader_C(L, (const char*)fn, libname, &clibsuccess, debug, &isreadable);  /* pushes nothing */
       if (printdllerror && clibsuccess < 0) {  /* 0.29.0, 7.3.5 change */
-        if (clibsuccess == -1)
-          fprintf(stderr, "Warning in " LUA_QS ", package file " LUA_QS " corrupt.\n", procname, fn);
+        if (clibsuccess == -1) {
+          fprintf(stderr, "Warning in " LUA_QS ", package file " LUA_QS " %s.\n", procname, fn, (isreadable) ? "unusable" : "missing");
+        }
         else
           fprintf(stderr, "Warning in " LUA_QS ", package file " LUA_QS " found, " LUA_QS " failed.\n", procname, fn, libopener);
         if (!debug) {  /* 1.12.9 */

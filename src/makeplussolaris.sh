@@ -8,9 +8,9 @@
 # /usr/local/lib so that the modules can be used.
 
 # delete *.o files not deleted by make clean
-for i in abci.o ads.o aspell.o astro.o charbuf.o com.o cordic.o curses.o \
+for i in abci.o ads.o aspell.o astro.o com.o cordic.o curses.o \
     dcastro.o double.o fastmath.o fractals.o gmp.o iconv.o \
-    interp.o luasys.o miniz.o minizip.o moon.o mpfr.o net.o phq.o \
+    luasys.o miniz.o minizip.o moon.o mpfr.o net.o phq.o \
     skycrane.o sqlite.o sqlite3.o strhash.o strmap.o sunriset.o \
     testlib.o xls.o zx.o
 do
@@ -19,8 +19,8 @@ do
   fi
 done
 
-OPTIONS="-O3 -fpic -Wno-attributes -fgnu89-inline"
-OPTFINAL="-O3 -shared -fpic"
+OPTIONS="-O3 -fPIC -Wno-attributes -fgnu89-inline"
+OPTFINAL="-O3 -shared -fPIC -static-libgcc"
 
 printf "Compiling abci ... "
 gcc $OPTIONS -c -o abci.o abci.c
@@ -38,9 +38,9 @@ printf "done.\n"
 
 printf "Compiling aspell ... "
 ASPELL_INCLUDES="-I/usr/local/include -I/export/home/proglang/agena/src"
-ASPELL_LIBS="-Wl,-Bstatic -L/usr/local/lib -laspell -Wl,-Bdynamic -lstdc++ -lm"
+ASPELL_LIBS="-Wl,-Bstatic -L/usr/local/lib -laspell -Wl,-Bdynamic -lm"
 gcc $OPTIONS $ASPELL_INCLUDES -c -o aspell.o aspell.c
-gcc $OPTFINAL -o aspell.so aspell.o $ASPELL_LIBS
+g++ -O3 -shared -fPIC -static-libgcc -static-libstdc++ -o aspell.so aspell.o $ASPELL_LIBS
 rm -f aspell.o
 printf "done.\n"
 
@@ -92,22 +92,108 @@ gcc $OPTFINAL -o fractals.so fractals.o
 rm -f fractals.o
 printf "done.\n"
 
+printf "Compiling gdi ... "
+G2_DIR="../ports/g2agena"
+GD_DIR="../ports/libgd-2.3.3"
+GDI_INCS="-I. -I$G2_DIR/src -I$G2_DIR/src/X11 -I$G2_DIR/src/PS -I$G2_DIR/src/Win32 \
+-I$G2_DIR/src/GD -I$G2_DIR/src/FIG -I$GD_DIR/src -I/usr/openwin/include -I/usr/local/include"
+GDI_DEFS="-DUNIX=1 -DDO_PS=1 -DDO_FIG=1 -DDO_X11=1 -DDO_XDBE=1 -DDO_GD=1 -DDO_GIF=1 \
+-DSTDC_HEADERS=1 -DHAVE_SYS_TYPES_H=1 -DHAVE_SYS_STAT_H=1 -DHAVE_STDLIB_H=1 \
+-DHAVE_STRING_H=1 -DHAVE_MEMORY_H=1 -DHAVE_STRINGS_H=1 -DHAVE_INTTYPES_H=1 \
+-DHAVE_STDINT_H=1 -DHAVE_UNISTD_H=1 -DHAVE_LIMITS_H=1"
+if [ ! -f "$G2_DIR/libg2.a" ]; then
+  (
+    cd "$G2_DIR" || exit 1
+    rm -f libg2.a src/*.o src/*/*.o
+    if [ ! -f src/g2_config.h ]; then
+      chmod a+x ./configure
+      ./configure >/dev/null 2>&1
+    fi
+    G2_CFLAGS="$OPTIONS -I`pwd`/src -I`pwd`/src/X11 -I`pwd`/src/PS -I`pwd`/src/Win32 -I`pwd`/src/GD -I`pwd`/src/FIG -I`pwd`/../libgd-2.3.3/src -I/usr/openwin/include -I/usr/local/include $GDI_DEFS"
+    for d in src src/X11 src/PS src/GD src/FIG; do
+      if [ -d "$d" ]; then
+        ( cd "$d" && gcc $G2_CFLAGS -c *.c )
+      fi
+    done
+    ar rcs libg2.a src/*.o src/X11/*.o src/PS/*.o src/GD/*.o src/FIG/*.o
+    rm -f src/*.o src/*/*.o
+  )
+fi
+GDI_LIBS="$G2_DIR/libg2.a -L/usr/openwin/lib -R/usr/openwin/lib \
+-L/usr/local/lib -R/usr/local/lib -lgd -lX11 -lXext -lmpfr -lgmp -lm"
+gcc $OPTIONS $GDI_INCS $GDI_DEFS -c -o gdi.o "$G2_DIR/gdi/gdi.c"
+gcc $OPTFINAL -o gdi.so gdi.o $GDI_LIBS
+rm -f gdi.o
+printf "done.\n"
+
 printf "Compiling gmp ... "
-gcc $OPTIONS -std=c99 -lgmp -c -o gmp.o gmp.c
-gcc $OPTFINAL -std=c99 -lgmp -o gmp.so gmp.o
+gcc $OPTIONS -std=c99 -c -o gmp.o gmp.c -lgmp
+gcc $OPTFINAL -std=c99 -o gmp.so gmp.o -lgmp
 rm -f gmp.o
 printf "done.\n"
 
 printf "Compiling gzip ... "
-gcc $OPTIONS -c -o gzip.o gzip.c
-gcc $OPTFINAL -o gzip.so gzip.o -lz
+ZLIB_DIR="../ports/zlib-1.4"
+# Build libz.a only once if needed
+if [ ! -f "$ZLIB_DIR/libz.a" ]; then
+  (
+    cd "$ZLIB_DIR" || exit 1
+    test -f zconf.h || cp zconf.h.in zconf.h
+    gcc -O3 -fPIC -D_LARGEFILE64_SOURCE=1 -c adler32.c crc32.c deflate.c infback.c \
+    	inffast.c inflate.c inftrees.c trees.c zutil.c compress.c uncompr.c gzclose.c \
+    	gzlib.c gzread.c gzwrite.c
+    ar rcs libz.a *.o
+    rm -f *.o
+  )
+fi
+gcc $OPTIONS -fPIC -I"$ZLIB_DIR" -c -o gzip.o gzip.c
+gcc $OPTFINAL -o gzip.so gzip.o "$ZLIB_DIR/libz.a" -lm
 rm -f gzip.o
 printf "done.\n"
 
 printf "Compiling iconv ... "
-gcc $OPTIONS -std=c99 -liconv -c -o iconv.o iconv.c
-gcc $OPTFINAL -std=c99 -liconv -o iconv.so iconv.o
+gcc $OPTIONS -D__EXTENSIONS__ -c -o iconv.o iconv.c
+gcc $OPTFINAL -o iconv.so iconv.o -lm
 rm -f iconv.o
+printf "done.\n"
+
+printf "Compiling ival ... "
+IVAL_DIR="../ports/ival/src"
+IVALLIBS="$IVAL_DIR/fi_lib.a -L/usr/local/lib -R/usr/local/lib -lmpfr -lgmp -lm"
+if [ ! -f "$IVAL_DIR/fi_lib.a" ]; then
+  (
+    cd "$IVAL_DIR" || exit 1
+    gcc $OPTIONS -c *.c
+    ar rcs fi_lib.a *.o
+    rm -f *.o
+  )
+fi
+gcc $OPTIONS -I. -I"$IVAL_DIR" -I/usr/local/include -c -o ival.o ival.c
+gcc $OPTFINAL -o ival.so ival.o $IVALLIBS
+rm -f ival.o
+printf "done.\n"
+
+MAPM_DIR="../ports/mapm_4.9.5"
+MAPM_SRCS="mapmhasn.c mapmhsin.c mapm_pow.c mapm_log.c mapm_lg2.c mapm_lg4.c \
+mapm_exp.c mapm_lg3.c mapmasin.c mapmasn0.c mapm_sin.c mapm5sin.c mapmrsin.c \
+mapm_cpi.c mapmsqrt.c mapmcbrt.c mapmgues.c mapmfact.c mapm_gcd.c mapmipwr.c \
+mapmpwr2.c mapm_rnd.c mapm_flr.c mapm_fpf.c mapm_rcp.c mapmstck.c mapm_div.c \
+mapm_mul.c mapmfmul.c mapm_fft.c mapm_add.c mapmistr.c mapm_set.c mapm_fam.c \
+mapmutil.c mapmutl2.c mapmutl1.c mapmcnst.c"
+
+printf "Compiling mapm ... "
+if [ ! -f "$MAPM_DIR/libmapm.a" ]; then
+  (
+    cd "$MAPM_DIR" || exit 1
+    rm -f *.o libmapm.a
+    gcc -O3 -fPIC -fno-strict-overflow -Wno-strict-overflow -c $MAPM_SRCS
+    ar rcs libmapm.a *.o
+    rm -f *.o
+  )
+fi
+gcc -O3 -fPIC -Wno-attributes -fgnu89-inline -I. -I"$MAPM_DIR" -c -o mapm.o mapm.c
+gcc -O3 -shared -fPIC -o mapm.so mapm.o "$MAPM_DIR/libmapm.a" -lm
+rm -f mapm.o
 printf "done.\n"
 
 printf "Compiling minizip ... "
@@ -118,8 +204,8 @@ rm -f miniz.o minizip.o
 printf "done.\n"
 
 printf "Compiling mpfr ... "
-gcc $OPTIONS -std=c99 -lmpfr -lgmp -c -o mpfr.o mpfr.c
-gcc $OPTFINAL -std=c99 -lmpfr -lgmp -o mpfr.so mpfr.o
+gcc $OPTIONS -std=c99 -c -o mpfr.o mpfr.c
+gcc $OPTFINAL -std=c99 -o mpfr.so mpfr.o -lmpfr -lgmp
 rm -f mpfr.o
 printf "done.\n"
 
@@ -144,10 +230,14 @@ rm -f skycrane.o
 printf "done.\n"
 
 printf "Compiling sqlite ... "
-gcc $OPTIONS -DPCRE2_CODE_UNIT_WIDTH=8 -c -o sqlite3.o sqlite3.c
-gcc $OPTIONS -DPCRE2_CODE_UNIT_WIDTH=8 -c -o sqlite.o sqlite.c
-gcc $OPTFINAL -o sqlite.so sqlite.o sqlite3.o
-rm -f sqlite.o sqlite3.o
+mkdir -p .cache
+# Or fallback to find without -prune
+if [ ! -f .cache/sqlite3.o ] || [ -n "`find sqlite3.c -newer .cache/sqlite3.o 2>/dev/null`" ]; then
+  gcc $OPTIONS -fPIC -DPCRE2_CODE_UNIT_WIDTH=8 -c sqlite3.c -o .cache/sqlite3.o
+fi
+gcc $OPTIONS -fPIC -DPCRE2_CODE_UNIT_WIDTH=8 -c -o sqlite.o sqlite.c
+gcc $OPTFINAL -fPIC -o sqlite.so sqlite.o .cache/sqlite3.o -lpthread -ldl -lrt -lm
+rm -f sqlite.o
 printf "done.\n"
 
 printf "Compiling strhash ... "
@@ -172,7 +262,7 @@ printf "Compiling xls ... "
 gcc $OPTIONS $OPTFINAL -w -o xls.so xls.c -I/usr/local/include -I/usr/local/include/xlslib \
 	-L/usr/local/lib \
 	-Wl,-Bstatic -lxls -lxlsxio_read -lxlsxio_write -lxlsreader \
-	-Wl,-Bdynamic -lexpat -lz -liconv -lstdc++ -lm
+	-Wl,-Bdynamic -lexpat ../ports/zlib-1.4/libz.a -liconv -lstdc++ -lm
 printf "done.\n"
 
 printf "Compiling zx ... "
@@ -181,9 +271,8 @@ gcc $OPTFINAL -o zx.so zx.o
 rm -f zx.o
 printf "done.\n"
 
-
 printf "Slimming and moving packages ... "
-strip *.so
+strip -x *.so
 mv abci.so ../lib
 mv ads.so ../lib
 mv aspell.so ../lib
@@ -194,14 +283,15 @@ mv curses.so ../lib
 mv double.so ../lib
 mv fastmath.so ../lib
 mv fractals.so ../lib
+mv gdi.so ../lib
 mv gmp.so ../lib
 mv gzip.so ../lib
 mv iconv.so ../lib
+mv ival.so ../lib
 mv minizip.so ../lib
 mv mpfr.so ../lib
 mv net.so ../lib
 mv phones.so ../lib
-mv readstat.so ../lib
 mv skycrane.so ../lib
 mv strhash.so ../lib
 mv strmap.so ../lib
@@ -213,4 +303,6 @@ printf "done.\n"
 
 echo Installed all libraries into /lib folder.
 echo All done.
+
+sync
 

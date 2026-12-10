@@ -304,7 +304,7 @@ static int readable (const char *filename) {
 }
 
 
-static void loaderror (lua_State *L, const char *filename) {
+void loaderror (lua_State *L, const char *filename) {
   luaL_error(L, "Error loading module " LUA_QS " from file " LUA_QS ":\n\t%s",
                 lua_tostring(L, 1), filename, lua_tostring(L, -1));
 }
@@ -330,47 +330,18 @@ static const char *mkfuncname (lua_State *L, const char *modname) {
    -2 : call to luaopen_<pkgname>() function failed
 
    The function returns the function name of the library opener as a string, or NULL on failure. */
-const char *__fastloader_C (lua_State *L, const char *filename, const char *packagename, int *success, int printerror) {
+const char *fastloader_C (lua_State *L, const char *filename, const char *packagename,
+  int *success, int printerror, int *isreadable) {
   const char *funcname = NULL;
   *success = 0;  /* file not found */
-  if (readable(filename)) {
-    int n1, n2;
-    n1 = lua_gettop(L);
-    funcname = mkfuncname(L, packagename);  /* creates luaopen_<pkgname> string */
-    /* now push luaopen_<pkgname>() function or an error message on stack */
-    if (ll_loadfunc(L, filename, funcname) != 0) {  /* error, stack will be levelled at the end */
-      *success = -1;  /* file corrupt */
-      if (printerror) loaderror(L, filename);  /* issues an error ! 0.29.0 patch */
-    } else {
-      /* run loaded module and catch error if any; if printerror is 0 and the DLL loader did not run
-         successful, the error string will be popped below; 7.3.5 hardening */
-      if (lua_pcall(L, 0, 0, 0) != 0) {
-        *success = -2;  /* initialisation failed */
-        if (printerror) loaderror(L, filename);  /* issues an error ! 0.29.0 patch */
-      } else {
-        *success = 1;
-        /* register package name in _READLIBBED set of the registry */
-        agn_setreadlibbed(L, packagename);
-      }
-      /* library loaded and run successfully */
-    }
-    n2 = lua_gettop(L);
-    if (n2 > n1) lua_pop(L, n2 - n1);  /* restore stack to its previous state */
-  }
-  return funcname;
-}
-
-
-const char *fastloader_C (lua_State *L, const char *filename, const char *packagename, int *success, int printerror) {
-  const char *funcname = NULL;
-  *success = 0;  /* file not found */
-  if (readable(filename)) {
+  *isreadable = readable(filename);
+  if (*isreadable) {
     int n1, n2;
     n1 = lua_gettop(L);
     funcname = mkfuncname(L, packagename);  /* creates luaopen_<pkgname> string */
     /* STAGE 1: Dynamic Loading / Linking Verification */
     if (ll_loadfunc(L, filename, funcname) != 0) {
-      *success = -1;  /* file corrupt */
+      *success = -1;  /* file corrupt or unusable */
       if (printerror) {
         const char *err_msg = lua_tostring(L, -1);
         printf("\n   OS linker failed to load %s.\n", filename);
@@ -399,7 +370,8 @@ const char *fastloader_C (lua_State *L, const char *filename, const char *packag
 }
 
 static int pkg_loadclib (lua_State *L) {  /* changed 1.5.0, 1.6.0 Valgrind */
-  int success;
+  int success, isreadable;
+  (void)isreadable;
   #if !defined(__OS2__) && !defined(LUA_ANSI)  /* 0.27.1 patch */
   const char *s, *dirpath;
   char *fn;
@@ -415,7 +387,7 @@ static int pkg_loadclib (lua_State *L) {  /* changed 1.5.0, 1.6.0 Valgrind */
   lua_pushstring(L, fn);
   lua_replace(L, 3);
   xfree(fn);
-  fastloader_C(L, lua_tostring(L, 3), s, &success, 1);
+  fastloader_C(L, lua_tostring(L, 3), s, &success, 1, &isreadable);
   #else
   success = 0;
   #endif

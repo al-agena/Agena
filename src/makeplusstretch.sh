@@ -121,12 +121,6 @@ strip gmp.so
 mv -f gmp.so $EXPORTTO
 printf "done.\n"
 
-printf "Compiling gzip ... "
-gcc $OPTIONS -o gzip.so gzip.c -lz
-strip gzip.so
-mv -f gzip.so $EXPORTTO
-printf "done.\n"
-
 printf "Compiling iconv ... "
 gcc $OPTIONS -o iconv.so iconv.c
 strip iconv.so
@@ -203,21 +197,15 @@ strip testlib.so
 mv -f testlib.so $EXPORTTO
 printf "done.\n"
 
-#printf "Compiling xls ... "
-#gcc $OPTIONS -w -o xls.so xls.c -I/usr/local/include -I/usr/local/include/xlslib -L/usr/local/lib \
-#  -Wl,-Bstatic -lxls -lxlsxio_read -lxlsxio_write -lxlsreader -lzip -Wl,-Bdynamic -lexpat -lz -lstdc++ -lm
-#strip xls.so
-#mv -f xls.so $EXPORTTO
-#printf "done.\n"
-
 printf "Compiling xls ... "
-if [ "$(uname -m)" = "i686" ] || [ "$(uname -m)" = "i386" ]; then
+if [ "$(dpkg --print-architecture)" = "i386" ] || [ "$(dpkg --print-architecture)" = "armhf" ]; then
   XLS_ZIP_LIB="-lminizip"
 else
   XLS_ZIP_LIB="-lzip"
 fi
 gcc $OPTIONS -w -o xls.so xls.c -I/usr/local/include -I/usr/local/include/xlslib -L/usr/local/lib \
-  -Wl,-Bstatic -lxls -lxlsxio_read -lxlsxio_write -lxlsreader $XLS_ZIP_LIB -Wl,-Bdynamic -lexpat -lz -lstdc++ -lm
+  -Wl,-Bstatic -lxls -lxlsxio_read -lxlsxio_write -lxlsreader \
+  -Wl,-Bdynamic $XLS_ZIP_LIB -lexpat -lz -lstdc++ -lm
 strip xls.so
 mv -f xls.so $EXPORTTO
 printf "done.\n"

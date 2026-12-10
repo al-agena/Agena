@@ -1,5 +1,4 @@
 # makefile for building Agena
-# Integrated with DD precision logic - April 2026
 #
 # For Dr. Memory issue:
 # make clean && make config && make drmem -j8
@@ -28,6 +27,22 @@
 # sudo chown -R <username> .
 # valgrind --leak-check=full --show-leak-kinds=all --track-origins=yes ./agena
 
+# Solaris: for unwanted dependencies check:
+# ldd /export/home/proglang/agena/src/agena
+# for Agena Core and for the plus packages do:
+# for f in /export/home/proglang/agena/lib/*.so; do echo "=== $f ==="; ldd "$f" | egrep "/usr/local|not found|libagena"; done
+#
+# Note on static libreadstat.a on Solaris 10:
+# To eliminate external GNU libiconv.so.2 and libgcc_s.so.1 runtime dependencies,
+# build readstat statically and map GNU libiconv_* symbols to Solaris libc's
+# native iconv_* functions once:
+#
+#   cd ../ports/readstat-1.1.9
+#   ./configure --prefix=/usr/local --disable-shared --enable-static \
+#     CFLAGS="-O3 -fPIC -Wno-error -D__EXTENSIONS__ -include strings.h" \
+#     LDFLAGS="-L/usr/lib" am_cv_lib_iconv=no
+#   make libreadstat.la
+
 # == CHANGE THE SETTINGS BELOW TO SUIT YOUR ENVIRONMENT =======================
 
 # Your platform. See PLATS for possible values.
@@ -54,13 +69,12 @@ MYLIBS= -lreadstat -liconv -lz -lexpat -lmpfr -lpcre2-posix -lpcre2-8
 WINSYSLIBS= -lole32 -luuid -lgdi32 -lpowrprof -lnetapi32 -lkernel32 -lpsapi \
             -lversion -lsetupapi -liphlpapi -lmpr -lws2_32 -lmswsock -lm -lcsv
 
-SOLSYSLIBS= -lm -lc -lreadline -lcurses -lkstat -lsocket -lnsl \
-            -lpcre2-posix -lpcre2-8 -lz -lexpat -liconv -lrt \
-            -lX11 -lXext -lXrandr -lcsv -lreadstat -liconv
+SOLSYSLIBS= -lreadline -lcurses -lkstat -lsocket -lnsl -lrt -lX11 \
+            -lpcre2-8 -lexpat -lcsv -lreadstat -lz
 
-#LINSYSLIBS= -ldl -lreadline -lhistory -lncurses -lrt -lexpat \
-#						-lpcre2-posix -lpcre2-8 -lX11 -lXrandr /usr/local/lib/libcsv.a \
-#						/usr/local/lib/libreadstat.a -liconv -lz
+SOLSTATICLIBS= /usr/local/lib/libreadline.a -lcurses -lkstat -lsocket -lnsl -lrt -lX11 \
+               /usr/local/lib/libpcre2-8.a /usr/local/lib/libexpat.a /usr/local/lib/libcsv.a \
+               /usr/local/lib/libreadstat.a ../ports/zlib-1.4/libz.a
 
 LINSYSLIBS= -ldl -lreadline -lhistory -lncurses -lrt \
             /usr/local/lib/libexpat.a \
@@ -83,9 +97,9 @@ MACSYSLIBS= -lreadline -lcurses -lpthread \
 		/usr/local/lib/libcsv.a \
 		/usr/lib/libiconv.dylib \
 		/usr/lib/libz.dylib \
-            -framework ApplicationServices \
-            -framework IOKit \
-            -framework CoreFoundation
+		-framework ApplicationServices \
+		-framework IOKit \
+		-framework CoreFoundation
 
 # Specific flags for Double-Double precision logic to prevent
 # compiler "simplification" of high-precision math.
@@ -194,6 +208,18 @@ ansi:
 generic:
 	$(MAKE) all MYCFLAGS=
 
+# For GCC 9.5.0, 12% slower [sic!] than the version compiled with "solarisold", but code will be sharable
+# among multiple instances.
+solaris:
+	$(MAKE) all \
+		MYCFLAGS="-O3 -Wno-attributes -fgnu89-inline -DLUA_USE_POSIX -DLUA_USE_DLOPEN \
+			-D__EXTENSIONS__ -DLUA_USE_READLINE -fPIC" \
+		MYLIBS="-static-libgcc $(SOLSTATICLIBS)"
+	strip $(LUA_T)
+	$(CC) -shared -o libagena.so -h libagena.so -O3 -fPIC -static-libgcc *.o $(SOLSYSLIBS)
+	strip -x libagena.so
+	sync
+
 opensuse:
 	$(MAKE) all \
 		MYCFLAGS="-O2 -g -Wno-attributes -fgnu89-inline -fPIC -DLUA_USE_LINUX -DOPENSUSE -D_FILE_OFFSET_BITS=64" \
@@ -245,7 +271,6 @@ Darwin macos macosx:
 		-I/usr/local/include -force_cpusubtype_ALL -mmacosx-version-min=10.4" \
 	MYLIBS="$(MACSYSLIBS)" \
 	MYLDFLAGS="-L/usr/local/lib -Wl,-force_cpusubtype_ALL -mmacosx-version-min=10.4"
-
 
 check-memory: agena.exe
 	@# If it is a 32-bit machine, verify it has the 0x032f or 0x0020 flag active
@@ -304,18 +329,7 @@ drmem:
 posix:
 	$(MAKE) all MYCFLAGS=-DLUA_USE_POSIX
 
-# For GCC 9.5.0, 12% slower [sic!] than the version compiled with "solarisold", but code will be sharable
-# among multiple instances.
-solaris:
-	$(MAKE) all \
-		MYCFLAGS="-O3 -Wno-attributes -fgnu89-inline -DLUA_USE_POSIX -DLUA_USE_DLOPEN \
-			-D__EXTENSIONS__ -DLUA_USE_READLINE -fPIC" \
-		MYLIBS="-ldl $(SOLSYSLIBS)"
-	strip $(LUA_T)
-	$(CC) -shared -o libagena.so -h libagena.so -O3 -fPIC *.o -ldl $(SOLSYSLIBS)
-	strip libagena.so
-
-# for OpenSUSE
+# for openSUSE
 install:
 # (deliberately commented)
 
