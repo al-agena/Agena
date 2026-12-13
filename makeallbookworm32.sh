@@ -4,9 +4,10 @@
 # chmod -R 755 .
 # chown -R <username> .
 cd src
-sh makestretch.sh
+sh makedebian.sh
 sudo cp libagena.* /usr/local/lib
+
 cd ../../fltk-1.4.5/editor
-make -f Makefile.debian32 clean
-make -f Makefile.debian32
+make -f makefile.debian32 clean
+make -f makefile.debian32
 cd ../..
