@@ -13,6 +13,14 @@ export DDMATHFLAGS="-fno-builtin -ffloat-store -fno-unsafe-math-optimizations"
 
 export EXPORTTO="../lib"
 
+SRC_DIR="$(pwd)"
+ROOT_DIR="$(cd .. && pwd)"
+PORTS_DIR="$ROOT_DIR/ports"
+CACHE_DIR="$ROOT_DIR/.cache"
+EXPORTTO="$ROOT_DIR/lib"
+
+mkdir -p "$CACHE_DIR" "$EXPORTTO"
+
 # delete *.o files not deleted by make clean
 for i in xls.o abci.o ads.o aspell.o astro.o charbuf.o com.o cordic.o \
 	curses.o dcastro.o double.o fastmath.o fractals.o gmp.o iconv.o \
@@ -24,7 +32,6 @@ do
     rm "$i"
   fi
 done
-
 
 printf "Compiling abci ... "
 gcc $OPTIONS1 -o abci.o abci.c
@@ -51,13 +58,15 @@ mv -f aspell.so $EXPORTTO
 printf "done.\n"
 
 printf "Compiling astro ... "
-gcc $OPTIONS1 -o astro.o astro.c
-gcc $OPTIONS1 -o moon.o moon.c
-gcc $OPTIONS1 -o sunriset.o sunriset.c
-gcc $OPTIONS1 -o dcastro.o dcastro.c
-gcc $OPTIONS2 -o astro.so astro.o moon.o sunriset.o dcastro.o
-rm -f astro.o moon.o sunriset.o dcastro.o
-mv -f astro.so $EXPORTTO
+
+for mod in moon sunriset dcastro; do
+  if [ ! -f "$CACHE_DIR/$mod.o" ] || [ "$SRC_DIR/$mod.c" -nt "$CACHE_DIR/$mod.o" ]; then
+    gcc $OPTIONS1 -c "$SRC_DIR/$mod.c" -o "$CACHE_DIR/$mod.o"
+  fi
+done
+gcc $OPTIONS1 -c "$SRC_DIR/astro.c" -o "$SRC_DIR/astro.o"
+gcc $OPTIONS2 -o "$EXPORTTO/astro.so" "$SRC_DIR/astro.o" "$CACHE_DIR/moon.o" "$CACHE_DIR/sunriset.o" "$CACHE_DIR/dcastro.o"
+rm -f "$SRC_DIR/astro.o"
 printf "done.\n"
 
 printf "Compiling com ... "
@@ -105,10 +114,25 @@ mv -f fractals.so $EXPORTTO
 printf "done.\n"
 
 printf "Compiling gmp ... "
-gcc $OPTIONS1 gmp.c -o gmp.o
-gcc $OPTIONS2 -o gmp.so gmp.o -lgmp
+gcc $OPTIONS1 -I/usr/local/include -c gmp.c -o gmp.o
+gcc $OPTIONS2 -o gmp.so gmp.o /usr/local/lib/libgmp.a
 rm -f gmp.o
-mv -f gmp.so $EXPORTTO
+mv -f gmp.so "$EXPORTTO"
+printf "done.\n"
+
+printf "Compiling gzip ... "
+if [ ! -f "$CACHE_DIR/libz.a" ] || [ -n "$(find "$PORTS_DIR/zlib-1.3.2" \( -name '*.c' -o -name '*.h' \) -newer "$CACHE_DIR/libz.a" 2>/dev/null)" ]; then
+  (
+    cd "$PORTS_DIR/zlib-1.3.2" || exit 1
+    make clean >/dev/null 2>&1
+    chmod a+x ./configure
+    CFLAGS="$OPTIONS1" ./configure --static >/dev/null && make >/dev/null
+    cp -f libz.a "$CACHE_DIR/libz.a"
+  )
+fi
+gcc $OPTIONS1 -I"$PORTS_DIR/zlib-1.3.2" -c -o "$SRC_DIR/gzip.o" "$SRC_DIR/gzip.c"
+gcc $OPTIONS2 -o "$EXPORTTO/gzip.so" "$SRC_DIR/gzip.o" "$CACHE_DIR/libz.a"
+rm -f "$SRC_DIR/gzip.o"
 printf "done.\n"
 
 # build libiconv-1.19 on Mac OS X statically with the following statement in the `ports` folder:
@@ -123,6 +147,37 @@ rm -f iconv.o
 mv -f iconv.so $EXPORTTO
 printf "done.\n"
 
+printf "Compiling ival ... "
+if [ ! -f "$CACHE_DIR/fi_lib.a" ] || [ -n "$(find "$PORTS_DIR/ival/src" \( -name '*.c' -o -name '*.h' \) -newer "$CACHE_DIR/fi_lib.a" 2>/dev/null)" ]; then
+  (
+    cd "$PORTS_DIR/ival" || exit 1
+    make -C src clean >/dev/null 2>&1
+    make -C src >/dev/null
+    cp -f src/fi_lib.a "$CACHE_DIR/fi_lib.a"
+  )
+fi
+gcc -std=c99 -Wall -Wextra -Wfatal-errors -O2 -fPIC -DNOINLINE \
+  -I"$SRC_DIR" -I"$PORTS_DIR/ival/src" -L"$SRC_DIR" \
+  -o "$EXPORTTO/ival.so" -bundle -undefined dynamic_lookup \
+  "$SRC_DIR/ival.c" "$CACHE_DIR/fi_lib.a" -lagena -lm
+printf "done.\n"
+
+printf "Compiling mapm ... "
+if [ ! -f "$CACHE_DIR/libmapm.a" ] || [ -n "$(find "$PORTS_DIR/mapm_4.9.5" \( -name '*.c' -o -name '*.h' \) -newer "$CACHE_DIR/libmapm.a" 2>/dev/null)" ]; then
+  (
+    cd "$PORTS_DIR/mapm_4.9.5" || exit 1
+    make -f makefile.osx clean >/dev/null 2>&1
+    make -f makefile.osx >/dev/null
+    cp -f libmapm.a "$CACHE_DIR/libmapm.a"
+  )
+fi
+gcc -I"$SRC_DIR" -I"$PORTS_DIR/mapm_4.9.5" -ansi -pedantic -Wall -O2 -DNOINLINE -std=c99 \
+  -c -o "$SRC_DIR/mapm.o" "$SRC_DIR/mapm.c"
+gcc -bundle -undefined dynamic_lookup -force_cpusubtype_ALL -mmacosx-version-min=10.4 \
+  -fpic -o "$EXPORTTO/mapm.so" "$SRC_DIR/mapm.o" "$CACHE_DIR/libmapm.a"
+rm -f "$SRC_DIR/mapm.o"
+printf "done.\n"
+
 printf "Compiling minizip ... "
 gcc $OPTIONS1 -c -o miniz.o miniz.c
 gcc $OPTIONS1 -c -o minizip.o minizip.c
@@ -132,10 +187,10 @@ mv -f minizip.so $EXPORTTO
 printf "done.\n"
 
 printf "Compiling mpfr ... "
-gcc $OPTIONS1 mpfr.c -o mpfr.o
-gcc $OPTIONS2 -o mpfr.so mpfr.o -lmpfr -lgmp
+gcc $OPTIONS1 -I/usr/local/include -c mpfr.c -o mpfr.o
+gcc $OPTIONS2 -o mpfr.so mpfr.o /usr/local/lib/libmpfr.a /usr/local/lib/libgmp.a
 rm -f mpfr.o
-mv -f mpfr.so $EXPORTTO
+mv -f mpfr.so "$EXPORTTO"
 printf "done.\n"
 
 printf "Compiling net ... "
@@ -160,12 +215,12 @@ mv -f skycrane.so $EXPORTTO
 printf "done.\n"
 
 printf "Compiling sqlite ... "
-# Don't include the sqlite3.h header file, or you'll get "file is not of the required architecture" otherwise.
-gcc $OPTIONS1 -c -o sqlite3.o sqlite3.c
-gcc $OPTIONS1 -c -o sqlite.o sqlite.c
-gcc $OPTIONS2 -o sqlite.so sqlite.o sqlite3.o
-rm -f sqlite.o sqlite3.o
-mv -f sqlite.so $EXPORTTO
+if [ ! -f "$CACHE_DIR/sqlite3.o" ] || [ "$SRC_DIR/sqlite3.c" -nt "$CACHE_DIR/sqlite3.o" ]; then
+  gcc $OPTIONS1 -c -o "$CACHE_DIR/sqlite3.o" "$SRC_DIR/sqlite3.c"
+fi
+gcc $OPTIONS1 -c -o "$SRC_DIR/sqlite.o" "$SRC_DIR/sqlite.c"
+gcc $OPTIONS2 -o "$EXPORTTO/sqlite.so" "$SRC_DIR/sqlite.o" "$CACHE_DIR/sqlite3.o"
+rm -f "$SRC_DIR/sqlite.o"
 printf "done.\n"
 
 printf "Compiling strhash ... "
