@@ -289,12 +289,109 @@ static int ll_loadfunc (lua_State *L, const char *path, const char *sym) {
   }
 }
 
+
+/*
+   Tests whether a C shared library at `path` can be loaded by the OS
+   and (optionally) exports the initialization symbol `sym`, without
+   registering it in the Lua registry, executing its entry point, or
+   printing debug messages to stderr. Written by Gemini AI, 7.13.8.
+
+   Usage: package.testlib(path [, sym])
+   Returns:
+   - on success: true
+   - on failure: false, errormsg, "open" | "init"
+
+   The second argument (sym) checks whether the shared library actually 
+   exports a specific C initialization function (or any C symbol) once 
+   the OS has successfully opened the file.
+   
+   Background: Sometimes a .dll or .so file opens fine at the OS level 
+   (stage == 'open' passes), so package.testclib('../lib/gdi.dll') returns 
+   true—even if the file is a plain C library (like zlib1.dll) rather than 
+   an Agena package, or if its luaopen_<name> entry point was compiled 
+   without __declspec(dllexport) / LUALIB_API visibility.
+
+   If the library was not already imported in the current session, 
+   `package.testclib` immediately unloads it after checking, freeing its 
+   memory and releasing any Windows file locks. If the package was already 
+   active, it remains loaded and completely unaffected.
+
+   Examples:
+
+   • Verify a valid Agena C package (luaopen_gdi is exported):
+
+   > package.testclib('../lib/gdi.dll', 'luaopen_gdi'):
+   true
+
+   • Detect a missing or unexported entry point (stage becomes 'init'):
+
+   > package.testclib('../lib/gdi.dll', 'luaopen_nonexistent'):
+   false   'The specified procedure could not be found.'   'init'
+
+   • Check a regular system DLL (such as kernel32.dll on Windows or 
+     libm.so.2 on Solaris):
+
+   > package.testclib('kernel32.dll', 'luaopen_kernel32'):
+   false   'The specified procedure could not be found.'   'init'
+*/
+
+/*
+** Helper: right-trims trailing whitespace (such as Windows' \r\n)
+** from the string at the top of the Lua stack.
+*/
+static void trim_top_err (lua_State *L) {
+  size_t len;
+  const char *msg = lua_tolstring(L, -1, &len);
+  if (msg != NULL) {
+    while (len > 0 && isspace((unsigned char)msg[len - 1])) {
+      len--;
+    }
+    lua_pushlstring(L, msg, len);
+    lua_replace(L, -2);
+  }
+}
+
+static int ll_testlib (lua_State *L) {
+  const char *path = luaL_checkstring(L, 1);
+  const char *sym = luaL_optstring(L, 2, NULL);
+  const unsigned int saved_debug = L->settings & 16;
+  void *lib;
+  L->settings &= ~16;
+  lib = ll_load(L, path);
+  L->settings |= saved_debug;
+  if (lib == NULL) {
+    /* ll_load already pushed the OS error message onto the stack */
+    luaL_checkstack(L, 3, "not enough stack space");
+    trim_top_err(L);
+    lua_pushboolean(L, 0);
+    lua_insert(L, -2);          /* stack: false, errormsg */
+    lua_pushliteral(L, "open"); /* stack: false, errormsg, "open" */
+    return 3;
+  }
+  if (sym != NULL && *sym != '\0') {
+    lua_CFunction f = ll_sym(L, lib, sym);
+    if (f == NULL) {      /* ll_sym already pushed the OS error message onto the stack */
+      luaL_checkstack(L, 3, "not enough stack space");
+      ll_unloadlib(lib);
+      trim_top_err(L);
+      lua_pushboolean(L, 0);
+      lua_insert(L, -2);          /* stack: false, errormsg */
+      lua_pushliteral(L, "init"); /* stack: false, errormsg, "init" */
+      return 3;
+    }
+  }
+  ll_unloadlib(lib);
+  lua_pushboolean(L, 1);
+  return 1;
+}
+
+
+
 /*
 ** {======================================================
 ** 'require' function
 ** =======================================================
 */
-
 
 static int readable (const char *filename) {
   FILE *f = fopen(filename, "r");  /* try to open file */
@@ -422,6 +519,7 @@ static int pkg_getcfuncs (lua_State *L) {
 static const luaL_Reg pk_funcs[] = {
   {"getcfuncs", pkg_getcfuncs},  /* added December 18, 2024 */
   {"loadclib", pkg_loadclib},  /* added July 08, 2008 */
+  {"testclib", ll_testlib},    /* added December 10, 2026 */
   {"packages", pkg_packages},  /* added July 25, 2022 */
   {NULL, NULL}
 };

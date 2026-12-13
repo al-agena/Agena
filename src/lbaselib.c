@@ -2207,7 +2207,7 @@ static int agnB_readlib (lua_State *L) {
         else
           fprintf(stderr, "Warning in " LUA_QS ", package file " LUA_QS " found, " LUA_QS " failed.\n", procname, fn, libopener);
         if (!debug) {  /* 1.12.9 */
-          fprintf(stderr, "Try `environ.kernel(debug=true)` and retry loading the package to get further hints.\n");
+          fprintf(stderr, "Commit `environ.kernel(debug=true)` and retry loading the package to get further\nhints.\n");
         }
         fflush(stderr);
         /* 3.3.2: avoid multiple error messages for the same library: we won't break but just suppress duplicate messages. */

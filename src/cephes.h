@@ -8,6 +8,10 @@
 #ifndef cephes_h
 #define cephes_h
 
+#ifdef __cplusplus
+#define complex _Complex
+#endif
+
 #ifndef PROPCMPLX
 #include <complex.h>
 #endif
@@ -131,4 +135,6 @@ int    ellpj  (double u, double m,     /* Jacobian Elliptic Functions */
                double *sn, double *cn, double *dn, double *ph);
 #endif
 
-
+#ifdef __cplusplus
+#undef complex
+#endif

@@ -2,7 +2,7 @@
 # compile and install skript for the plus package for Linux
 # execute this batch file in the .../agena/src folder by typing:
 # sh makeplusopensuse.sh
-export OPTIONS="-O2 -g -Wno-attributes -fgnu89-inline -fPIC -DLUA_USE_LINUX -DOPENSUSE -shared -I../src -L../src ../src/libagena.a"
+export OPTIONS="-O2 -g -Wall -Wno-attributes -fgnu89-inline -fPIC -static-libgcc -DLUA_USE_LINUX -DOPENSUSE -shared -I../src -L../src"
 export EXPORTTO="../lib"
 export MYFLAGS="-fgnu89-inline -fPIC -DOPENSUSE"
 
@@ -35,10 +35,11 @@ printf "done.\n"
 
 printf "Compiling aspell ... "
 ASPELL_INCLUDES="-I/usr/local/include -I../src"
-ASPELL_LIBS="-Wl,-Bstatic -L/usr/local/lib -laspell -Wl,-Bdynamic -lstdc++ -lm"
+ASPELL_LIBS="-Wl,-Bstatic /usr/local/lib/libaspell.a -lstdc++ -Wl,-Bdynamic -static-libgcc -lm"
 gcc $MYFLAGS $ASPELL_INCLUDES -c -o aspell.o aspell.c
 gcc -shared $MYFLAGS -o aspell.so aspell.o $ASPELL_LIBS
 rm -f aspell.o
+strip aspell.so
 mv -f aspell.so $EXPORTTO
 printf "done.\n"
 
@@ -108,13 +109,13 @@ mv -f gdi.so $EXPORTTO
 printf "done.\n"
 
 printf "Compiling gmp ... "
-gcc $OPTIONS -o gmp.so gmp.c -lgmp
+gcc $OPTIONS -I/usr/local/include -o gmp.so gmp.c /usr/local/lib/libgmp.a
 strip gmp.so
 mv -f gmp.so $EXPORTTO
 printf "done.\n"
 
 printf "Compiling gzip ... "
-gcc $OPTIONS -o gzip.so gzip.c -lz
+gcc $OPTIONS -I/usr/local/include -o gzip.so gzip.c /usr/local/lib/libz.a
 strip gzip.so
 mv -f gzip.so $EXPORTTO
 printf "done.\n"
@@ -150,7 +151,8 @@ mv -f minizip.so $EXPORTTO
 printf "done.\n"
 
 printf "Compiling mpfr ... "
-gcc $OPTIONS -o mpfr.so mpfr.c -lmpfr -lgmp
+gcc $OPTIONS -I/usr/local/include -o mpfr.so mpfr.c \
+  /usr/local/lib/libmpfr.a /usr/local/lib/libgmp.a -lm
 strip mpfr.so
 mv -f mpfr.so $EXPORTTO
 printf "done.\n"
@@ -210,11 +212,9 @@ mv -f testlib.so $EXPORTTO
 printf "done.\n"
 
 printf "Compiling xls ... "
-#gcc $OPTIONS -w -o xls.so xls.c -I/usr/local/include -I/usr/local/include/xlslib -L/usr/local/lib \
-#	-Wl,-Bstatic -lxls -lxlsxio_read -lxlsxio_write -lminizip -lxlsreader -Wl,-Bdynamic -lexpat -lz -lstdc++ -lm
 gcc $OPTIONS -w -o xls.so xls.c -I/usr/local/include -I/usr/local/include/xlslib -L/usr/local/lib \
-	-Wl,-Bstatic -Wl,--start-group -lxls -lxlsxio_read -lxlsxio_write /usr/local/lib/libminizip.a -lxlsreader -Wl,--end-group \
-	-Wl,-Bdynamic -lexpat -lz -lstdc++ -lm
+  -Wl,-Bstatic -lxls -lxlsxio_read -lxlsxio_write -lxlsreader -lminizip -lzip -lexpat -lz -lstdc++ \
+  -Wl,-Bdynamic -static-libgcc -lm
 strip xls.so
 mv -f xls.so $EXPORTTO
 printf "done.\n"

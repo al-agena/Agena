@@ -22,6 +22,40 @@ done
 OPTIONS="-O3 -fPIC -Wno-attributes -fgnu89-inline"
 OPTFINAL="-O3 -shared -fPIC -static-libgcc"
 
+
+printf "Compiling mpfr ... "
+gcc $OPTIONS $OPTFINAL -w -o mpfr.so mpfr.c -I/usr/local/include \
+  -L/usr/local/lib \
+  -Wl,-B,static -lmpfr -lgmp \
+  -Wl,-B,dynamic -static-libgcc -lm
+printf "done.\n"
+
+printf "Compiling gmp ... "
+gcc $OPTIONS -std=c99 -I/usr/local/include -c -o gmp.o gmp.c
+gcc $OPTFINAL -o gmp.so gmp.o -L/usr/local/lib \
+  -Wl,-B,static -lgmp \
+  -Wl,-B,dynamic -static-libgcc -lm
+rm -f gmp.o
+printf "done.\n"
+
+printf "Compiling ival ... "
+IVAL_DIR="../ports/ival/src"
+IVALLIBS="$IVAL_DIR/fi_lib.a -L/usr/local/lib \
+  -Wl,-B,static -lmpfr -lgmp \
+  -Wl,-B,dynamic -static-libgcc -lm"
+if [ ! -f "$IVAL_DIR/fi_lib.a" ]; then
+  (
+    cd "$IVAL_DIR" || exit 1
+    gcc $OPTIONS -c *.c
+    ar rcs fi_lib.a *.o
+    rm -f *.o
+  )
+fi
+gcc $OPTIONS -I. -I"$IVAL_DIR" -I/usr/local/include -c -o ival.o ival.c
+gcc $OPTFINAL -o ival.so ival.o $IVALLIBS
+rm -f ival.o
+printf "done.\n"
+
 printf "Compiling abci ... "
 gcc $OPTIONS -c -o abci.o abci.c
 gcc $OPTFINAL -o abci.so abci.o
@@ -120,17 +154,17 @@ if [ ! -f "$G2_DIR/libg2.a" ]; then
   )
 fi
 GDI_LIBS="$G2_DIR/libg2.a -L/usr/openwin/lib -R/usr/openwin/lib \
--L/usr/local/lib -R/usr/local/lib -lgd -lX11 -lXext -lmpfr -lgmp -lm"
+-L/usr/local/lib -R/usr/local/lib -lgd -lX11 -lXext -lm"
 gcc $OPTIONS $GDI_INCS $GDI_DEFS -c -o gdi.o "$G2_DIR/gdi/gdi.c"
 gcc $OPTFINAL -o gdi.so gdi.o $GDI_LIBS
 rm -f gdi.o
 printf "done.\n"
 
-printf "Compiling gmp ... "
-gcc $OPTIONS -std=c99 -c -o gmp.o gmp.c -lgmp
-gcc $OPTFINAL -std=c99 -o gmp.so gmp.o -lgmp
-rm -f gmp.o
-printf "done.\n"
+#printf "Compiling gmp ... "
+#gcc $OPTIONS -std=c99 -c -o gmp.o gmp.c -lgmp
+#gcc $OPTFINAL -std=c99 -o gmp.so gmp.o -lgmp
+#rm -f gmp.o
+#printf "done.\n"
 
 printf "Compiling gzip ... "
 ZLIB_DIR="../ports/zlib-1.4"
@@ -157,9 +191,12 @@ gcc $OPTFINAL -o iconv.so iconv.o -lm
 rm -f iconv.o
 printf "done.\n"
 
+
 printf "Compiling ival ... "
 IVAL_DIR="../ports/ival/src"
-IVALLIBS="$IVAL_DIR/fi_lib.a -L/usr/local/lib -R/usr/local/lib -lmpfr -lgmp -lm"
+IVALLIBS="$IVAL_DIR/fi_lib.a -L/usr/local/lib \
+  -Wl,-B,static -lmpfr -lgmp \
+  -Wl,-B,dynamic -static-libgcc -lm"
 if [ ! -f "$IVAL_DIR/fi_lib.a" ]; then
   (
     cd "$IVAL_DIR" || exit 1
@@ -203,11 +240,11 @@ gcc $OPTFINAL -o minizip.so minizip.o miniz.o
 rm -f miniz.o minizip.o
 printf "done.\n"
 
-printf "Compiling mpfr ... "
-gcc $OPTIONS -std=c99 -c -o mpfr.o mpfr.c
-gcc $OPTFINAL -std=c99 -o mpfr.so mpfr.o -lmpfr -lgmp
-rm -f mpfr.o
-printf "done.\n"
+#printf "Compiling mpfr ... "
+#gcc $OPTIONS -std=c99 -c -o mpfr.o mpfr.c
+#gcc $OPTFINAL -std=c99 -o mpfr.so mpfr.o -lmpfr -lgmp
+#rm -f mpfr.o
+#printf "done.\n"
 
 printf "Compiling net ... "
 #gcc $OPTIONS -c -o network.o network.c
@@ -259,10 +296,14 @@ rm -f testlib.o
 printf "done.\n"
 
 printf "Compiling xls ... "
+LIBSTDCXX=`gcc -print-file-name=libstdc++.a`
+LIBGCCEH=`gcc -print-file-name=libgcc_eh.a`
 gcc $OPTIONS $OPTFINAL -w -o xls.so xls.c -I/usr/local/include -I/usr/local/include/xlslib \
 	-L/usr/local/lib \
-	-Wl,-Bstatic -lxls -lxlsxio_read -lxlsxio_write -lxlsreader \
-	-Wl,-Bdynamic -lexpat ../ports/zlib-1.4/libz.a -liconv -lstdc++ -lm
+	-Wl,-B,static \
+	-lxls -lxlsxio_read -lxlsxio_write -lxlsreader -lexpat ../ports/zlib-1.4/libz.a \
+	"$LIBSTDCXX" "$LIBGCCEH" "$LIBSTDCXX" \
+	-Wl,-B,dynamic -static-libgcc -lsocket -lnsl -lm
 printf "done.\n"
 
 printf "Compiling zx ... "

@@ -112,7 +112,7 @@ DDMATHFLAGS= -fno-builtin -ffloat-store -fno-unsafe-math-optimizations
 
 # == END OF USER SETTINGS. NO NEED TO CHANGE ANYTHING BELOW THIS LINE =========
 
-PLATS= ansi Darwin generic linux macos macosx mingw mingwsse msys64 posix stretch raspi solaris
+PLATS= ansi Darwin debian generic linux macos macosx mingw mingwsse msys64 posix stretch raspi solaris
 
 LUA_A= libagena.a
 
@@ -236,16 +236,7 @@ linux:
 	$(CC) $(MYCFLAGS) -o libagena.so -shared *.o
 	strip libagena.so
 
-stretch_old:
-	$(MAKE) all \
-		MYCFLAGS="-O2 -g -DLUA_USE_LINUX -DLUA_RASPI_STRETCH -D_FILE_OFFSET_BITS=64 -DCPUID -Wall \
-			-fgnu89-inline -fPIC" \
-		MYLIBS="-Wl,-E $(LINSYSLIBS)"
-	strip $(LUA_T)
-	$(CC) $(MYCFLAGS) -o libagena.so -shared *.o
-	strip libagena.so
-
-stretch:
+debian stretch:
 	$(MAKE) all \
 		MYCFLAGS="-O2 -g -DLUA_USE_LINUX -DLUA_RASPI_STRETCH -D_FILE_OFFSET_BITS=64 -DCPUID -Wall \
 			-fgnu89-inline -fPIC" \
