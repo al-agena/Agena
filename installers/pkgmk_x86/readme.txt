@@ -24,3 +24,5 @@ To create new entries in a prototype file, you can use this:
 
 pkgproto /export/home/proglang/agena/dir/subdir=agena/dir/subdir >> mysubdirprototype
 
+pkgproto /export/home/proglang/agena/data/aspell=agena/data/aspell >> mysubdirprototype
+Change vboxsf -> other
