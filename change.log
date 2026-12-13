@@ -1,3 +1,33 @@
+7.13.8 Triton, December 13, 2026
+
+- Significantly reduced the external dependencies you need to install on Solaris and Linux:
+
+  • On Solaris 10 the only external libraries that you now need to install are for the `gdi` graphics package:
+    libgd.so.2, libiconv.so.2, libjpeg.so.62, libfontconfig.so.1, libfreetype.so.6, libpng12.so.0, libz.so.1,
+    libexpat.so.0, and libgcc_s.so.1, as well as standard Solaris X11 libraries libX11.so.4, libXext.so.0, and
+    libXpm.so.4.
+
+  • On a standard Fedora Workstation installation, no additional libraries need to be installed - everything 
+    works out of the box. Only on minimal headless server or container installations without X11 does the optional
+    `gdi` graphics package require libX11, libXext, freetype, fontconfig, libpng, libxml2, and harfbuzz.
+
+  • On a standard 32-bit or 64-bit Debian installation, no additional libraries need to be installed - everything
+    works out of the box. Only on minimal headless server or container installations without X11 does the optional 
+    `gdi` graphics package require `libx11-6` (and `libncurses6` for `curses` on ultra-minimal container images).
+
+  • Lightweight, Portable AgenaEdit: Reconfigured AgenaEdit on Linux to remove unnecessary graphics, Wayland, and 
+    desktop toolkit dependencies, resulting in a much smaller footprint and better compatibility across different 
+    Linux setups.
+
+  • The `phones` package was missing from the Solaris installer. This has been fixed.
+
+- New `package.testclib` checks whether a C shared library, preferably an Agena library, at a path can be loaded
+  by the operating system and (optionally) exports the initialization symbol `sym`, without registering it in
+  the Agena registry or executing its entry point. The function returns `true` or `false` plus the additional
+  information/error message. The function unloads the library when returning, or leaves it in memory if already
+  loaded.
+
+
 7.13.7 Triton, December 09, 2026
 
 - The Solaris edition has been improved.
@@ -26,6 +56,8 @@
 - Implemented `iconv.list` on Linux and Solaris 10 using the system's native iconv registry instead of GNU libiconv.
 
 - There are no warnings any more on OS/2 and ArcaOS when compiling the sources.
+
+- This release has been successfully Valgrind-tested on x64 Debian.
 
 
 7.13.6 Triton, December 08, 2026
