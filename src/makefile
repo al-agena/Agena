@@ -256,12 +256,14 @@ raspi:
 
 # strip -x does not yield smaller binaries, and switching from static to dynamic causes ival,
 # gdi not to work any longer. Do NOT use -D_DARWIN_USE_64_BIT_INODE as it will break results.
+# You may put -g after -O2.
 Darwin macos macosx:
 	$(MAKE) all \
-	MYCFLAGS="-std=gnu99 -O2 -g -DLUA_USE_LINUX -DNOINLINE -D_DIRENT_HAVE_D_TYPE \
+	MYCFLAGS="-std=gnu99 -O2 -DLUA_USE_LINUX -DNOINLINE -D_DIRENT_HAVE_D_TYPE \
 		-I/usr/local/include -force_cpusubtype_ALL -mmacosx-version-min=10.4" \
 	MYLIBS="$(MACSYSLIBS)" \
-	MYLDFLAGS="-L/usr/local/lib -Wl,-force_cpusubtype_ALL -mmacosx-version-min=10.4"
+	MYLDFLAGS="-L/usr/local/lib -Wl,-force_cpusubtype_ALL -Wl,-dead_strip -mmacosx-version-min=10.4"
+#	MYLDFLAGS="-L/usr/local/lib -Wl,-force_cpusubtype_ALL -mmacosx-version-min=10.4"
 
 check-memory: agena.exe
 	@# If it is a 32-bit machine, verify it has the 0x032f or 0x0020 flag active

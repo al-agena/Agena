@@ -10,7 +10,53 @@
 # MPFR:
 # ./configure --prefix=/usr/local --disable-assembly
 
-#export OPTIONS="-DLUA_USE_LINUX -DDEBIAN -Wall -O2 -g -shared -fgnu89-inline -fPIC -I../src -L../src"
+ARCH=$(uname -m)
+CACHE_DIR=".obj_cache/$ARCH"
+mkdir -p "$CACHE_DIR"
+
+compile_cached() {
+  if [ $# -lt 4 ]; then
+    printf "\nError in compile_cached: Expected at least 4 arguments\n" >&2
+    exit 1
+  fi
+  TARGET="$1"
+  CFLAGS="$2"
+  WORKDIR="$3"
+  shift 3
+  SRCS="$*"
+  SAFE_NAME=$(printf "%s_%s" "$WORKDIR" "$TARGET" | tr '/' '_')
+  HASH_FILE="$CACHE_DIR/$SAFE_NAME.md5"
+  CURRENT_HASH=$(
+    (
+      cd "$WORKDIR" || exit 1
+      printf "%s\n" "$CFLAGS"
+      gcc $CFLAGS -E $SRCS
+    ) | md5sum | cut -d' ' -f1
+  )
+  OLD_HASH=""
+  [ -f "$HASH_FILE" ] && OLD_HASH=$(cat "$HASH_FILE")
+  if [ ! -f "$WORKDIR/$TARGET" ] || [ "$CURRENT_HASH" != "$OLD_HASH" ]; then
+    case "$TARGET" in
+      *.a)
+        (
+          cd "$WORKDIR" || exit 1
+          rm -f *.o "$TARGET"
+          gcc $CFLAGS -c $SRCS || exit 1
+          ar rcs "$TARGET" *.o || exit 1
+          rm -f *.o
+        ) || exit 1
+        ;;
+      *)
+        (
+          cd "$WORKDIR" || exit 1
+          gcc $CFLAGS -c -o "$TARGET" $SRCS || exit 1
+        ) || exit 1
+        ;;
+    esac
+    printf "%s\n" "$CURRENT_HASH" > "$HASH_FILE"
+  fi
+}
+
 export OPTIONS="-DLUA_USE_LINUX -DDEBIAN -Wall -O2 -g -shared -fgnu89-inline -fPIC -static-libgcc -I../src -L../src"
 export MYFLAGS="-fgnu89-inline -fPIC"
 export EXPORTTO="../lib"
@@ -52,25 +98,26 @@ strip aspell.so
 mv -f aspell.so $EXPORTTO
 printf "done.\n"
 
+ASTRO_CFLAGS="-O2 $MYFLAGS -fpic"
 printf "Compiling astro ... "
-gcc -O2 $MYFLAGS -fpic -c -o astro.o astro.c
-gcc -O2 $MYFLAGS -fpic -c -o sunriset.o sunriset.c
-gcc -O2 $MYFLAGS -fpic -c -o moon.o moon.c
-gcc -O2 $MYFLAGS -fpic -c -o dcastro.o dcastro.c
-gcc $OPTIONS -fpic -o astro.so astro.o sunriset.o moon.o dcastro.o
-rm -f astro.o sunriset.o moon.o dcastro.o
-strip astro.so
-mv -f astro.so $EXPORTTO
+compile_cached "$CACHE_DIR/sunriset.o" "$ASTRO_CFLAGS" "." sunriset.c
+compile_cached "$CACHE_DIR/moon.o" "$ASTRO_CFLAGS" "." moon.c
+compile_cached "$CACHE_DIR/dcastro.o" "$ASTRO_CFLAGS" "." dcastro.c
+gcc $ASTRO_CFLAGS -c -o astro.o astro.c || exit 1
+gcc $OPTIONS -fpic -o astro.so astro.o "$CACHE_DIR/sunriset.o" "$CACHE_DIR/moon.o" "$CACHE_DIR/dcastro.o" || exit 1
+rm -f astro.o
+strip astro.so || exit 1
+mv -f astro.so "$EXPORTTO" || exit 1
 printf "done.\n"
 
 printf "Compiling com ... "
-gcc -O2 -DPLUS $MYFLAGS -fpic -c -o charbuf.o charbuf.c
-gcc -O2 $MYFLAGS -fpic -c -o luasys.o luasys.c
-gcc -O2 $MYFLAGS -fpic -c -o com.o com.c
-gcc $OPTIONS -fpic -o com.so com.o charbuf.o luasys.o
-rm -f com.o charbuf.o luasys.o
-strip com.so
-mv -f com.so $EXPORTTO
+compile_cached "$CACHE_DIR/charbuf.o" "-O2 -DPLUS $MYFLAGS -fpic" "." charbuf.c
+compile_cached "$CACHE_DIR/luasys.o" "-O2 $MYFLAGS -fpic" "." luasys.c
+gcc -O2 $MYFLAGS -fpic -c -o com.o com.c || exit 1
+gcc $OPTIONS -fpic -o com.so com.o "$CACHE_DIR/charbuf.o" "$CACHE_DIR/luasys.o" || exit 1
+rm -f com.o
+strip com.so || exit 1
+mv -f com.so "$EXPORTTO" || exit 1
 printf "done.\n"
 
 printf "Compiling cordic ... "
@@ -148,9 +195,10 @@ mv -f mapm.so $EXPORTTO
 printf "done.\n"
 
 printf "Compiling minizip ... "
-gcc $OPTIONS -o minizip.so minizip.c miniz.c
-strip minizip.so
-mv -f minizip.so $EXPORTTO
+compile_cached "$CACHE_DIR/miniz.o" "-O2 $MYFLAGS -fpic" "." miniz.c
+gcc $OPTIONS -o minizip.so minizip.c "$CACHE_DIR/miniz.o" || exit 1
+strip minizip.so || exit 1
+mv -f minizip.so "$EXPORTTO" || exit 1
 printf "done.\n"
 
 printf "Compiling mpfr ... "
@@ -178,14 +226,11 @@ strip skycrane.so
 mv -f skycrane.so $EXPORTTO
 printf "done.\n"
 
-mkdir -p .cache
 printf "Compiling sqlite ... "
-if [ ! -f .cache/libsqlite3_static.o ] || [ -n "$(find sqlite3.c -prune -newer .cache/libsqlite3_static.o 2>/dev/null)" ]; then
-  gcc -O2 -fPIC -c sqlite3.c -o .cache/libsqlite3_static.o
-fi
-gcc $OPTIONS -o sqlite.so sqlite.c .cache/libsqlite3_static.o
-strip sqlite.so
-mv -f sqlite.so "$EXPORTTO"
+compile_cached "$CACHE_DIR/libsqlite3_static.o" "-O2 -fPIC" "." sqlite3.c
+gcc $OPTIONS -o sqlite.so sqlite.c "$CACHE_DIR/libsqlite3_static.o" || exit 1
+strip sqlite.so || exit 1
+mv -f sqlite.so "$EXPORTTO" || exit 1
 printf "done.\n"
 
 printf "Compiling strhash ... "
