@@ -1,4 +1,4 @@
-package.checkclib('xls');  # has C dynamic link library been found ?
+package.checkclib('xls', true);  # has C dynamic link library been found ?
 
 procedure xls.save(obj :: table, ?) is  # new 7.12.13
    if tables.isrectangular(obj) then

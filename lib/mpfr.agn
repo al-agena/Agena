@@ -1,6 +1,6 @@
 # The mpfr package
 
-package.checkclib('mpfr');  # has C dynamic link library been found ?
+package.checkclib('mpfr', true);  # has C dynamic link library been found ?
 
 # mpfr.initstring := 'mpfr package v1.0.0 as of August 23, 2023\n';
 

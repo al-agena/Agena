@@ -1,6 +1,6 @@
 # The astro package, initiated January 07, 2013
 
-package.checkclib('astro');  # has C dynamic link library been found ?
+package.checkclib('astro', true);  # has C dynamic link library been found ?
 
 create table astro.aux;
 

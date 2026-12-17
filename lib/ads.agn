@@ -1,6 +1,6 @@
 # The ADS package, initiated September 23, 2007
 
-package.checkclib('ads');  # has C dynamic link library been found ?
+package.checkclib('ads', true);  # has C dynamic link library been found ?
 
 ads.initstring := 'ads v4.2.0 as of September 19, 2026\n';
 

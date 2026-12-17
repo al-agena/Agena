@@ -316,11 +316,11 @@ end;
 
 # If a package consists of both a C dynamic link library and an Agena source file, then
 # issue a warning if the C dynamic link library could not be found. 0.32.2a
-package.checkclib := proc(pn :: string) is
+package.checkclib := proc(pn :: string, option) is
    if pn notin tables.indices(package.loaded) then  # 2.16.14 change
-      print('Warning, the C dynamic link library (DLL/so) for package `' & pn & '` could not');
-      print('be found or is missing.');
-      print('You can only try to use those package functions written in the Agena language.');
+      not option ? print('Warning, the C dynamic link library (DLL/so) for package `' & pn & '` could not');
+      not option ? print('be found or is missing.');
+      print('\nYou can only try to use those package functions written in the Agena language.');
       print('Missing dynamic link libraries can mostly be installed separately.');
       create table _G[pn]  # initialise package table
    fi
@@ -6913,6 +6913,125 @@ end;
 ##############################################################################################
 # xbase package functions                                                                    #
 ##############################################################################################
+
+xbase.save := proc(o :: listing, fn :: string, ?) is  # 7.13.9
+   local options, line, rows, cols, start, row, value, setup, setupline, fh, writeobject,
+      header, addtofieldinfo;
+   if o :: table then
+      rows, cols := tables.getdim(o, true)
+   elif o :: sequence then
+      rows, cols := sequences.getdim(o, true)
+   else
+      rows, cols := registers.getdim(o, true)
+   fi;
+   if rows = null or rows = 0 or cols = 0 then
+      error('Error in `xbase.save`: structure is not rectangular.')
+   fi;
+   options := checkoptions('xbase.save', ?,
+      header = boolean, compliant = boolean, numbersasdouble = boolean, sync = posint, true);
+   options.compliant := alternate(true, options.compliant);
+   options.numbersasdouble := alternate(false, options.numbersasdouble);
+   options.header := alternate(false, options.header);
+   options.sync := alternate(false, options.sync);
+   if options.compliant and options.numbersasdouble then
+      error('Error in `xbase.save`: cannot combine `compliant` and `numbersasdouble`.')
+   fi;
+   if options.header and rows = 1 then
+      error('Error in `xbase.save`: cannot combine `compliant` and `numbersasdouble`.')
+   else  # each field name will automatically be truncated after the tenth character
+      header := o[1]
+   fi;
+   setupline := o[if rows > 1 then 2 else 1 fi];  # line that determines field types
+   setup := [];  # container for fieldinfo
+   start := 1 + abs options.header;
+   start > rows ? start := 1;
+   writeobject := [];
+   addtofieldinfo := proc(i, defaultfieldname, dbaseshorttype, xbasefn) is
+      local fieldname := if options.header then header[i] else defaultfieldname fi;
+      insert fieldname:dbaseshorttype into setup;
+      writeobject[i] := xbasefn
+   end;
+   for i to cols do
+      value := setupline[i];
+      case type(value)
+         of number then
+            if options.compliant then  # write dBASE IV-complient numeric data
+               addtofieldinfo(i, 'Float', 'F', xbase.writefloat)
+            elif options.numbersasdouble then  # write all numbers as C doubles
+               addtofieldinfo(i, 'Double', 'O', xbase.writedouble)
+            else
+               local column;
+               if o :: table then
+                  column := tables.col(o, i, start:rows)
+               elif o :: sequence then
+                  column := sequences.col(o, i, start:rows)
+               else
+                  column := registers.col(o, i, start:rows)
+               fi;
+               if satisfy(<: x -> math.isuint(x, 8) :>, column) then  # integer in 0 .. 255
+                  addtofieldinfo(i, 'Byte', 'b', xbase.writebyte)
+               elif satisfy(<: x -> math.isint(x, 16) :>, column) then  # integer in -32,768 to 32,767
+                  addtofieldinfo(i, 'Short', 's', xbase.writeshort)
+               elif satisfy(<: x -> math.isuint(x, 16) :>, column) then  # integer in 0 .. 65535
+                  addtofieldinfo(i, 'UShort', 'u', xbase.writeushort)
+               elif satisfy(<: x -> math.isint(x, 32) :>, column) then  # integer in -2147483648 .. 2147483647
+                  addtofieldinfo(i, 'Long', 'I', xbase.writelong)
+               elif satisfy(<: x -> math.isfloat(x) :>, column) then  # write number as 4-byte C float
+                  addtofieldinfo(i, 'Decimal', 'f', xbase.writedecimal)
+               else  # write number as 8-byte C double
+                  addtofieldinfo(i, 'Double', 'O', xbase.writedouble)
+               fi
+            fi
+         of complex then
+            options.compliant ? error('Error in `xbase.save`: type ' & type(value) & ' not supported.');
+            addtofieldinfo(i, 'Complex', 'c', xbase.writecomplex)
+         of string then
+            addtofieldinfo(i, 'String', 'C', xbase.writestring)
+         of boolean then
+            addtofieldinfo(i, 'Logical', 'L', xbase.writeboolean)
+         of 'null' then
+            addtofieldinfo(i, 'null', 'C', xbase.writestring)
+         else
+            error('Error in `xbase.save`: type ' & type(value) & ' not supported.')
+         esle
+      esac
+   od;
+   os.remove(fn, true);
+   xbase.new(fn, op(setup));
+   row := 0;
+   fh := xbase.open(fn, 'write');
+   for r from start to rows do
+      line := o[r];
+      row++;
+      for col to cols do
+         value := line[col];
+         unassigned value ? value := 'null';
+         writeobject[col](fh, row, col, value)  # just returns false on _possible_ error
+      od;
+      options.sync and everyth(row, options.sync) ? xbase.sync(fh)
+   od;
+   xbase.close(fh)
+end;
+
+
+xbase.read := proc(f :: {userdata, string}, ?) is  # 7.13.9
+   local r;
+   if f :: userdata then
+      try
+         r := xbase.readdbf(f, op(?));
+      catch
+         xbase.close(f);
+         error(lasterror);
+      yrt;
+      xbase.close(f)
+   else
+      r := xbase.readdbf(f, op(?))
+   fi
+   r := totable(r);
+   isrectangular(r) ? map(totable, r, inplace = true);
+   return r
+end;
+
 
 xbase.wipe := proc(f, record :: number) is
    local flag;

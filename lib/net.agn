@@ -1,6 +1,6 @@
 # The net package
 
-package.checkclib('net');  # has C dynamic link library been found ?
+package.checkclib('net', true);  # has C dynamic link library been found ?
 
 net.initstring := 'net v0.4.3 as of October 06, 2022\n
 IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM,

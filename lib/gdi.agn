@@ -6,7 +6,7 @@ if environ.kernel().isDOS then
    error('The gdi package is not available for DOS.')
 else
 
-package.checkclib('gdi');  # has C dynamic link library been found ?
+package.checkclib('gdi', true);  # has C dynamic link library been found ?
 
 with gdi do
 

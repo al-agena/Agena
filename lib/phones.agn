@@ -1,4 +1,4 @@
-package.checkclib('phones');  # has C dynamic link library been found ?
+package.checkclib('phones', true);  # has C dynamic link library been found ?
 
 phones.initstring := 'phones v1.0.0 as of October 25, 2026\n';
 

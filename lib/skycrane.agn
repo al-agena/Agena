@@ -3,7 +3,7 @@
 # Inspired August 05, 2012 JPL Time, by the upper stage called Skycrane that delivered Curiosity onto
 # the surface of Mars. This package is automatically loaded when lib/library.agn is run at startup.
 
-package.checkclib('skycrane');  # has C dynamic link library been found ?
+package.checkclib('skycrane', true);  # has C dynamic link library been found ?
 
 skycrane.initstring :=
    'skycrane v1.4.1 as of July 24, 2025\n';

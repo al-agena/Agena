@@ -14,7 +14,7 @@
    - added `fractals.koch` generating Koch curves.
    - Added descriptions for these new and other formerly undocumented fractals to the Agena Reference. */
 
-package.checkclib('fractals');  # has C dynamic link library been found ?
+package.checkclib('fractals', true);  # has C dynamic link library been found ?
 
 fractals.initstring := 'fractals v1.2.0 as of August 30, 2026\n';
 

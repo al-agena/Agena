@@ -1,6 +1,6 @@
 # MAPM package .agn part
 
-package.checkclib('mapm');  # has C dynamic link library been found ?
+package.checkclib('mapm', true);  # has C dynamic link library been found ?
 
 mapm.initstring :=
    'MAPM 4.9.5a binding, version 3.0.2 as of April 19, 2026\n';

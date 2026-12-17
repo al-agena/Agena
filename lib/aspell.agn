@@ -10,7 +10,7 @@ en := aspell.rules('c:/agena/data/aspell/en_phonet.dat');
 aspell.norm('Scheibenwischer', en):
 */
 
-package.checkclib('aspell');  # has C dynamic link library been found ?
+package.checkclib('aspell', true);  # has C dynamic link library been found ?
 
 aspell.languages := [
   af    = 'Afrikaans',
