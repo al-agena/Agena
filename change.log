@@ -1,3 +1,45 @@
+7.13.9 Triton, December 16, 2026
+
+- New `toboolean` returns `true` if its argument is non-zero, a non-empty string or `true`, otherwise returns `false`
+  or issues an error.
+
+- New `xbase.read` is a wrapper for `xbase.readdbf` and returns a table of tables instead of a sequence of sequences.
+
+- `xbase.readdbf` now returns Booleans as `true` or `false` and not as letters 'T' or 'F'.
+
+- New `xbase.save` takes a table, sequence, or register of tabular data and creates a dBASE file. It spares the user
+  from having to explicitly set up a dBASE file with `xbase.new`, define the individual fields, and pick the right
+  writing function. Instead, it automatically inspects the input data and selects the appropriate field types and
+  write operations.
+
+- `isrectangular`, `sequences.isrectangular` and `registers.isrectangular` now return `false` when given an empty table,
+  sequence or register or when the substructures are empty.
+
+- When given any second argument, `sequences.getdim` and `registers.getdim` now return `null` and do not issue an error
+  if the structure given is not rectangular.
+
+- In the Windows editions, suppressed modal OS error dialogs when loading C libraries fails, and also prioritised the 
+  target DLL's directory via LoadLibraryExA.
+
+- With missing or incompatible dependencies in Windows and UNIXes, the `import` statement now prints the primary reason 
+  why the initialisation failed, without having to commit `environ.kernel(debug=true)` before.
+
+- The OS/2 WarpIN installer previously shipped with missing or outdated runtime dependencies (libcn0.dll and
+  fntcnf1.dll), preventing Agena from starting on systems such as eComStation. This has been fixed.
+
+  The OS/2 Lua 5.5.1 installers have been updated, too.
+
+- In the macOS edition PowerPC support has been completely dropped.
+
+- Removed many external dependencies on the Raspberry Pi editions so you do not need to install them separately
+  any longer.
+
+- On 32-bit Windows, the `aspell` package has been statically linked against Aspell 0.60.8.3 to avoid potential
+  dependency problems.
+
+- Agena build files for macOS, Solaris 10, Intel Debian, Fedora and ARM Raspberry Pi have been improved.
+
+
 7.13.8 Triton, December 13, 2026
 
 - Significantly reduced the external dependencies you need to install on macOS, Solaris and Linux:
@@ -24,10 +66,9 @@
   • The `phones` package was missing from the Solaris installer. This has been fixed.
 
 - New `package.testclib` checks whether a C shared library, preferably an Agena library, at a path can be loaded
-  by the operating system and (optionally) exports the initialization symbol `sym`, without registering it in
-  the Agena registry or executing its entry point. The function returns `true` or `false` plus the additional
-  information/error message. The function unloads the library when returning, or leaves it in memory if already
-  loaded.
+  by the operating system and (optionally) exports the initialization symbol, without registering it in the Agena
+  registry or executing its entry point. The function returns `true` or `false` plus the additional information/
+  error message. The function unloads the library when returning, or leaves it in memory if already loaded.
 
 
 7.13.7 Triton, December 09, 2026
