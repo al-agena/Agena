@@ -235,14 +235,19 @@ static int aux_getdim (lua_State *L, int idx, int *rows, int *cols) {
 }
 
 static int seq_getdim (lua_State *L) {  /* 3.17.8 */
-  int rows, cols;
-  if (aux_getdim(L, 1, &rows, &cols)) {
+  int rows, cols, nooption, rc;
+  nooption = lua_gettop(L) == 1;
+  rc = aux_getdim(L, 1, &rows, &cols); 
+  if (nooption && rc) {  /* 7.13.9 change */
     luaL_error(L, "Error in " LUA_QS ": sequence is not 2-dimensional.", "sequences.getdim");
+  } else if (rc) {
+    lua_pushnil(L);
+  } else {
+    luaL_checkstack(L, 2, "not enough stack space");
+    lua_pushinteger(L, rows);
+    lua_pushinteger(L, cols);
   }
-  luaL_checkstack(L, 2, "not enough stack space");
-  lua_pushinteger(L, rows);
-  lua_pushinteger(L, cols);
-  return 2;
+  return 1 + (rc == 0);
 }
 
 
@@ -270,7 +275,7 @@ static int seq_isrectangular (lua_State *L) {
   rc = aux_getdim(L, 1, &rows, &cols);
   nrets = 1 + 2*(rc == 0);
   luaL_checkstack(L, nrets, "not enough stack space");
-  lua_pushboolean(L, rc == 0);
+  lua_pushboolean(L, rc == 0 && rows != 0 && cols != 0);  /* 7.13.9 fix */
   if (!rc) {
     lua_pushinteger(L, rows);
     lua_pushinteger(L, cols);

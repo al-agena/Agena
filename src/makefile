@@ -85,6 +85,27 @@ LINSYSLIBS= -ldl -lreadline -lhistory -lncurses -lrt \
             /usr/local/lib/libreadstat.a \
             /usr/local/lib/libz.a
 
+
+RASPI_ARCH := $(shell uname -m)
+ifeq ($(RASPI_ARCH),aarch64)
+  RASPI_LIBDIR := /usr/lib/aarch64-linux-gnu
+else
+  RASPI_LIBDIR := /usr/lib/arm-linux-gnueabihf
+endif
+
+RASPISYSLIBS= -ldl -lrt \
+              $(RASPI_LIBDIR)/libreadline.a \
+              $(RASPI_LIBDIR)/libhistory.a \
+              -lncurses \
+              $(RASPI_LIBDIR)/libexpat.a \
+              $(RASPI_LIBDIR)/libpcre2-posix.a \
+              $(RASPI_LIBDIR)/libpcre2-8.a \
+              -lX11 -lXrandr \
+              $(RASPI_LIBDIR)/libcsv.a \
+              /usr/local/lib/libreadstat.a \
+              /usr/local/lib/libiconv.a \
+              /usr/local/lib/libz.a
+
 OPENSUSELIBS= -ldl -lreadline -lhistory -lncurses -lrt -lexpat \
 						-lpcre2-posix -lpcre2-8 -lX11 -lXrandr /usr/local/lib/libcsv.a \
 						/usr/local/lib/libreadstat.a -lz
@@ -246,10 +267,10 @@ debian stretch:
 	strip libagena.so
 
 raspi:
-	$(MAKE) all \
+	$(MAKE) -j$(shell nproc) all \
 		MYCFLAGS="-O2 -g -DLUA_USE_LINUX -DLUA_RASPI_STRETCH -DRASPIPI -D_FILE_OFFSET_BITS=64 \
 			-Wall -fgnu89-inline -fPIC -fno-fast-math" \
-		MYLIBS="-Wl,-E $(LINSYSLIBS)"
+		MYLIBS="-Wl,-E $(RASPISYSLIBS)"
 	strip $(LUA_T)
 	$(CC) $(MYCFLAGS) -o libagena.so -shared *.o
 	strip libagena.so
@@ -262,8 +283,7 @@ Darwin macos macosx:
 	MYCFLAGS="-std=gnu99 -O2 -DLUA_USE_LINUX -DNOINLINE -D_DIRENT_HAVE_D_TYPE \
 		-I/usr/local/include -force_cpusubtype_ALL -mmacosx-version-min=10.4" \
 	MYLIBS="$(MACSYSLIBS)" \
-	MYLDFLAGS="-L/usr/local/lib -Wl,-force_cpusubtype_ALL -Wl,-dead_strip -mmacosx-version-min=10.4"
-#	MYLDFLAGS="-L/usr/local/lib -Wl,-force_cpusubtype_ALL -mmacosx-version-min=10.4"
+	MYLDFLAGS="-L/usr/local/lib -Wl,-force_cpusubtype_ALL -mmacosx-version-min=10.4"
 
 check-memory: agena.exe
 	@# If it is a 32-bit machine, verify it has the 0x032f or 0x0020 flag active

@@ -3,6 +3,18 @@
 # execute this batch file in the .../agena/src folder by typing:
 # sh makeplusdebian.sh
 
+# delete *.o files not deleted by make clean
+for i in abci.o ads.o aspell.o astro.o charbuf.o com.o cordic.o curses.o \
+    dcastro.o double.o fastmath.o fractals.o gmp.o iconv.o interp.o \
+    luasys.o miniz.o minizip.o moon.o mpfr.o net.o phones.o \
+    phq.o skycrane.o sqlite.o sqlite3.o strhash.o sunriset.o \
+    strmap.o testlib.o xls.o zx.o mapm.o gdi.o ival.o
+do
+  if [ -f "$i" ]; then
+    rm "$i"
+  fi
+done
+
 # Configure gmp and mpfr on 32-bit Linux as follows to prevent Valgrind from crashing:
 # GMP:
 # export CFLAGS="-O2 -march=i686 -mno-avx -mno-fma"
@@ -60,18 +72,6 @@ compile_cached() {
 export OPTIONS="-DLUA_USE_LINUX -DDEBIAN -Wall -O2 -g -shared -fgnu89-inline -fPIC -static-libgcc -I../src -L../src"
 export MYFLAGS="-fgnu89-inline -fPIC"
 export EXPORTTO="../lib"
-
-# delete *.o files not deleted by make clean
-for i in abci.o ads.o aspell.o astro.o charbuf.o com.o cordic.o curses.o \
-    dcastro.o double.o fastmath.o fractals.o gmp.o iconv.o interp.o \
-    luasys.o miniz.o minizip.o moon.o mpfr.o net.o phones.o \
-    phq.o skycrane.o sqlite.o sqlite3.o strhash.o sunriset.o \
-    strmap.o testlib.o xls.o zx.o mapm.o gdi.o ival.o
-do
-  if [ -f "$i" ]; then
-    rm "$i"
-  fi
-done
 
 printf "Compiling abci ... "
 gcc $OPTIONS -o abci.so abci.c

@@ -711,6 +711,12 @@ LUA_API size_t lua_objlen (lua_State *L, int idx) {
 }
 
 
+LUA_API size_t agn_strlen (lua_State *L, int idx) {  /* 7.13.9 */
+  StkId o = index2adr(L, idx);
+  return tsvalue(o)->len;
+}
+
+
 LUA_API lua_CFunction lua_tocfunction (lua_State *L, int idx) {
   StkId o = index2adr(L, idx);
   return (!iscfunction(o)) ? NULL : clvalue(o)->c.f;

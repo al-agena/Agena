@@ -343,6 +343,33 @@ static int luaB_tonumber (lua_State *L) {
 }
 
 
+static int luaB_toboolean (lua_State *L) {  /* 7.13.9 */
+  switch (lua_type(L, 1)) {
+    case LUA_TNUMBER: {
+      lua_pushboolean(L, agn_tonumber(L, 1) != 0.0);
+      break;
+    }
+    case LUA_TBOOLEAN: {
+      lua_settop(L, 1);
+      break;
+    }
+    case LUA_TNIL: {
+      lua_pushfalse(L);
+      break;
+    }
+    case LUA_TSTRING: {
+      lua_pushboolean(L, agn_strlen(L, 1) != 0);
+      break;
+    }
+    default:
+      luaL_error(L, "Error in " LUA_QS ": expected a Boolean, null, string or number, got %s.",
+        "toboolean", luaL_typename(L, 1));
+  }
+  return 1;
+}
+
+
+
 static int luaB_error (lua_State *L) {
   int level = agnL_optinteger(L, 2, 1);
   lua_settop(L, 1);
@@ -2199,15 +2226,15 @@ static int agnB_readlib (lua_State *L) {
       if (tools_exists(fn)) {
         agnL_debuginfo3(debug, "   File ", fn, tools_exists(fn) ? " found.\n" : " not found.\n");
       }
-      libopener = fastloader_C(L, (const char*)fn, libname, &clibsuccess, debug, &isreadable);  /* pushes nothing */
+      libopener = fastloader_C(L, (const char*)fn, libname, &clibsuccess, 1, &isreadable);  /* pushes nothing */
       if (printdllerror && clibsuccess < 0) {  /* 0.29.0, 7.3.5 change */
         if (clibsuccess == -1) {
-          fprintf(stderr, "Warning in " LUA_QS ", package file " LUA_QS " %s.\n", procname, fn, (isreadable) ? "unusable" : "missing");
+          fprintf(stderr, "   Package file " LUA_QS " %s.\n\n", fn, (isreadable) ? "unusable" : "missing");
         }
         else
-          fprintf(stderr, "Warning in " LUA_QS ", package file " LUA_QS " found, " LUA_QS " failed.\n", procname, fn, libopener);
+          fprintf(stderr, "   Package file " LUA_QS " found, " LUA_QS " failed.\n\n", fn, libopener);
         if (!debug) {  /* 1.12.9 */
-          fprintf(stderr, "Commit `environ.kernel(debug=true)` and retry loading the package to get further\nhints.\n");
+          fprintf(stderr, "Commit `environ.kernel(debug=true)` and retry loading the package to get\nfurther hints.\n");
         }
         fflush(stderr);
         /* 3.3.2: avoid multiple error messages for the same library: we won't break but just suppress duplicate messages. */
@@ -2277,7 +2304,7 @@ static int agnB_readlib (lua_State *L) {
       globalsuccess = 0;
     } else {
       if (printdllerror == 0) {  /* 6.5.9 fix */
-        agnL_debuginfo3(debug, "\n   We got at least one problem, registering ", libname, " anyway.\n");
+        agnL_debuginfo3(debug, "\nWe got at least one problem, registering ", libname, " anyway.\n");
       } else {
         agnL_debuginfo3(debug, "\n   Everything is fine, now registering ", libname, ".\n");
       }
@@ -9729,7 +9756,7 @@ static int agnB_isall (lua_State *L) {  /* 4.6.1 */
 static int aux_gettbldim (lua_State *L, int idx) {
   int i, cols, rows;
   rows = agn_asize(L, idx);
-  if (rows == 0) return 1;
+  if (rows == 0) return 0;  /* 7.13.9 change */
   lua_rawgeti(L, idx, 1);
   if (!lua_istable(L, -1)) {
     agn_poptop(L);
@@ -9737,9 +9764,10 @@ static int aux_gettbldim (lua_State *L, int idx) {
   }
   cols = luaL_getn(L, -1);  /* 7.13.6 change to correctly account for `nulls` in sublists */
   agn_poptop(L);
+  if (cols == 0) return 0;  /* 7.13.9 change */
   for (i=2; i <= rows; i++) {
     lua_rawgeti(L, idx, i);
-    if (!lua_istable(L, -1) || agn_asize(L, -1) != cols) {
+    if (!lua_istable(L, -1) || luaL_getn(L, -1) != cols) {  /* 7.13.9 fix */
       agn_poptop(L);
       return 0;
     }
@@ -9751,7 +9779,7 @@ static int aux_gettbldim (lua_State *L, int idx) {
 static int aux_getseqdim (lua_State *L, int idx) {
   int i, rows, cols;
   rows = agn_seqsize(L, idx);
-  if (rows == 0) return 1;
+  if (rows == 0) return 0;  /* 7.13.9 change */
   lua_seqrawgeti(L, idx, 1);
   if (!lua_isseq(L, -1)) {
     agn_poptop(L);
@@ -9759,6 +9787,7 @@ static int aux_getseqdim (lua_State *L, int idx) {
   }
   cols = agn_seqsize(L, -1);
   agn_poptop(L);
+  if (cols == 0) return 0;  /* 7.13.9 change */
   for (i=2; i <= rows; i++) {
     lua_seqrawgeti(L, idx, i);
     if (!lua_isseq(L, -1) || agn_seqsize(L, -1) != cols) {
@@ -9773,13 +9802,13 @@ static int aux_getseqdim (lua_State *L, int idx) {
 static int aux_getregdim (lua_State *L, int idx) {
   int i, rows, cols;
   rows = agn_regsize(L, idx);
-  if (rows == 0) return 1;
+  if (rows == 0) return 0;  /* 7.13.9 change */
   agn_regrawgeti(L, idx, 1);
   if (!lua_isreg(L, -1)) {
     agn_poptop(L);
     return 0;
   }
-  cols = agn_regsize(L, -1);
+  cols = agn_regsize(L, -1);  /* registers always have a non-zero size */
   agn_poptop(L);
   for (i=2; i <= rows; i++) {
     agn_regrawgeti(L, idx, i);
@@ -11342,6 +11371,7 @@ static const luaL_Reg base_funcs[] = {
   {"subsop", agnB_subsop},                 /* added January 01, 2024 */
   {"time", agnB_time},
   {"times", agnB_times},                   /* added November 28, 2022 */
+  {"toboolean", luaB_toboolean},           /* added December 15, 2026 */
   {"tonumber", luaB_tonumber},
   {"toreg", agnB_toreg},                   /* added October 15, 2014 */
   {"toseq", agnB_toseq},                   /* added June 14, 2008 */

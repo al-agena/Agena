@@ -215,15 +215,21 @@ static int aux_getdim (lua_State *L, int idx, int *rows, int *cols) {
 }
 
 static int reg_getdim (lua_State *L) {  /* 6.5.4 */
-  int rows, cols;
-  if (aux_getdim(L, 1, &rows, &cols)) {
+  int rows, cols, nooption, rc;
+  nooption = lua_gettop(L) == 1;
+  rc = aux_getdim(L, 1, &rows, &cols);
+  if (nooption && rc) {  /* 7.13.9 change */
     luaL_error(L, "Error in " LUA_QS ": register is not 2-dimensional.", "registers.getdim");
+  } else if (rc) {
+    lua_pushnil(L);
+  } else {
+    luaL_checkstack(L, 2, "not enough stack space");
+    lua_pushinteger(L, rows);
+    lua_pushinteger(L, cols);
   }
-  luaL_checkstack(L, 2, "not enough stack space");
-  lua_pushinteger(L, rows);
-  lua_pushinteger(L, cols);
-  return 2;
+  return 1 + (rc == 0);
 }
+
 
 /* Checks whether register A has the same number of rows as there are elements in each of its subregisters (`columns`).
    The subregisters must be of the same size. Returns `true` or `false` and in case of `true`, also returns the number
@@ -249,7 +255,7 @@ static int reg_isrectangular (lua_State *L) {
   rc = aux_getdim(L, 1, &rows, &cols);
   nrets = 1 + 2*(rc == 0);
   luaL_checkstack(L, nrets, "not enough stack space");
-  lua_pushboolean(L, rc == 0);
+  lua_pushboolean(L, rc == 0 && rows != 0 && cols != 0);  /* 7.13.9 fix */
   if (!rc) {
     lua_pushinteger(L, rows);
     lua_pushinteger(L, cols);

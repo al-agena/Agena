@@ -694,7 +694,9 @@ static int xbase_readdbf (lua_State *L) {  /* fixed 2.2.0 RC 2; extended 2.2.0 R
           }
           else if (ismarked) offset++;
           else {
-            lua_seqrawsetistring(L, -1, (multifields) ? j + 1 : i + 1-offset, result);
+            lua_pushboolean(L, tools_streq(result, "T"));  /* 7.13.9 change */
+            lua_seqrawseti(L, -2, (multifields) ? j + 1 : i + 1-offset);
+            /* lua_seqrawsetistring(L, -1, (multifields) ? j + 1 : i + 1-offset, result); */
           }
           break;
         }

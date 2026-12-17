@@ -31,7 +31,7 @@
 #define agena_h
 
 #define AGENA_VERSION     "agena 7.13"
-#define AGENA_EDITION     "7.13.8"
+#define AGENA_EDITION     "7.13.9"
 #define AGENA_MOTTO       "triton"
 #define AGENA_NAME        "agena"
 #define AGENA_LOGO        ">>"
@@ -320,6 +320,7 @@ LUA_API int             (agn_isfail) (lua_State *L, int idx);   /* 0.10.0, April
 #define lua_stringconvertible(L, i) (agn_isnumber(L, i) || agn_isstring(L, i) || lua_isboolean(L, i))
 LUA_API const char     *(lua_tolstring) (lua_State *L, int idx, size_t *len);
 LUA_API size_t          (lua_objlen) (lua_State *L, int idx);
+LUA_API size_t          (agn_strlen) (lua_State *L, int idx);  /* 7.13.9 */
 LUA_API lua_CFunction   (lua_tocfunction) (lua_State *L, int idx);
 LUA_API void           *(lua_touserdata) (lua_State *L, int idx);
 LUA_API lua_State      *(lua_tothread) (lua_State *L, int idx);

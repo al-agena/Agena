@@ -609,7 +609,7 @@ static int tbl_isrectangular (lua_State *L) {
   rc = aux_getdim(L, 1, &rows, &cols);
   nrets = 1 + 2*(rc == 0);
   luaL_checkstack(L, nrets, "not enough stack space");
-  lua_pushboolean(L, rc == 0 && rows != 0);  /* 7.12.11 fix */
+  lua_pushboolean(L, rc == 0 && rows != 0 && cols != 0);  /* 7.12.11 fix */
   if (!rc) {
     lua_pushinteger(L, rows);
     lua_pushinteger(L, cols);

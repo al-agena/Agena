@@ -62,6 +62,17 @@ else
 endif
 
 ifeq ($(MSYSTEM),UCRT64)
+  ASPELL_BUILD = $(CC) $(CFLAGS_DLL) -o $@.tmp $< -laspell -lstdc++ -lmsvcrt $(AG_LIBS)
+else ifeq ($(MSYSTEM),MINGW64)
+  ASPELL_BUILD = $(CC) $(CFLAGS_DLL) -o $@.tmp $< -laspell -lstdc++ -lmsvcrt $(AG_LIBS)
+else ifdef IS64BIT
+  ASPELL_BUILD = $(CC) $(CFLAGS_DLL) -o $@.tmp $< -laspell -lstdc++ -lmsvcrt $(AG_LIBS)
+else
+  # 32-Bit Legacy MinGW: erst mit gcc als C99 kompilieren, dann mit g++ gegen statisches libaspell.a linken
+  ASPELL_BUILD = $(CC) $(CFLAGS_OBJ) -I. -o aspell.o $< && g++ -shared -o $@.tmp aspell.o /mingw/lib/libaspell.a $(AG_LIBS)
+endif
+
+ifeq ($(MSYSTEM),UCRT64)
   # Verweist direkt und absolut manipulationssicher auf die statische 64-Bit-Datei
   MAPM_LINK = ../ports/mapm_4.9.5/libmapm.a
 else ifeq ($(MSYSTEM),MINGW64)
@@ -103,10 +114,11 @@ ads.dll: ads.o vecoff64.o
 	rm -f $^
 
 aspell.dll: aspell.c
-	@rm -f $@.tmp
-	$(CC) $(CFLAGS_DLL) -o $@.tmp $< $(ASPELL_LINK) -lstdc++ -lmsvcrt $(AG_LIBS)
+	@rm -f $@.tmp aspell.o
+	$(ASPELL_BUILD)
 	$(STRIP) $@.tmp
 	@mv -f $@.tmp $(LIB_DIR)/$@
+	@rm -f aspell.o
 
 astro.dll: astro.o agnt64.o sofa.o sdncal.o moon.o sunriset.o dcastro.o
 	@rm -f $@

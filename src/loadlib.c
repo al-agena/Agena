@@ -66,8 +66,6 @@ static void *ll_load (lua_State *L, const char *path) {
   void *lib = dlopen(path, RTLD_NOW);
   const char *errmessage = dlerror();
   if (lib == NULL) {
-    if (L->settings & 16)
-      fprintf(stderr, "   ll_load: `%s`\n", errmessage);
     lua_pushstring(L, errmessage);
   }
   return lib;
@@ -107,13 +105,36 @@ static void ll_unloadlib (void *lib) {
   FreeLibrary((HINSTANCE)lib);
 }
 
-
+#ifdef DONOTCOMPILEME
 static void *ll_load (lua_State *L, const char *path) {
   HINSTANCE lib = LoadLibraryA(path); /* Lua 5.1.2 patch */
   if (lib == NULL) pusherror(L);
   return lib;
 }
+#endif
 
+
+/* Changed 7.13.9 by Gemini AI */
+static void *ll_load (lua_State *L, const char *path) {
+  HINSTANCE lib = NULL;
+  /* Suppress modal OS error dialogs during DLL loading (Windows 2000+) */
+  UINT oldMode = SetErrorMode(SEM_FAILCRITICALERRORS | SEM_NOGPFAULTERRORBOX | SEM_NOOPENFILEERRORBOX);
+  /* Use altered search path only for paths containing a directory separator */
+  if (strchr(path, '\\') != NULL || strchr(path, '/') != NULL) {
+    lib = LoadLibraryExA(path, NULL, LOAD_WITH_ALTERED_SEARCH_PATH);
+  } else {
+    lib = LoadLibraryA(path);
+  }
+  /* Preserve last Win32 error before calling SetErrorMode */
+  DWORD err = (lib == NULL) ? GetLastError() : 0;
+  /* Restore previous process error mode */
+  SetErrorMode(oldMode);
+  if (lib == NULL) {
+    SetLastError(err);
+    pusherror(L);
+  }
+  return lib;
+}
 
 static lua_CFunction ll_sym (lua_State *L, void *lib, const char *sym) {
   lua_CFunction f = (lua_CFunction)GetProcAddress((HINSTANCE)lib, sym);
@@ -301,19 +322,19 @@ static int ll_loadfunc (lua_State *L, const char *path, const char *sym) {
    - on success: true
    - on failure: false, errormsg, "open" | "init"
 
-   The second argument (sym) checks whether the shared library actually 
-   exports a specific C initialization function (or any C symbol) once 
+   The second argument (sym) checks whether the shared library actually
+   exports a specific C initialization function (or any C symbol) once
    the OS has successfully opened the file.
-   
-   Background: Sometimes a .dll or .so file opens fine at the OS level 
-   (stage == 'open' passes), so package.testclib('../lib/gdi.dll') returns 
-   true—even if the file is a plain C library (like zlib1.dll) rather than 
-   an Agena package, or if its luaopen_<name> entry point was compiled 
+
+   Background: Sometimes a .dll or .so file opens fine at the OS level
+   (stage == 'open' passes), so package.testclib('../lib/gdi.dll') returns
+   true—even if the file is a plain C library (like zlib1.dll) rather than
+   an Agena package, or if its luaopen_<name> entry point was compiled
    without __declspec(dllexport) / LUALIB_API visibility.
 
-   If the library was not already imported in the current session, 
-   `package.testclib` immediately unloads it after checking, freeing its 
-   memory and releasing any Windows file locks. If the package was already 
+   If the library was not already imported in the current session,
+   `package.testclib` immediately unloads it after checking, freeing its
+   memory and releasing any Windows file locks. If the package was already
    active, it remains loaded and completely unaffected.
 
    Examples:
@@ -328,7 +349,7 @@ static int ll_loadfunc (lua_State *L, const char *path, const char *sym) {
    > package.testclib('../lib/gdi.dll', 'luaopen_nonexistent'):
    false   'The specified procedure could not be found.'   'init'
 
-   • Check a regular system DLL (such as kernel32.dll on Windows or 
+   • Check a regular system DLL (such as kernel32.dll on Windows or
      libm.so.2 on Solaris):
 
    > package.testclib('kernel32.dll', 'luaopen_kernel32'):
@@ -441,8 +462,8 @@ const char *fastloader_C (lua_State *L, const char *filename, const char *packag
       *success = -1;  /* file corrupt or unusable */
       if (printerror) {
         const char *err_msg = lua_tostring(L, -1);
-        printf("\n   OS linker failed to load %s.\n", filename);
-        printf("   %s\n", err_msg ? err_msg : "Unknown OS error");
+        printf("\nError during import:\n   OS linker failed to load %s.\n", filename);
+        printf("   %s", err_msg ? err_msg : "Unknown OS error");
         /* loaderror(L, filename); */
       }
     } else {
@@ -451,8 +472,8 @@ const char *fastloader_C (lua_State *L, const char *filename, const char *packag
         *success = -2;  /* initialisation failed */
         if (printerror) {
           const char *err_msg = lua_tostring(L, -1);
-          printf("\n   DLL loaded, but luaopen_%s crashed during execution.\n", packagename);
-          printf("   %s\n", err_msg ? err_msg : "segmentation fault /mMemory violation");
+          printf("\nError during import:\n   DLL loaded, but luaopen_%s crashed during execution.\n", packagename);
+          printf("   %s", err_msg ? err_msg : "segmentation fault /mMemory violation");
           /* loaderror(L, filename); */
         }
       } else {
