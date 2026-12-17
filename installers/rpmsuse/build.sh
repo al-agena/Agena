@@ -3,7 +3,7 @@
 # Execute this script in the /root/agena/installers/rpmsuse folder
 set -e
 
-export AGENANAME="agena-7.13.8"
+export AGENANAME="agena-7.13.9"
 export AGENADIR="/root/agena"
 export REL="-1"
 

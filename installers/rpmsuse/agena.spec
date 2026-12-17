@@ -1,7 +1,7 @@
 # RPM building file for Fedora 45
 # ! build Agena in /root/agena !
 Name: agena
-Version: 7.13.8
+Version: 7.13.9
 Release: 1
 # change Release number in build.sh file, as well.
 AutoReqProv: no
