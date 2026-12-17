@@ -509,6 +509,7 @@
       <KEYWORD2>switchd</KEYWORD2>
       <KEYWORD2>time</KEYWORD2>
       <KEYWORD2>times</KEYWORD2>
+      <KEYWORD2>toboolean</KEYWORD2>
       <KEYWORD2>tonumber</KEYWORD2>
       <KEYWORD2>tonumberx</KEYWORD2>
       <KEYWORD2>toseq</KEYWORD2>
@@ -1766,6 +1767,7 @@
       <KEYWORD3>package.getcfuncs</KEYWORD3>
       <KEYWORD3>package.loadclib</KEYWORD3>
       <KEYWORD3>package.packages</KEYWORD3>
+      <KEYWORD3>package.testclib</KEYWORD3>
       <KEYWORD3>rtable.defaults</KEYWORD3>
       <KEYWORD3>rtable.forget</KEYWORD3>
       <KEYWORD3>rtable.get</KEYWORD3>
@@ -1853,10 +1855,12 @@
       <KEYWORD3>xbase.mark</KEYWORD3>
       <KEYWORD3>xbase.open</KEYWORD3>
       <KEYWORD3>xbase.purge</KEYWORD3>
+      <KEYWORD3>xbase.read</KEYWORD3>
       <KEYWORD3>xbase.readdbf</KEYWORD3>
       <KEYWORD3>xbase.readvalue</KEYWORD3>
       <KEYWORD3>xbase.record</KEYWORD3>
       <KEYWORD3>xbase.records</KEYWORD3>
+      <KEYWORD3>xbase.save</KEYWORD3>
       <KEYWORD3>xbase.sync</KEYWORD3>
       <KEYWORD3>xbase.unlock</KEYWORD3>
       <KEYWORD3>xbase.wipe</KEYWORD3>

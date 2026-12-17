@@ -106,7 +106,7 @@ object TPersHolder
             'nextone,nor,op,ops,optboolean,optcomplex,optint,optnonnegint,optnonnegative,optnonzeroint,optnumber,optposint,optpositive,optstring,pack,pairs,pcall,Phi,Pi,Pi2,' +
             'PiO2,PiO4,pipeline,prepend,print,printf,proot,protect,psi,purge,put,pytha,pytha4,radians,rawget,rawgeti,rawset,rawseti,read,readlib,readlines,recurse,reduce,restart,roll,' +
             'root,round,rsorted,run,satisfy,save,sec,sech,select,selectremove,setbit,setbits,setmetatable,setnbits,settype,shift,sort,sorted,split,subs,subsop,swap,tanc,time,' +
-            'times,tonumber,tonumberx,top,toseq,toset,tostring,tostringx,totable,trifact,undefined,unique,unpack,values,watch,whereis,write,writeline,xdf,xnor,zip'
+            'times,toboolean,tonumber,tonumberx,top,toseq,toset,tostring,tostringx,totable,trifact,undefined,unique,unpack,values,watch,whereis,write,writeline,xdf,xnor,zip'
         end
         item
           FontID = 7
@@ -235,7 +235,7 @@ object TPersHolder
           FontID = 7
           Name = 'package'
           Keywords =
-            'package,checkclib,getcfuncs,loadclib,loaded,packages,readlibbed'
+            'package,checkclib,getcfuncs,loadclib,loaded,packages,testclib'
         end
         item
           FontID = 7
@@ -473,8 +473,8 @@ object TPersHolder
           FontID = 7
           Name = 'xbase'
           Keywords =
-            'xbase,attrib,close,eof,field,fields,fieldtype,filepos,header,ismarked,isopen,isvoid,iterate,kernel,lock,mark,new,open,purge,readdbf,' +
-            'readvalue,record,records,sync,unlock,wipe,write,writeboolean,writebyte,writecomplex,writedate,writedecimal,writefloat,writelong,' +
+            'xbase,attrib,close,eof,field,fields,fieldtype,filepos,header,ismarked,isopen,isvoid,iterate,kernel,lock,mark,new,open,purge,read,readdbf,' +
+            'readvalue,record,records,save,sync,unlock,wipe,write,writeboolean,writebyte,writecomplex,writedate,writedecimal,writefloat,writelong,' +
             'writenumber,writeshort,writestring,writetime,writeushort'
         end
         item

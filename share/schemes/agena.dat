@@ -1342,6 +1342,7 @@ package.checkclib
 package.getcfuncs
 package.loadclib
 package.packages
+package.testclib
 pair
 pairs
 Phi
@@ -1858,6 +1859,7 @@ thread
 time
 times
 to
+toboolean
 tonumber
 tonumberx
 top
@@ -2172,10 +2174,12 @@ xbase.mark
 xbase.new
 xbase.open
 xbase.purge
-xbase.readpdf
+xbase.read
+xbase.readdbf
 xbase.readvalue
 xbase.record
 xbase.records
+xbase.save
 xbase.sync
 xbase.unlock
 xbase.wipe
