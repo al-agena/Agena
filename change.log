@@ -1,3 +1,28 @@
+7.14.0 Miranda, December 17, 2026
+
+- Numeric `for` loops with fractional step sizes are now 18 % faster. Taking the 12 % 7.13.3 speedup into account
+  and compared to pre-December 2026 Agena, they have become 28 % faster.
+
+- In numeric `for` loops, removed the minimum step size restriction (hEps threshold), allowing fractional step sizes
+  smaller than 1.49e-12 without losing precision.
+
+- Removed alternative Kahan-Babuska and Kahan-Ozawa numeric `for` loop iteration methods as they did not provide a
+  benefit over default Kahan-Neumaier summation.
+
+- `sumup` has become 37 % faster and `qsumup` 61 % faster.
+
+- `stats.amean` and `stats.ad` have become 5 % faster with all supported data structures.
+
+- Re-implemented map (`@`), select (`$`), has (`$$`), and count (`$$$`) directly in the Virtual Machine - preventing
+  out-of-memory rehash spikes on very large tables (such as 10-million-element tables on 32-bit systems) and fixing
+  a hash-key insertion bug in `$` when filtering tables with non-integral keys.
+
+- Introduced a new Maple-inspired ASCII startup banner displaying version, architecture, and quick usage hints.
+
+- The OS/2 and DOS editions no longer ship with an obsolete readstat.agn file, which previously caused errors in 
+  `readstat.save`.
+
+
 7.13.9 Triton, December 16, 2026
 
 - New `toboolean` returns `true` if its argument is non-zero, a non-empty string or `true`, otherwise returns `false`
@@ -18,10 +43,10 @@
 - When given any second argument, `sequences.getdim` and `registers.getdim` now return `null` and do not issue an error
   if the structure given is not rectangular.
 
-- In the Windows editions, suppressed modal OS error dialogs when loading C libraries fails, and also prioritised the 
+- In the Windows editions, suppressed modal OS error dialogs when loading C libraries fails, and also prioritised the
   target DLL's directory via LoadLibraryExA.
 
-- With missing or incompatible dependencies in Windows and UNIXes, the `import` statement now prints the primary reason 
+- With missing or incompatible dependencies in Windows and UNIXes, the `import` statement now prints the primary reason
   why the initialisation failed, without having to commit `environ.kernel(debug=true)` before.
 
 - The OS/2 WarpIN installer previously shipped with missing or outdated runtime dependencies (libcn0.dll and
