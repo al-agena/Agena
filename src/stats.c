@@ -29,43 +29,51 @@
 
    rc must have been initialised at the time of call !
    rc = 1: there are all numbers in the distributions, 0 = at least one non-number found, e.g. a complex number. */
-
 static lua_Number KahanBabuskaMean (lua_State *L, int idx, lua_Number (*f)(lua_State *, int, int, int *), size_t ii, int *rc) {  /* 2.4.3/3.18.8 */
   size_t i;
-  volatile lua_Number s, cs, ccs, t, c, cc, x;
-  s = cs = ccs = 0.0;
-  for (i=0; rc && i < ii; i++) {
-    x = (*f)(L, idx, i + 1, rc)/ii;  /* for accuracy, we deliberately divide instead of multiply by a quotient */
+  lua_Number s = 0.0, cs = 0.0, ccs = 0.0;
+  volatile lua_Number t;
+  const lua_Number denom = (lua_Number)ii;
+  for (i = 0; rc && i < ii; i++) {
+    const lua_Number x = (*f)(L, idx, i + 1, rc) / denom;  /* deliberate division inside loop to prevent overflow */
+    lua_Number tv, c, cc;
     t = s + x;
-    c = (fabs(s) >= fabs(x)) ? (s - t) + x : (x - t) + s;
-    s = t;
+    tv = t;
+    c = (fabs(s) >= fabs(x)) ? (s - tv) + x : (x - tv) + s;
+    s = tv;
     t = cs + c;
-    cc = (fabs(cs) >= fabs(c)) ? (cs - t) + c : (c - t) + cs;
-    cs = t;
+    tv = t;
+    cc = (fabs(cs) >= fabs(c)) ? (cs - tv) + c : (c - tv) + cs;
+    cs = tv;
     ccs += cc;
   }
   return s + cs + ccs;  /* no rounding in between */
 }
 
+
 /* The function is at stack index idx, the structure at idx + 1. */
 static lua_Number KahanBabuskaMeanFn (lua_State *L, int idx, lua_Number (*f)(lua_State *, int, int, int *), size_t ii, int *rc) {  /* 4.6.1 */
   size_t i;
-  volatile lua_Number s, cs, ccs, t, c, cc, x;
-  s = cs = ccs = 0.0;
-  for (i=0; rc && i < ii; i++) {
-    x = (*f)(L, idx + 1, i + 1, rc);  /* for accuracy, we deliberately divide instead of multiply by a quotient */
+  lua_Number s = 0.0, cs = 0.0, ccs = 0.0;
+  volatile lua_Number t;
+  const lua_Number denom = (lua_Number)ii;
+  for (i = 0; rc && i < ii; i++) {
+    lua_Number x = (*f)(L, idx + 1, i + 1, rc);  /* for accuracy, we deliberately divide instead of multiply by a quotient */
     luaL_checkstack(L, 2, "not enough stack space");
     lua_pushvalue(L, idx);
     lua_pushnumber(L, x);
     lua_call(L, 1, 1);
     if (lua_istrue(L, -1)) {  /* 5.0.1 fix */
-      x /= (lua_Number)ii;
+      lua_Number tv, c, cc;
+      x /= denom;
       t = s + x;
-      c = (fabs(s) >= fabs(x)) ? (s - t) + x : (x - t) + s;
-      s = t;
+      tv = t;
+      c = (fabs(s) >= fabs(x)) ? (s - tv) + x : (x - tv) + s;
+      s = tv;
       t = cs + c;
-      cc = (fabs(cs) >= fabs(c)) ? (cs - t) + c : (c - t) + cs;
-      cs = t;
+      tv = t;
+      cc = (fabs(cs) >= fabs(c)) ? (cs - tv) + c : (c - tv) + cs;
+      cs = tv;
       ccs += cc;
     }
     agn_poptop(L);
@@ -73,104 +81,97 @@ static lua_Number KahanBabuskaMeanFn (lua_State *L, int idx, lua_Number (*f)(lua
   return s + cs + ccs;  /* no rounding in between */
 }
 
-static lua_Number KahanBabuskaMeanNumArray (lua_Number *a, size_t ii) {  /* 2.4.3 */
+
+#define KB_ACCUMULATE(val, s, cs, ccs, t) do { \
+  const lua_Number _x = (val); \
+  lua_Number _tv, _c, _cc; \
+  (t) = (s) + _x; \
+  _tv = (t); \
+  _c = (fabs(s) >= fabs(_x)) ? ((s) - _tv) + _x : (_x - _tv) + (s); \
+  (s) = _tv; \
+  (t) = (cs) + _c; \
+  _tv = (t); \
+  _cc = (fabs(cs) >= fabs(_c)) ? ((cs) - _tv) + _c : (_c - _tv) + (cs); \
+  (cs) = _tv; \
+  (ccs) += _cc; \
+} while (0)
+
+static lua_Number KahanBabuskaMeanNumArray (const lua_Number *a, size_t ii) {
   size_t i;
-  volatile lua_Number s, cs, ccs, t, c, cc, x;
-  s = cs = ccs = 0.0;
-  for (i=0; i < ii; i++) {
-    x = a[i]/ii;  /* for accuracy, we deliberately divide instead of multiply by a quotient */
-    t = s + x;
-    c = (fabs(s) >= fabs(x)) ? (s - t) + x : (x - t) + s;
-    s = t;
-    t = cs + c;
-    cc = (fabs(cs) >= fabs(c)) ? (cs - t) + c : (c - t) + cs;
-    cs = t;
-    ccs += cc;
-  }
-  return s + cs + ccs;  /* 2.4.4, no rounding in between */
+  lua_Number s = 0.0, cs = 0.0, ccs = 0.0;
+  volatile lua_Number t;
+  const lua_Number denom = (lua_Number)ii;
+  for (i = 0; i < ii; i++)
+    KB_ACCUMULATE(a[i] / denom, s, cs, ccs, t);
+  return s + cs + ccs;
 }
 
+
 /* The function is at stack index 1. */
-static lua_Number KahanBabuskaMeanNumArrayFn (lua_State *L, lua_Number *a, size_t ii) {  /* 4.6.1 */
+static lua_Number KahanBabuskaMeanNumArrayFn (lua_State *L, const lua_Number *a, size_t ii) {  /* 4.6.1 */
   size_t i;
-  volatile lua_Number s, cs, ccs, t, c, cc, x;
-  s = cs = ccs = 0.0;
-  for (i=0; i < ii; i++) {
-    x = a[i];  /* for accuracy, we deliberately divide instead of multiply by a quotient */
+  lua_Number s = 0.0, cs = 0.0, ccs = 0.0;
+  volatile lua_Number t;
+  const lua_Number denom = (lua_Number)ii;
+  for (i = 0; i < ii; i++) {
+    lua_Number x = a[i];  /* for accuracy, we deliberately divide instead of multiply by a quotient */
     luaL_checkstack(L, 2, "not enough stack space");
     lua_pushvalue(L, 1);
     lua_pushnumber(L, x);
     lua_call(L, 1, 1);
     if (lua_istrue(L, -1)) {  /* 5.0.1 fix */
-      x /= (lua_Number)ii;
+      lua_Number tv, c, cc;
+      x /= denom;
       t = s + x;
-      c = (fabs(s) >= fabs(x)) ? (s - t) + x : (x - t) + s;
-      s = t;
+      tv = t;
+      c = (fabs(s) >= fabs(x)) ? (s - tv) + x : (x - tv) + s;
+      s = tv;
       t = cs + c;
-      cc = (fabs(cs) >= fabs(c)) ? (cs - t) + c : (c - t) + cs;
-      cs = t;
+      tv = t;
+      cc = (fabs(cs) >= fabs(c)) ? (cs - tv) + c : (c - tv) + cs;
+      cs = tv;
       ccs += cc;
     }
     agn_poptop(L);
   }
   return s + cs + ccs;  /* 2.4.4, no rounding in between */
-}
+}    
+
 
 /* Harmonic mean, based on KahanBabuskaMean; 2.12.0 RC 3/3.18.8; rewritten 4.5.0 */
 static int KahanBabuskaHMean (lua_State *L, void (*f)(lua_State *, int, int, lua_Number *, int *rc), size_t ii) {
   int rc, flag;
   size_t i;
-  lua_Number x, z[2];
-  volatile lua_Number s[2], s0[2], cs[2], ccs[2], t[2], c[2], cc[2], d;
-  z[0] = s[0] = t[0] = c[0] = cc[0] = cs[0] = ccs[0] = 0.0;
-  z[1] = s[1] = t[1] = c[1] = cc[1] = cs[1] = ccs[1] = 0.0;
+  lua_Number z[2], s[2], s0[2], cs[2], ccs[2], d;
+  volatile lua_Number t[2];
+  z[0] = s[0] = cs[0] = ccs[0] = 0.0;
+  z[1] = s[1] = cs[1] = ccs[1] = 0.0;
   flag = LUA_TNIL;
-  for (i=0; i < ii; i++) {
+  for (i = 0; i < ii; i++) {
     (*f)(L, 1, i + 1, z, &rc);
     if (rc == LUA_TNUMBER) {
       if (flag == LUA_TNIL) flag = LUA_TNUMBER;
-      x = (z[0] == 0.0) ? AGN_NAN : 1/z[0];  /* 3.18.8 security fix */
-      t[0] = s[0] + x;
-      c[0] = (fabs(s[0]) >= fabs(x)) ? (s[0] - t[0]) + x : (x - t[0]) + s[0];
-      s[0] = t[0];
-      t[0] = cs[0] + c[0];
-      cc[0] = (fabs(cs[0]) >= fabs(c[0])) ? (cs[0] - t[0]) + c[0] : (c[0] - t[0]) + cs[0];
-      cs[0] = t[0];
-      ccs[0] = ccs[0] + cc[0];
+      KB_ACCUMULATE((z[0] == 0.0) ? AGN_NAN : 1.0 / z[0], s[0], cs[0], ccs[0], t[0]);
     } else if (rc == LUA_TCOMPLEX) {
       if (flag == LUA_TNIL || flag == LUA_TNUMBER) flag = LUA_TCOMPLEX;
       d = z[0]*z[0] + z[1]*z[1];
-      x = (d == 0.0) ? AGN_NAN : z[0]/d;
-      t[0] = s[0] + x;
-      c[0] = (fabs(s[0]) >= fabs(x)) ? (s[0] - t[0]) + x : (x - t[0]) + s[0];
-      s[0] = t[0];
-      t[0] = cs[0] + c[0];
-      cc[0] = (fabs(cs[0]) >= fabs(c[0])) ? (cs[0] - t[0]) + c[0] : (c[0] - t[0]) + cs[0];
-      cs[0] = t[0];
-      ccs[0] = ccs[0] + cc[0];
-      x = (d == 0.0) ? AGN_NAN : z[1]/d;
-      t[1] = s[1] - x;
-      c[1] = (fabs(s[1]) >= fabs(x)) ? (s[1] - t[1]) + x : (x - t[1]) + s[1];
-      s[1] = t[1];
-      t[1] = cs[1] + c[1];
-      cc[1] = (fabs(cs[1]) >= fabs(c[1])) ? (cs[1] - t[1]) + c[1] : (c[1] - t[1]) + cs[1];
-      cs[1] = t[1];
-      ccs[1] = ccs[1] + cc[1];
+      KB_ACCUMULATE((d == 0.0) ? AGN_NAN :  z[0] / d, s[0], cs[0], ccs[0], t[0]);
+      KB_ACCUMULATE((d == 0.0) ? AGN_NAN : -z[1] / d, s[1], cs[1], ccs[1], t[1]);
     }
   }
   s0[0] = s[0] + cs[0] + ccs[0];
   s0[1] = s[1] + cs[1] + ccs[1];
   switch (flag) {
     case LUA_TNUMBER: {
-      lua_pushnumber(L, (lua_Number)ii/s0[0]);  /* no rounding in between */
+      lua_pushnumber(L, (lua_Number)ii / s0[0]);  /* no rounding in between */
       break;
     }
     case LUA_TCOMPLEX: {
       lua_Number t2, t3, t5;
       t2 = s0[0]*s0[0];
       t3 = s0[1]*s0[1];
-      t5 = 1/(t2 + t3);
-      agn_pushcomplex(L, (lua_Number)ii*s0[0]*t5, (lua_Number)ii*s0[1]*t5);
+      t5 = 1.0 / (t2 + t3);
+      agn_pushcomplex(L, (lua_Number)ii * s0[0] * t5, -(lua_Number)ii * s0[1] * t5);
       break;
     }
     default: {
@@ -181,81 +182,100 @@ static int KahanBabuskaHMean (lua_State *L, void (*f)(lua_State *, int, int, lua
 }
 
 
-static lua_Number KahanBabuskaHMeanNumArray (lua_Number *a, size_t ii) {
+static lua_Number KahanBabuskaHMeanNumArray (const lua_Number *a, size_t ii) {
   size_t i;
-  volatile lua_Number s, cs, ccs, t, c, cc, x, y;
-  s = cs = ccs = 0;
-  for (i=0; i < ii; i++) {
-    y = a[i];
-    x = (y == 0.0) ? AGN_NAN : 1/y;  /* 3.18.8 security fix */
+  lua_Number s = 0.0, cs = 0.0, ccs = 0.0;
+  volatile lua_Number t;
+  for (i = 0; i < ii; i++) {
+    const lua_Number y = a[i];
+    const lua_Number x = (y == 0.0) ? AGN_NAN : 1.0 / y;  /* 3.18.8 security fix */
+    lua_Number tv, c, cc;
     t = s + x;
-    c = (fabs(s) >= fabs(x)) ? (s - t) + x : (x - t) + s;
-    s = t;
+    tv = t;
+    c = (fabs(s) >= fabs(x)) ? (s - tv) + x : (x - tv) + s;
+    s = tv;
     t = cs + c;
-    cc = (fabs(cs) >= fabs(c)) ? (cs - t) + c : (c - t) + cs;
-    cs = t;
+    tv = t;
+    cc = (fabs(cs) >= fabs(c)) ? (cs - tv) + c : (c - tv) + cs;
+    cs = tv;
     ccs += cc;
   }
-  return (lua_Number)ii/(s + cs + ccs);  /* no rounding in between */
+  return (lua_Number)ii / (s + cs + ccs);  /* no rounding in between */
 }
 
 
-static lua_Number KahanBabuskaSumdata (lua_Number *a, size_t ii, lua_Number p, lua_Number xm) {  /* 2.4.3 */
+static lua_Number KahanBabuskaSumdata (const lua_Number *a, size_t ii, lua_Number p, lua_Number xm) {  /* 2.4.3 */
   size_t i;
-  int isint;
-  volatile lua_Number s, cs, ccs, t, c, cc, x, y;
-  isint = tools_isint(p);  /* 2.14.13 change */
-  s = cs = ccs = 0;
-  for (i=0; i < ii; i++) {
+  const int isint = tools_isint(p);  /* 2.14.13 change */
+  lua_Number s = 0.0, cs = 0.0, ccs = 0.0;
+  volatile lua_Number t;
+  if (ii == 0) return AGN_NAN;
+  for (i = 0; i < ii; i++) {
+    lua_Number x, tv, c, cc;
     if (isint) {
-      if (p == 1) x = a[i] - xm;
-      else if (p == 2) {
-        y = a[i];  /* 2.12.6 */
-        x = y*y - 2*y*xm + xm*xm;
-      } else x = tools_intpow(a[i] - xm, p);
-    } else
+      if (p == 1) {
+        x = a[i] - xm;
+      } else if (p == 2) {
+        const lua_Number d = a[i] - xm;
+        x = d * d;
+      } else {
+        x = tools_intpow(a[i] - xm, p);
+      }
+    } else {
       x = sun_pow(a[i] - xm, p, 0);  /* 2.14.13 change from pow to sun_pow */
+    }
     t = s + x;
-    c = (fabs(s) >= fabs(x)) ? (s - t) + x : (x - t) + s;
-    s = t;
+    tv = t;
+    c = (fabs(s) >= fabs(x)) ? (s - tv) + x : (x - tv) + s;
+    s = tv;
     t = cs + c;
-    cc = (fabs(cs) >= fabs(c)) ? (cs - t) + c : (c - t) + cs;
-    cs = t;
+    tv = t;
+    cc = (fabs(cs) >= fabs(c)) ? (cs - tv) + c : (c - tv) + cs;
+    cs = tv;
     ccs += cc;
   }
-  return (ii == 0) ? AGN_NAN : s + cs + ccs;  /* 2.4.4, no rounding in between */
+  return s + cs + ccs;  /* 2.4.4, no rounding in between */
 }
 
 
-static lua_Number KahanBabuskaSumdataLog (lua_Number *a, size_t ii, lua_Number p, lua_Number xm, int *sign) {  /* 2.5.2, idea taken from the COLT package published by CERN, Geneva */
+static lua_Number KahanBabuskaSumdataLog (const lua_Number *a, size_t ii, lua_Number p, lua_Number xm, int *sign) {  /* 2.5.2, idea taken from the COLT package published by CERN, Geneva */
   size_t i;
-  int isint;
-  volatile lua_Number s, cs, ccs, t, c, cc, x, y;
-  isint = tools_isint(p);  /* 2.14.13 change */
-  s = cs = ccs = 0;
-  for (i=0; i < ii; i++) {
+  const int isint = tools_isint(p);  /* 2.14.13 change */
+  lua_Number s = 0.0, cs = 0.0, ccs = 0.0;
+  volatile lua_Number t;
+  int sgn = *sign;
+  if (ii == 0) return AGN_NAN;
+  for (i = 0; i < ii; i++) {
+    lua_Number x, tv, c, cc;
     if (isint) {
-      if (p == 1) x = a[i] - xm;
-      else if (p == 2) {
-        y = a[i];  /* 2.12.6 */
-        x = y*y - 2*y*xm + xm*xm;
-      } else x = tools_intpow(a[i] - xm, p);
-    } else
+      if (p == 1) {
+        x = a[i] - xm;
+      } else if (p == 2) {
+        const lua_Number d = a[i] - xm;
+        x = d * d;
+      } else {
+        x = tools_intpow(a[i] - xm, p);
+      }
+    } else {
       x = sun_pow(a[i] - xm, p, 0);  /* 2.14.13 change from pow to sun_pow */
+    }
     if (x < 0) {
-      *sign = *sign * (-1);
+      sgn = -sgn;
       x = -x;
     }
     x = luai_numln(x);  /* 2.5.3 fix, 2.14.13 change from log to luai_numln */
     t = s + x;
-    c = (fabs(s) >= fabs(x)) ? (s - t) + x : (x - t) + s;
-    s = t;
+    tv = t;
+    c = (fabs(s) >= fabs(x)) ? (s - tv) + x : (x - tv) + s;
+    s = tv;
     t = cs + c;
-    cc = (fabs(cs) >= fabs(c)) ? (cs - t) + c : (c - t) + cs;
-    cs = t;
+    tv = t;
+    cc = (fabs(cs) >= fabs(c)) ? (cs - tv) + c : (c - tv) + cs;
+    cs = tv;
     ccs += cc;
   }
-  return (ii == 0) ? AGN_NAN : s + cs + ccs;
+  *sign = sgn;
+  return s + cs + ccs;
 }
 
 

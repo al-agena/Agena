@@ -2973,16 +2973,6 @@ static int agnB_map (lua_State *L) {
 }
 
 
-/* DO NOT DELETE ! Used by `@` operator, based on old 3.3.0 `map` version, 3.17.5. This version processes two arguments only,
-   and one result only, ignoring all the other results, preventing stack corruption when executed in the VM. `map` above is
-   more versatile but does not work in the VM as it can deal with multiple results which Valgrind complains about by aborting
-   execution and trying to index `null` values. Changed 7.6.11 */
-static int agnB_vmmap (lua_State *L) {
-  agn_map(L, 1, 2);
-  return 1;
-}
-
-
 static int agnB_subs (lua_State *L) {  /* changed 4.11.2 */
   int i, n, flag, nargs, nops, newstruct, multipass, strict, reshuffle, multret, descend, plain;
   lua_Number x, y, z;
@@ -3509,15 +3499,6 @@ static int luaB_select (lua_State *L) {
 }
 
 
-/* DO NOT DELETE ! Used by `$` operator, based on 3.17.5 `select` version, 3.17.6. This version processes two arguments only,
-   and one result only, ignoring all the other results, preventing stack corruption when executed in the VM. */
-
-static int agnB_vmselect (lua_State *L) {  /* changed 7.6.11 */
-  agn_select(L, 1, 2);
-  return 1;
-}
-
-
 /* 0.10.0; March 30, 2008; extended with sequences on June 30, 2008; extended 0.28.0; fixed December 25, 2009 */
 static int luaB_remove (lua_State *L) {
   size_t j;
@@ -3904,13 +3885,6 @@ static int luaB_selectremove (lua_State *L) {
 }
 
 
-/* Used by the `$$` operator, 3.17.6 UNDOC, changed 7.6.11 */
-static int agnB_vmcheckfor (lua_State *L) {
-  agn_checkfor(L, 1, 2);
-  return 1;
-}
-
-
 /* 0.30.3, 18.01.2010 */
 static int agnB_countitems (lua_State *L) {
   /* See: https://www.quora.com/How-can-I-save-a-function-to-a-variable-and-call-it-later-via-the-variable */
@@ -4111,13 +4085,6 @@ static int agnB_countitems (lua_State *L) {
     }  /* end of switch */
   }
   lua_pushinteger(L, c);
-  return 1;
-}
-
-
-/* Used by the `$$$` operator, 7.6.11 */
-static int agnB_vmcount (lua_State *L) {
-  agn_count(L, 1, 2);
   return 1;
 }
 
@@ -11382,10 +11349,6 @@ static const luaL_Reg base_funcs[] = {
   {"unique", agnB_unique},                 /* added November 27, 2022 */
   {"unpack", luaB_unpack},
   {"values", agnB_values},                 /* added November 28, 2022 */
-  {"vmcheckfor", agnB_vmcheckfor},         /* added June 26, 2024 */
-  {"vmcount", agnB_vmcount},               /* added June 30, 2026 */
-  {"vmmap", agnB_vmmap},                   /* added April 07, 2007 */
-  {"vmselect", agnB_vmselect},             /* June 27, 2024 */
   {"whereis", agnB_whereis},               /* added October 06, 2012 */
   {"xpcall", luaB_xpcall},
   {"zip", agnB_zip},                       /* added September 04, 2008 */

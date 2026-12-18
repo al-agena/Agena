@@ -30,10 +30,10 @@
 #ifndef agena_h
 #define agena_h
 
-#define AGENA_VERSION     "agena 7.13"
-#define AGENA_EDITION     "7.13.9"
-#define AGENA_MOTTO       "triton"
-#define AGENA_NAME        "agena"
+#define AGENA_VERSION     "agena 7.14"
+#define AGENA_EDITION     "7.14.0"
+#define AGENA_MOTTO       "Miranda"
+#define AGENA_NAME        "Agena"
 #define AGENA_LOGO        ">>"
 #define AGENA_RELEASE     AGENA_NAME " " AGENA_LOGO " " AGENA_EDITION
 #define AGENA_COPYRIGHT   "Interpreter as of " AGENA_BUILDDATE
@@ -357,10 +357,6 @@ LUA_API void            (agn_mulup) (lua_State *L, int idx);
 LUA_API void            (agn_sumupdiv) (lua_State *L, int idx, lua_Number d, int type, const char *procname);  /* 4.4.6 */
 LUA_API void            (agn_qsumupdiv) (lua_State *L, int idx, lua_Number d, int type, const char *procname);  /* 4.5.0 */
 LUA_API int             (agn_qmdev) (lua_State *L, int idx, lua_Number *mean, lua_Number *qmdev, const char *procname);  /* 4.6.2 */
-LUA_API void            (agn_map) (lua_State *L, int idx1, int idx2);
-LUA_API void            (agn_select) (lua_State *L, int idx1, int idx2);
-LUA_API void            (agn_checkfor) (lua_State *L, int idx1, int idx2);
-LUA_API void            (agn_count) (lua_State *L, int idx1, int idx2);
 LUA_API void            (agn_sstate) (lua_State *L, int idx, size_t a[]);     /* 0.10.0 */
 LUA_API void            (agn_seqstate) (lua_State *L, int idx, size_t a[]);   /* 0.11.0 */
 LUA_API void            (agn_regstate) (lua_State *L, int idx, size_t a[]);   /* 2.3.0 RC 3 */
@@ -641,10 +637,6 @@ LUA_API int (agn_initmethodcall) (lua_State *L, const char *tablename, int lenta
 
 LUA_API void  (agn_setbitwise) (lua_State *L, int value);  /* 0.27.0 */
 LUA_API int   (agn_getbitwise) (lua_State *L);  /* 0.27.0 */
-LUA_API void  (agn_setkahanozawa) (lua_State *L, int value);  /* 2.4.2 */
-LUA_API int   (agn_getkahanozawa) (lua_State *L);  /* 2.4.2 */
-LUA_API void  (agn_setkahanbabuska) (lua_State *L, int value);  /* 2.30.5 */
-LUA_API int   (agn_getkahanbabuska) (lua_State *L);  /* 2.30.5 */
 LUA_API void  (agn_setclosetozero) (lua_State *L, lua_Number x);  /* 2.31.12 */
 LUA_API lua_Number (agn_getclosetozero) (lua_State *L);  /* 2.31.12 */
 LUA_API void  (agn_setforadjust) (lua_State *L, int value);  /* 2.31.0 */

@@ -2961,7 +2961,7 @@ static int fornumbody (LexState *ls, int base, int line) {
   int prep, endfor, iswhile, isuntil, isas, condexit;
   FuncState *fs = ls->fs;
   isas = isuntil = 0;
-  adjustlocalvars(ls, 7);  /* internal control variables (registers 0 to 6), 2.3.0 RC 1/2.30.5, grep "FORNUMVARS" */
+  adjustlocalvars(ls, 6);  /* internal control variables (registers 0 to 6), 2.3.0 RC 1/2.30.5, 7.13.10, grep "FORNUMVARS" */
   fs->bl->redolist = prep = luaK_codeAsBx(fs, OP_FORPREP, base, NO_JUMP);  /* 2.1 RC 1 */
   enterblock(fs, &bl, 0);  /* scope for declared variables */
   if ((iswhile = testnext(ls, TK_WHILE)))  /* 0.12.0 */
@@ -3045,9 +3045,8 @@ static int fornum (LexState *ls, TString *varname, int line, int skip, int base)
   new_localvarliteral(ls, "(for step)", 2);
   /* 0.30.0, prevent roundoff errors using the Kahan algorithm */
   new_localvarliteral(ls, "(for downto)", 3);  /* 2.3.0 RC 1, `downto' step size */
-  new_localvarliteral(ls, "(for roff)", 4);    /* correction variable #1 (Kahan-Ozawa) */
-  new_localvarliteral(ls, "(for rkb2)", 5);    /* correction variable #2 (Kahan-Babuška only) */
-  new_localvarliteral(ls, "(for kbaccu)", 6);  /* internal accumulator (Kahan-Babuška only) */
+  new_localvarliteral(ls, "(for roff)", 4);    /* correction variable (Kahan-Naumaier) */
+  new_localvarliteral(ls, "(for accu)", 5);    /* internal uncorrected accumulator */
   /* grep "FORNUMVARS" if you add or delete loop control variables */
   if (!skip) {  /* for var from ..., 7.5.0 change */
     fs->bl->relaunchlist = luaK_getlabel(fs);  /* 2.2.0 RC 4 */
@@ -3078,9 +3077,6 @@ static int fornum (LexState *ls, TString *varname, int line, int skip, int base)
   luaK_reserveregs(fs, 1);
   /* 0.30.0, set vm variable c to prevent roundoff errors */
   luaK_codeABx(fs, OP_LOADK, fs->freereg, luaK_numberK(fs, HUGE_VAL));  /* 1.4.0 */
-  luaK_reserveregs(fs, 1);
-  /* 2.30.5, set Kahan-Babuška vm variable ccs */
-  luaK_codeABx(fs, OP_LOADK, fs->freereg, luaK_numberK(fs, HUGE_VAL));
   luaK_reserveregs(fs, 1);
   /* 2.30.5, set internal Kahan-Babuška vm accumulator */
   luaK_codeABx(fs, OP_LOADK, fs->freereg, luaK_numberK(fs, HUGE_VAL));
@@ -3215,9 +3211,8 @@ static void tostat (LexState *ls, int line) {
   new_localvarliteral(ls, "(for limit)", 1);
   new_localvarliteral(ls, "(for step)", 2);
   new_localvarliteral(ls, "(for downto)", 3);  /* 2.3.0 RC 1, `downto' flag */
-  new_localvarliteral(ls, "(for roff)", 4);
-  new_localvarliteral(ls, "(for rkb2)", 5);    /* ccs correction variable #2 (Kahan-Babuška only) */
-  new_localvarliteral(ls, "(for kbaccu)", 6);  /* internal accumulator (Kahan-Babuška only) */
+  new_localvarliteral(ls, "(for roff)", 4);  /* correction variable (Kahan-Naumaier), unused here */
+  new_localvarliteral(ls, "(for accu)", 5);  /* internal uncorrected accumulator, unused here */
   /* grep "FORNUMVARS" if you add or delete loop control variables */
   luaK_codeABx(fs, OP_LOADK, fs->freereg, luaK_numberK(fs, 1));  /* from 1 */
   luaK_reserveregs(fs, 1);
@@ -3230,10 +3225,7 @@ static void tostat (LexState *ls, int line) {
   /* do not use Kahan precision as step is assumed to be an integer, to be re-evaluated in lvm.c/OP_FORPREP */
   luaK_codeABx(fs, OP_LOADK, fs->freereg, luaK_numberK(fs, HUGE_VAL));  /* 1.4.0 */
   luaK_reserveregs(fs, 1);
-  /* 2.30.5, set Kahan-Babuška vm variable ccs */
-  luaK_codeABx(fs, OP_LOADK, fs->freereg, luaK_numberK(fs, HUGE_VAL));
-  luaK_reserveregs(fs, 1);
-  /* 2.30.5, set internal Kahan-Babuška vm accumulator */
+  /* 2.30.5, set internal Kahan-Neumaier vm accumulator */
   luaK_codeABx(fs, OP_LOADK, fs->freereg, luaK_numberK(fs, HUGE_VAL));
   luaK_reserveregs(fs, 1);
   fornumbody(ls, base, line);  /* 1.4.0 */

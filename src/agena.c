@@ -37,6 +37,7 @@
 #include "agnhlps.h"
 #include "llex.h"
 #include "lstate.h"
+#include "prepdefs.h"
 
 static lua_State *globalL = NULL;
 
@@ -253,7 +254,7 @@ static void print_memorystatus (void) {
 }
 
 
-#define l_colourlogo() { \
+#define _l_colourlogo() { \
   l_message(NULL, \
     lua_pushfstring(L, \
     "\n" "\033[31m" AGENA_NAME " \033[36m" AGENA_LOGO " \033[31m" AGENA_EDITION " \033[36m%s\033[00m %s %s " AGENA_LICENCE, \
@@ -261,8 +262,64 @@ static void print_memorystatus (void) {
   ); \
 }
 
-#define l_noncolourlogo() { \
+#define _l_noncolourlogo() { \
   l_message(NULL, lua_pushfstring(L, "\n" AGENA_RELEASE " %s %s %s " AGENA_LICENCE, AGENA_MOTTO, pl, leg)); \
+}
+
+#if defined(__OS2__) || defined(__EMX__)
+  #define AGENA_OS "ArcaOS"
+#elif defined(__DOS__) || defined(MSDOS) || defined(_MSDOS)
+  #define AGENA_OS "DOS"
+#elif defined(_WIN32) || defined(_WIN64)
+  #define AGENA_OS "Windows"
+#elif defined(__sun) || defined(sun)
+  #define AGENA_OS "Solaris"
+#elif defined(__linux__)
+  #if defined(__arm__) || defined(__aarch64__)
+    #define AGENA_OS "Raspberry Pi"
+  #elif defined(__i386__) || defined(__x86_64__)
+    #define AGENA_OS "Intel Linux"
+  #else
+    #define AGENA_OS "Linux"
+  #endif
+#elif defined(__APPLE__)
+  #define AGENA_OS "macOS"
+#else
+  #define AGENA_OS ""
+#endif
+
+#if defined(IS64BIT)
+  #define AGENA_BITS " 64-bit"
+#elif defined(IS32BIT)
+  #define AGENA_BITS " 32-bit"
+#else
+  #define AGENA_BITS ""
+#endif
+
+#define l_colourlogo() { \
+  l_message(NULL, \
+    lua_pushfstring(L, \
+    "\n" \
+    "  \033[31m\\\\\033[00m    \033[36m\\\\\033[00m    Agena " AGENA_EDITION " %s for " AGENA_OS AGENA_BITS " %s %s\n" \
+    "   \033[31m\\\\\033[00m    \033[36m\\\\\033[00m   Copyright " AGENA_LICENCE \
+    "    AGENA \033[0;36m" AGENA_LOGO "\033[00m  " AGENA_BUILDDATE " build. All rights reserved.\n" \
+    "   \033[31m//\033[00m    \033[36m//\033[00m   Procedural programming for science & scripting.\n" \
+    "  \033[31m//\033[00m    \033[36m//\033[00m    End expressions with : to print; type bye to quit.\n", \
+    AGENA_MOTTO, pl, leg) \
+  ); \
+}
+
+#define l_noncolourlogo() { \
+  l_message(NULL, \
+    lua_pushfstring(L, \
+    "\n" \
+    "  \\\\    \\\\    Agena " AGENA_EDITION " %s for " AGENA_OS AGENA_BITS " %s %s\n" \
+    "   \\\\    \\\\   Copyright " AGENA_LICENCE \
+    "    AGENA " AGENA_LOGO "  " AGENA_BUILDDATE " build. All rights reserved.\n" \
+    "   //    //   Procedural programming for science & scripting.\n" \
+    "  //    //    End expressions with : to print; type bye to quit.\n", \
+    AGENA_MOTTO, pl, leg) \
+  ); \
 }
 
 static void print_version (lua_State *L, int mode) {  /* Agena 1.6.12 */

@@ -134,7 +134,7 @@ static void preinit_state (lua_State *L, global_State *g) {
   /* from right to left: &1) print strings in single quotes, &2) print strings in double quotes,
   &4) print strings in backquotes, &8) history, &16) in basic arithmetic, null is zero (default is: no) */
   L->vmsettings = 1;  /* = 0b00000001 */
-  /* from right to left: for-loop adjustment, for loop increment with kahan-ozawa, for loop increment with  kahan-babuska */
+  /* from right to left: for-loop adjustment */
   /* 2.8.6, string literal must be duplicated so that it can be changed with agn_setdigits */
   L->numberformat = tools_strdup(LUA_NUMBER_FMT);
   if (!L->numberformat)

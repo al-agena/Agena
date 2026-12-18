@@ -722,8 +722,6 @@ static int environ_kernel (lua_State *L) {  /* 0.27.0 */
     lua_rawsetstringboolean(L, -1, "gui", agn_getgui(L));
     lua_rawsetstringboolean(L, -1, "history", agn_gethistory(L));  /* 5.2.2 */
     lua_rawsetstringboolean(L, -1, "iso8601", agn_getiso8601(L));
-    lua_rawsetstringboolean(L, -1, "kahanbabuska", agn_getkahanbabuska(L));
-    lua_rawsetstringboolean(L, -1, "kahanozawa", agn_getkahanozawa(L));
     lua_rawsetstringboolean(L, -1, "libnamereset", agn_getlibnamereset(L));
     lua_rawsetstringboolean(L, -1, "longtable", agn_getlongtable(L));
     lua_rawsetstringboolean(L, -1, "promptnewline", agn_getpromptnewline(L));
@@ -933,10 +931,6 @@ static int environ_kernel (lua_State *L) {  /* 0.27.0 */
           processoption(L, agn_setbitwise, i, "signedbits");
         } else if (tools_streq(setting, "foradjust")) {
           processoption(L, agn_setforadjust, i, "foradjust");
-        } else if (tools_streq(setting, "kahanozawa")) {
-          processoption(L, agn_setkahanozawa, i, "kahanozawa");
-        } else if (tools_streq(setting, "kahanbabuska")) {
-          processoption(L, agn_setkahanbabuska, i, "kahanbabuska");
         } else if (tools_streq(setting, "emptyline")) {
           processoption(L, agn_setemptyline, i, "emptyline");
         } else if (tools_streq(setting, "libnamereset")) {  /* 0.32.0 */
@@ -1141,10 +1135,6 @@ static int environ_kernel (lua_State *L) {  /* 0.27.0 */
           lua_pushboolean(L, agn_getiso8601(L));
         else if (tools_streq(setting, "foradjust"))  /* 2.31.0 */
           lua_pushboolean(L, agn_getforadjust(L));
-        else if (tools_streq(setting, "kahanozawa"))  /* 2.2.0 */
-          lua_pushboolean(L, agn_getkahanozawa(L));   /* 2.4.2 */
-        else if (tools_streq(setting, "kahanbabuska"))  /* 2.30.5 */
-          lua_pushboolean(L, agn_getkahanbabuska(L));
         else if (tools_streq(setting, "rthits"))  /* 7.5.4 */
           lua_pushinteger(L, agn_getrthits(L));
         else if (tools_streq(setting, "rtmisses"))  /* 7.5.4 */

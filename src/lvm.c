@@ -3549,32 +3549,40 @@ LUAI_FUNC void agenaV_copy (lua_State *L, const TValue *tbl, StkId idx, Table *s
 
 #define sumup_kahanbabuska(val,x,z,t,c,s,cc,cs,ccs,flag) { \
   if (ttisnumber(val)) { \
+    lua_Number tv; \
     if (flag == LUA_TNIL) flag = LUA_TNUMBER; \
     x = nvalue(val); \
     t[0] = s[0] + x; \
-    c[0] = (fabs(s[0]) >= fabs(x)) ? (s[0] - t[0]) + x : (x - t[0]) + s[0]; \
-    s[0] = t[0]; \
+    tv = t[0]; \
+    c[0] = (fabs(s[0]) >= fabs(x)) ? (s[0] - tv) + x : (x - tv) + s[0]; \
+    s[0] = tv; \
     t[0] = cs[0] + c[0]; \
-    cc[0] = (fabs(cs[0]) >= fabs(c[0])) ? (cs[0] - t[0]) + c[0] : (c[0] - t[0]) + cs[0]; \
-    cs[0] = t[0]; \
-    ccs[0] = ccs[0] + cc[0]; \
+    tv = t[0]; \
+    cc[0] = (fabs(cs[0]) >= fabs(c[0])) ? (cs[0] - tv) + c[0] : (c[0] - tv) + cs[0]; \
+    cs[0] = tv; \
+    ccs[0] += cc[0]; \
   } else if (ttiscomplex(val)) { \
+    lua_Number tv; \
     if (flag == LUA_TNIL || flag == LUA_TNUMBER) flag = LUA_TCOMPLEX; \
     z[0] = complexreal(val); z[1] = compleximag(val); \
     t[0] = s[0] + z[0]; \
-    c[0] = (fabs(s[0]) >= fabs(z[0])) ? (s[0] - t[0]) + z[0] : (z[0] - t[0]) + s[0]; \
-    s[0] = t[0]; \
+    tv = t[0]; \
+    c[0] = (fabs(s[0]) >= fabs(z[0])) ? (s[0] - tv) + z[0] : (z[0] - tv) + s[0]; \
+    s[0] = tv; \
     t[0] = cs[0] + c[0]; \
-    cc[0] = (fabs(cs[0]) >= fabs(c[0])) ? (cs[0] - t[0]) + c[0] : (c[0] - t[0]) + cs[0]; \
-    cs[0] = t[0]; \
-    ccs[0] = ccs[0] + cc[0]; \
+    tv = t[0]; \
+    cc[0] = (fabs(cs[0]) >= fabs(c[0])) ? (cs[0] - tv) + c[0] : (c[0] - tv) + cs[0]; \
+    cs[0] = tv; \
+    ccs[0] += cc[0]; \
     t[1] = s[1] + z[1]; \
-    c[1] = (fabs(s[1]) >= fabs(z[1])) ? (s[1] - t[1]) + z[1] : (z[1] - t[1]) + s[1]; \
-    s[1] = t[1]; \
+    tv = t[1]; \
+    c[1] = (fabs(s[1]) >= fabs(z[1])) ? (s[1] - tv) + z[1] : (z[1] - tv) + s[1]; \
+    s[1] = tv; \
     t[1] = cs[1] + c[1]; \
-    cc[1] = (fabs(cs[1]) >= fabs(c[1])) ? (cs[1] - t[1]) + c[1] : (c[1] - t[1]) + cs[1]; \
-    cs[1] = t[1]; \
-    ccs[1] = ccs[1] + cc[1]; \
+    tv = t[1]; \
+    cc[1] = (fabs(cs[1]) >= fabs(c[1])) ? (cs[1] - tv) + c[1] : (c[1] - tv) + cs[1]; \
+    cs[1] = tv; \
+    ccs[1] += cc[1]; \
   } \
 }
 
@@ -3600,7 +3608,8 @@ LUAI_FUNC void agenaV_sumup (lua_State *L, const TValue *obj, StkId idx, TMS eve
   TValue *val;
   const TValue *tm;
   int i;  /* Agena 1.6.0 */
-  volatile lua_Number s[2], cs[2], ccs[2], t[2], c[2], cc[2], x, z[2];
+  lua_Number s[2], cs[2], ccs[2], c[2], cc[2], x, z[2];  /* 7.13.10 tweak */
+  volatile lua_Number t[2];
   sumup_initvalues(s, t, c, cc, cs, ccs, x, z);
   h = hvalue(obj);
   tm = luaT_gettmbyobj(L, obj, event);
@@ -3630,7 +3639,8 @@ LUAI_FUNC void agenaV_seqsumup (lua_State *L, const TValue *obj, StkId idx, TMS 
   TValue *val;
   const TValue *tm;
   size_t i;  /* Agena 1.6.0 */
-  volatile lua_Number s[2], cs[2], ccs[2], t[2], c[2], cc[2], x, z[2];
+  lua_Number s[2], cs[2], ccs[2], c[2], cc[2], x, z[2];  /* 7.13.10 tweak */
+  volatile lua_Number t[2];
   sumup_initvalues(s, t, c, cc, cs, ccs, x, z);
   h = seqvalue(obj);
   tm = luaT_gettmbyobj(L, obj, event);
@@ -3653,7 +3663,8 @@ LUAI_FUNC void agenaV_regsumup (lua_State *L, const TValue *obj, StkId idx, TMS 
   TValue *val;
   const TValue *tm;
   size_t i;  /* Agena 1.6.0 */
-  volatile lua_Number s[2], cs[2], ccs[2], t[2], c[2], cc[2], x, z[2];
+  lua_Number s[2], cs[2], ccs[2], c[2], cc[2], x, z[2];  /* 7.13.10 tweak */
+  volatile lua_Number t[2];
   sumup_initvalues(s, t, c, cc, cs, ccs, x, z);
   h = regvalue(obj);
   tm = luaT_gettmbyobj(L, obj, event);
@@ -3688,52 +3699,60 @@ LUAI_FUNC void agenaV_regsumup (lua_State *L, const TValue *obj, StkId idx, TMS 
 
 /* Kahan-Babuška summation */
 
-#define qsumup_initvalues(s,p,r,t,c,cc,cs,ccs,x,z) { \
+#define qsumup_initvalues(s,p,r,t,c,cc,cs,ccs,x) { \
   x = 0; \
-  z[0] = p[0] = r[0] = s[0] = t[0] = c[0] = cc[0] = cs[0] = ccs[0] = 0; \
-  z[1] = p[1] = r[1] = s[1] = t[1] = c[1] = cc[1] = cs[1] = ccs[1] = 0; \
+  p[0] = r[0] = s[0] = t[0] = c[0] = cc[0] = cs[0] = ccs[0] = 0; \
+  p[1] = r[1] = s[1] = t[1] = c[1] = cc[1] = cs[1] = ccs[1] = 0; \
 }
 
-#define qsumup_kahanbabuska(val,x,z,p,t,c,s,cc,cs,ccs,flag) { \
+#define qsumup_kahanbabuska(val,x,p,t,c,s,cc,cs,ccs,flag) { \
   if (ttisnumber(val)) { \
+    lua_Number tv, r0, err; \
     if (flag == LUA_TNIL) flag = LUA_TNUMBER; \
     x = nvalue(val); \
-    p[0] = x*x; \
-    r[0] = fma(x, x, -p[0]); \
-    x = p[0] + r[0]; \
-    t[0] = s[0] + x; \
-    c[0] = (fabs(s[0]) >= fabs(x)) ? (s[0] - t[0]) + x : (x - t[0]) + s[0]; \
-    s[0] = t[0]; \
-    t[0] = cs[0] + c[0]; \
-    cc[0] = (fabs(cs[0]) >= fabs(c[0])) ? (cs[0] - t[0]) + c[0] : (c[0] - t[0]) + cs[0]; \
-    cs[0] = t[0]; \
-    ccs[0] = ccs[0] + cc[0]; \
+    p[0] = x * x; \
+    r0 = fma(x, x, -p[0]); \
+    t[0] = s[0] + p[0]; \
+    tv = t[0]; \
+    c[0] = (fabs(s[0]) >= fabs(p[0])) ? (s[0] - tv) + p[0] : (p[0] - tv) + s[0]; \
+    s[0] = tv; \
+    err = c[0] + r0; \
+    t[0] = cs[0] + err; \
+    tv = t[0]; \
+    cc[0] = (fabs(cs[0]) >= fabs(err)) ? (cs[0] - tv) + err : (err - tv) + cs[0]; \
+    cs[0] = tv; \
+    ccs[0] += cc[0]; \
   } else if (ttiscomplex(val)) { \
+    lua_Number tv, y[2], r0, r1, err; \
     if (flag == LUA_TNIL || flag == LUA_TNUMBER) flag = LUA_TCOMPLEX; \
-    lua_Number y[2]; \
     y[0] = complexreal(val); y[1] = compleximag(val); \
     p[0] = y[0]*y[0] - y[1]*y[1]; \
-    r[0] = fma(y[0] + y[1], y[0] - y[1], -p[0]); \
-    z[0] = p[0] + r[0]; \
-    t[0] = s[0] + z[0]; \
-    c[0] = (fabs(s[0]) >= fabs(z[0])) ? (s[0] - t[0]) + z[0] : (z[0] - t[0]) + s[0]; \
-    s[0] = t[0]; \
-    t[0] = cs[0] + c[0]; \
-    cc[0] = (fabs(cs[0]) >= fabs(c[0])) ? (cs[0] - t[0]) + c[0] : (c[0] - t[0]) + cs[0]; \
-    cs[0] = t[0]; \
-    ccs[0] = ccs[0] + cc[0]; \
-    p[1] = 2*y[0]*y[1]; \
-    r[1] = fma(2*y[0], y[1], -p[1]); \
-    z[1] = p[1] + r[1]; \
-    t[1] = s[1] + z[1]; \
-    c[1] = (fabs(s[1]) >= fabs(z[1])) ? (s[1] - t[1]) + z[1] : (z[1] - t[1]) + s[1]; \
-    s[1] = t[1]; \
-    t[1] = cs[1] + c[1]; \
-    cc[1] = (fabs(cs[1]) >= fabs(c[1])) ? (cs[1] - t[1]) + c[1] : (c[1] - t[1]) + cs[1]; \
-    cs[1] = t[1]; \
-    ccs[1] = ccs[1] + cc[1]; \
+    r0 = fma(y[0] + y[1], y[0] - y[1], -p[0]); \
+    t[0] = s[0] + p[0]; \
+    tv = t[0]; \
+    c[0] = (fabs(s[0]) >= fabs(p[0])) ? (s[0] - tv) + p[0] : (p[0] - tv) + s[0]; \
+    s[0] = tv; \
+    err = c[0] + r0; \
+    t[0] = cs[0] + err; \
+    tv = t[0]; \
+    cc[0] = (fabs(cs[0]) >= fabs(err)) ? (cs[0] - tv) + err : (err - tv) + cs[0]; \
+    cs[0] = tv; \
+    ccs[0] += cc[0]; \
+    p[1] = 2 * y[0] * y[1]; \
+    r1 = fma(2 * y[0], y[1], -p[1]); \
+    t[1] = s[1] + p[1]; \
+    tv = t[1]; \
+    c[1] = (fabs(s[1]) >= fabs(p[1])) ? (s[1] - tv) + p[1] : (p[1] - tv) + s[1]; \
+    s[1] = tv; \
+    err = c[1] + r1; \
+    t[1] = cs[1] + err; \
+    tv = t[1]; \
+    cc[1] = (fabs(cs[1]) >= fabs(err)) ? (cs[1] - tv) + err : (err - tv) + cs[1]; \
+    cs[1] = tv; \
+    ccs[1] += cc[1]; \
   } \
 }
+
 
 #define qsumup_finalise sumup_finalise
 
@@ -3743,24 +3762,25 @@ LUAI_FUNC void agenaV_qsumup (lua_State *L, const TValue *obj, StkId idx, int na
   TValue *val;
   const TValue *tm;
   int i;  /* Agena 1.6.0 */
-  volatile lua_Number s[2], cs[2], ccs[2], t[2], c[2], cc[2], x, z[2], p[2], r[2];
+  lua_Number s[2], cs[2], ccs[2], c[2], cc[2], x, p[2], r[2];  /* 7.13.10 tweak */
+  volatile lua_Number t[2];
   lua_lock(L);
   if (nargs == 0)
     luaG_runerror(L, "Error in " LUA_QS ": need at least one argument.", "qsumup");
-  qsumup_initvalues(s, p, r, t, c, cc, cs, ccs, x, z);
+  qsumup_initvalues(s, p, r, t, c, cc, cs, ccs, x);
   h = hvalue(obj);
   if (nargs == 1) {
     if ((tm = fasttm(L, h->metatable, TM_QSUMUP)) == NULL) {  /* no metamethod ? */
       int flag = 0;
       for (i=0; i < h->sizearray; i++) {
         val = &h->array[i];
-        qsumup_kahanbabuska(val, x, z, p, t, c, s, cc, cs, ccs, flag);
+        qsumup_kahanbabuska(val, x, p, t, c, s, cc, cs, ccs, flag);
       }
       for (i -= h->sizearray; i < sizenode(h); i++) {
         key = gnode(h, i);
         if (ttisint(key2tval(key))) {  /* 3.15.3, ignore all non-integral keys in the hash part, behave like addup, mulup */
           val = gval(key);
-          qsumup_kahanbabuska(val, x, z, p, t, c, s, cc, cs, ccs, flag);
+          qsumup_kahanbabuska(val, x, p, t, c, s, cc, cs, ccs, flag);
         }
       }
       qsumup_finalise(idx, s, cs, ccs, flag);
@@ -3781,11 +3801,12 @@ LUAI_FUNC void agenaV_seqqsumup (lua_State *L, const TValue *obj, StkId idx, int
   TValue *val;
   const TValue *tm;
   size_t i;  /* Agena 1.6.0 */
-  volatile lua_Number s[2], cs[2], ccs[2], t[2], c[2], cc[2], x, z[2], p[2], r[2];
+  lua_Number s[2], cs[2], ccs[2], c[2], cc[2], x, p[2], r[2];  /* 7.13.10 tweak */
+  volatile lua_Number t[2];
   lua_lock(L);
   if (nargs == 0)
     luaG_runerror(L, "Error in " LUA_QS ": need at least one argument.", "qsumup");
-  qsumup_initvalues(s, p, r, t, c, cc, cs, ccs, x, z);
+  qsumup_initvalues(s, p, r, t, c, cc, cs, ccs, x);
   h = seqvalue(obj);
   api_check(L, L->top < L->ci->top);
   if (nargs == 1) {
@@ -3793,7 +3814,7 @@ LUAI_FUNC void agenaV_seqqsumup (lua_State *L, const TValue *obj, StkId idx, int
       int flag = 0;
       for (i=0; i < h->size; i++) {
         val = seqitem(h, i);
-        qsumup_kahanbabuska(val, x, z, p, t, c, s, cc, cs, ccs, flag);
+        qsumup_kahanbabuska(val, x, p, t, c, s, cc, cs, ccs, flag);
       }
       qsumup_finalise(idx, s, cs, ccs, flag);
     } else if (ttisfunction(tm))
@@ -3816,11 +3837,12 @@ LUAI_FUNC void agenaV_regqsumup (lua_State *L, const TValue *obj, StkId idx, int
   TValue *val;
   const TValue *tm;
   size_t i;  /* Agena 1.6.0 */
-  volatile lua_Number s[2], cs[2], ccs[2], t[2], c[2], cc[2], x, z[2], p[2], r[2];
+  lua_Number s[2], cs[2], ccs[2], c[2], cc[2], x, p[2], r[2];  /* 7.13.10 tweak */
+  volatile lua_Number t[2];
   lua_lock(L);
   if (nargs == 0)
     luaG_runerror(L, "Error in " LUA_QS ": need at least one argument.", "qsumup");
-  qsumup_initvalues(s, p, r, t, c, cc, cs, ccs, x, z);
+  qsumup_initvalues(s, p, r, t, c, cc, cs, ccs, x);
   h = regvalue(obj);
   api_check(L, L->top < L->ci->top);
   if (nargs == 1) {
@@ -3828,7 +3850,7 @@ LUAI_FUNC void agenaV_regqsumup (lua_State *L, const TValue *obj, StkId idx, int
       int flag = 0;
       for (i=0; i < h->top; i++) {
         val = seqitem(h, i);
-        qsumup_kahanbabuska(val, x, z, p, t, c, s, cc, cs, ccs, flag);
+        qsumup_kahanbabuska(val, x, p, t, c, s, cc, cs, ccs, flag);
       }
       qsumup_finalise(idx, s, cs, ccs, flag);
     } else if (ttisfunction(tm))
@@ -3846,61 +3868,57 @@ LUAI_FUNC void agenaV_regqsumup (lua_State *L, const TValue *obj, StkId idx, int
 
 #define qsumup_initvalues_div qsumup_initvalues
 
-#define qsumup_kahanbabuska_div(val,x,z,d,p,t,c,s,cc,cs,ccs,flag) { \
+#define qsumup_kahanbabuska_div(val,x,d,p,t,c,s,cc,cs,ccs,flag) { \
   if (ttisnumber(val)) { \
+    lua_Number tv, r0, err; \
     if (flag == LUA_TNIL) flag = LUA_TNUMBER; \
     x = nvalue(val); \
-    if (d == 0.0) { \
-      p[0] = AGN_NAN; \
-      r[0] = AGN_NAN; \
-    } else { \
-      p[0] = (x/d)*x; \
-      r[0] = fma(x/d, x, -p[0]); \
-    } \
-    x = p[0] + r[0]; \
-    t[0] = s[0] + x; \
-    c[0] = (fabs(s[0]) >= fabs(x)) ? (s[0] - t[0]) + x : (x - t[0]) + s[0]; \
-    s[0] = t[0]; \
-    t[0] = cs[0] + c[0]; \
-    cc[0] = (fabs(cs[0]) >= fabs(c[0])) ? (cs[0] - t[0]) + c[0] : (c[0] - t[0]) + cs[0]; \
-    cs[0] = t[0]; \
-    ccs[0] = ccs[0] + cc[0]; \
+    const lua_Number q = x / d; \
+    p[0] = q * x; \
+    r0 = fma(q, x, -p[0]); \
+    t[0] = s[0] + p[0]; \
+    tv = t[0]; \
+    c[0] = (fabs(s[0]) >= fabs(p[0])) ? (s[0] - tv) + p[0] : (p[0] - tv) + s[0]; \
+    s[0] = tv; \
+    err = c[0] + r0; \
+    t[0] = cs[0] + err; \
+    tv = t[0]; \
+    cc[0] = (fabs(cs[0]) >= fabs(err)) ? (cs[0] - tv) + err : (err - tv) + cs[0]; \
+    cs[0] = tv; \
+    ccs[0] += cc[0]; \
   } else if (ttiscomplex(val)) { \
-    lua_Number y[2]; \
+    lua_Number tv, y[2], r0, r1, err; \
     if (flag == LUA_TNIL || flag == LUA_TNUMBER) flag = LUA_TCOMPLEX; \
     y[0] = complexreal(val); y[1] = compleximag(val); \
-    if (d == 0.0) { \
-      p[0] = AGN_NAN; \
-      r[0] = AGN_NAN; \
-    } else { \
-      p[0] = (y[0]*y[0] - y[1]*y[1])/d; \
-      r[0] = fma((y[0] + y[1])/d, (y[0] - y[1]), -p[0]); \
-    } \
-    z[0] = p[0] + r[0]; \
-    t[0] = s[0] + z[0]; \
-    c[0] = (fabs(s[0]) >= fabs(z[0])) ? (s[0] - t[0]) + z[0] : (z[0] - t[0]) + s[0]; \
-    s[0] = t[0]; \
-    t[0] = cs[0] + c[0]; \
-    cc[0] = (fabs(cs[0]) >= fabs(c[0])) ? (cs[0] - t[0]) + c[0] : (c[0] - t[0]) + cs[0]; \
-    cs[0] = t[0]; \
-    ccs[0] = ccs[0] + cc[0]; \
-    if (d == 0.0) { \
-      p[1] = AGN_NAN; \
-      r[1] = AGN_NAN; \
-    } else { \
-      p[1] = 2*y[0]*y[1]/d; \
-      r[1] = fma(2*y[0]/d, y[1], -p[1]); \
-    } \
-    z[1] = p[1] + r[1]; \
-    t[1] = s[1] + z[1]; \
-    c[1] = (fabs(s[1]) >= fabs(z[1])) ? (s[1] - t[1]) + z[1] : (z[1] - t[1]) + s[1]; \
-    s[1] = t[1]; \
-    t[1] = cs[1] + c[1]; \
-    cc[1] = (fabs(cs[1]) >= fabs(c[1])) ? (cs[1] - t[1]) + c[1] : (c[1] - t[1]) + cs[1]; \
-    cs[1] = t[1]; \
-    ccs[1] = ccs[1] + cc[1]; \
+    const lua_Number qr = (y[0] + y[1]) / d; \
+    const lua_Number qd = y[0] - y[1]; \
+    p[0] = qr * qd; \
+    r0 = fma(qr, qd, -p[0]); \
+    t[0] = s[0] + p[0]; \
+    tv = t[0]; \
+    c[0] = (fabs(s[0]) >= fabs(p[0])) ? (s[0] - tv) + p[0] : (p[0] - tv) + s[0]; \
+    s[0] = tv; \
+    err = c[0] + r0; \
+    t[0] = cs[0] + err; \
+    tv = t[0]; \
+    cc[0] = (fabs(cs[0]) >= fabs(err)) ? (cs[0] - tv) + err : (err - tv) + cs[0]; \
+    cs[0] = tv; \
+    ccs[0] += cc[0]; \
+    const lua_Number qi = (2 * y[0]) / d; \
+    p[1] = qi * y[1]; \
+    r1 = fma(qi, y[1], -p[1]); \
+    t[1] = s[1] + p[1]; \
+    tv = t[1]; \
+    c[1] = (fabs(s[1]) >= fabs(p[1])) ? (s[1] - tv) + p[1] : (p[1] - tv) + s[1]; \
+    s[1] = tv; \
+    err = c[1] + r1; \
+    t[1] = cs[1] + err; \
+    tv = t[1]; \
+    cc[1] = (fabs(cs[1]) >= fabs(err)) ? (cs[1] - tv) + err : (err - tv) + cs[1]; \
+    cs[1] = tv; \
+    ccs[1] += cc[1]; \
   } \
-}
+}    
 
 #define qsumup_finalise_div sumup_finalise
 
@@ -3920,7 +3938,7 @@ static lua_Number aux_getstructuresize (lua_State *L, const TValue *obj, StkId i
     }
     default: {
       luaG_runerror(L, "Error in " LUA_QS ": table, sequence, register or userdata expected, got %s.",
-        "addup", luaT_typenames[(int)ttype(idx)]);
+        "qsumup", luaT_typenames[(int)ttype(idx)]);
     }
   }
   return -1;
@@ -3932,7 +3950,8 @@ LUAI_FUNC void agenaV_qsumup_div (lua_State *L, const TValue *obj, StkId idx, lu
   TValue *val;
   const TValue *tm;
   int i;  /* Agena 1.6.0 */
-  volatile lua_Number s[2], cs[2], ccs[2], t[2], c[2], cc[2], x, z[2], p[2], r[2];
+  lua_Number s[2], cs[2], ccs[2], c[2], cc[2], x, p[2], r[2];  /* 7.13.10 tweak */
+  volatile lua_Number t[2];
   lua_lock(L);
   if (tools_isnan(d) || d == 0)  /* determine structure size automatically */
     d = aux_getstructuresize(L, obj, idx);
@@ -3940,19 +3959,19 @@ LUAI_FUNC void agenaV_qsumup_div (lua_State *L, const TValue *obj, StkId idx, lu
     lua_unlock(L);
     luaG_runerror(L, "Error in " LUA_QS ": %s is empty or 2nd argument is zero.", "qsumup", luaT_typenames[(int)ttype(idx)]);
   }
-  qsumup_initvalues_div(s, p, r, t, c, cc, cs, ccs, x, z);
+  qsumup_initvalues_div(s, p, r, t, c, cc, cs, ccs, x);
   h = hvalue(obj);
   if ((tm = fasttm(L, h->metatable, TM_QSUMUP)) == NULL) {  /* no metamethod ? */
     int flag = 0;
     for (i=0; i < h->sizearray; i++) {
       val = &h->array[i];
-      qsumup_kahanbabuska_div(val, x, z, d, p, t, c, s, cc, cs, ccs, flag);
+      qsumup_kahanbabuska_div(val, x, d, p, t, c, s, cc, cs, ccs, flag);
     }
     for (i -= h->sizearray; i < sizenode(h); i++) {
       key = gnode(h, i);
       if (ttisint(key2tval(key))) {  /* 3.15.3, ignore all non-integral keys in the hash part, behave like addup, mulup */
         val = gval(key);
-        qsumup_kahanbabuska_div(val, x, z, d, p, t, c, s, cc, cs, ccs, flag);
+        qsumup_kahanbabuska_div(val, x, d, p, t, c, s, cc, cs, ccs, flag);
       }
     }
     qsumup_finalise_div(idx, s, cs, ccs, flag);
@@ -3969,7 +3988,8 @@ LUAI_FUNC void agenaV_seqqsumup_div (lua_State *L, const TValue *obj, StkId idx,
   TValue *val;
   const TValue *tm;
   size_t i;  /* Agena 1.6.0 */
-  volatile lua_Number s[2], cs[2], ccs[2], t[2], c[2], cc[2], x, z[2], p[2], r[2];
+  lua_Number s[2], cs[2], ccs[2], c[2], cc[2], x, p[2], r[2];  /* 7.13.10 tweak */
+  volatile lua_Number t[2];
   lua_lock(L);
   if (tools_isnan(d) || d == 0)  /* determine structure size automatically */
     d = aux_getstructuresize(L, obj, idx);
@@ -3977,14 +3997,14 @@ LUAI_FUNC void agenaV_seqqsumup_div (lua_State *L, const TValue *obj, StkId idx,
     lua_unlock(L);
     luaG_runerror(L, "Error in " LUA_QS ": %s is empty or 2nd argument is zero.", "qsumup", luaT_typenames[(int)ttype(idx)]);
   }
-  qsumup_initvalues_div(s, p, r, t, c, cc, cs, ccs, x, z);
+  qsumup_initvalues_div(s, p, r, t, c, cc, cs, ccs, x);
   h = seqvalue(obj);
   api_check(L, L->top < L->ci->top);
   if ((tm = fasttm(L, h->metatable, TM_QSUMUP)) == NULL) {  /* no metamethod ? */
     int flag = 0;
     for (i=0; i < h->size; i++) {
       val = seqitem(h, i);
-      qsumup_kahanbabuska_div(val, x, z, d, p, t, c, s, cc, cs, ccs, flag);
+      qsumup_kahanbabuska_div(val, x, d, p, t, c, s, cc, cs, ccs, flag);
     }
     qsumup_finalise_div(idx, s, cs, ccs, flag);
   } else if (ttisfunction(tm))
@@ -4000,7 +4020,8 @@ LUAI_FUNC void agenaV_regqsumup_div (lua_State *L, const TValue *obj, StkId idx,
   TValue *val;
   const TValue *tm;
   size_t i;  /* Agena 1.6.0 */
-  volatile lua_Number s[2], cs[2], ccs[2], t[2], c[2], cc[2], x, z[2], p[2], r[2];
+  lua_Number s[2], cs[2], ccs[2], c[2], cc[2], x, p[2], r[2];  /* 7.13.10 tweak */
+  volatile lua_Number t[2];
   lua_lock(L);
   if (tools_isnan(d) || d == 0)  /* determine structure size automatically */
     d = aux_getstructuresize(L, obj, idx);
@@ -4008,14 +4029,14 @@ LUAI_FUNC void agenaV_regqsumup_div (lua_State *L, const TValue *obj, StkId idx,
     lua_unlock(L);
     luaG_runerror(L, "Error in " LUA_QS ": %s is empty or 2nd argument is zero.", "qsumup", luaT_typenames[(int)ttype(idx)]);
   }
-  qsumup_initvalues_div(s, p, r, t, c, cc, cs, ccs, x, z);
+  qsumup_initvalues_div(s, p, r, t, c, cc, cs, ccs, x);
   h = regvalue(obj);
   api_check(L, L->top < L->ci->top);
   if ((tm = fasttm(L, h->metatable, TM_QSUMUP)) == NULL) {  /* no metamethod ? */
     int flag = 0;
     for (i=0; i < h->top; i++) {
       val = regitem(h, i);
-      qsumup_kahanbabuska_div(val, x, z, d, p, t, c, s, cc, cs, ccs, flag);
+      qsumup_kahanbabuska_div(val, x, d, p, t, c, s, cc, cs, ccs, flag);
     }
     qsumup_finalise_div(idx, s, cs, ccs, flag);
   } else if (ttisfunction(tm))
@@ -5177,36 +5198,44 @@ LUAI_FUNC void agenaV_foreach (lua_State *L, StkId idx, int nargs) {
 
 #define addup_kahanbabuska_div(val,x,z,d,t,c,s,cc,cs,ccs,flag) { \
   if (ttisnumber(val)) { \
+    lua_Number tv; \
     if (flag == LUA_TNIL) flag = LUA_TNUMBER; \
-    x = (d == 0.0) ? AGN_NAN : nvalue(val)/d; \
+    x = (d == 0.0) ? AGN_NAN : nvalue(val) / d; \
     t[0] = s[0] + x; \
-    c[0] = (fabs(s[0]) >= fabs(x)) ? (s[0] - t[0]) + x : (x - t[0]) + s[0]; \
-    s[0] = t[0]; \
+    tv = t[0]; \
+    c[0] = (fabs(s[0]) >= fabs(x)) ? (s[0] - tv) + x : (x - tv) + s[0]; \
+    s[0] = tv; \
     t[0] = cs[0] + c[0]; \
-    cc[0] = (fabs(cs[0]) >= fabs(c[0])) ? (cs[0] - t[0]) + c[0] : (c[0] - t[0]) + cs[0]; \
-    cs[0] = t[0]; \
-    ccs[0] = ccs[0] + cc[0]; \
+    tv = t[0]; \
+    cc[0] = (fabs(cs[0]) >= fabs(c[0])) ? (cs[0] - tv) + c[0] : (c[0] - tv) + cs[0]; \
+    cs[0] = tv; \
+    ccs[0] += cc[0]; \
   } else if (ttiscomplex(val)) { \
+    lua_Number tv; \
     if (flag == LUA_TNIL || flag == LUA_TNUMBER) flag = LUA_TCOMPLEX; \
     if (d == 0.0) { \
       z[0] = AGN_NAN; z[1] = AGN_NAN; \
     } else { \
-      z[0] = complexreal(val)/d; z[1] = compleximag(val)/d; \
+      z[0] = complexreal(val) / d; z[1] = compleximag(val) / d; \
     } \
     t[0] = s[0] + z[0]; \
-    c[0] = (fabs(s[0]) >= fabs(z[0])) ? (s[0] - t[0]) + z[0] : (z[0] - t[0]) + s[0]; \
-    s[0] = t[0]; \
+    tv = t[0]; \
+    c[0] = (fabs(s[0]) >= fabs(z[0])) ? (s[0] - tv) + z[0] : (z[0] - tv) + s[0]; \
+    s[0] = tv; \
     t[0] = cs[0] + c[0]; \
-    cc[0] = (fabs(cs[0]) >= fabs(c[0])) ? (cs[0] - t[0]) + c[0] : (c[0] - t[0]) + cs[0]; \
-    cs[0] = t[0]; \
-    ccs[0] = ccs[0] + cc[0]; \
+    tv = t[0]; \
+    cc[0] = (fabs(cs[0]) >= fabs(c[0])) ? (cs[0] - tv) + c[0] : (c[0] - tv) + cs[0]; \
+    cs[0] = tv; \
+    ccs[0] += cc[0]; \
     t[1] = s[1] + z[1]; \
-    c[1] = (fabs(s[1]) >= fabs(z[1])) ? (s[1] - t[1]) + z[1] : (z[1] - t[1]) + s[1]; \
-    s[1] = t[1]; \
+    tv = t[1]; \
+    c[1] = (fabs(s[1]) >= fabs(z[1])) ? (s[1] - tv) + z[1] : (z[1] - tv) + s[1]; \
+    s[1] = tv; \
     t[1] = cs[1] + c[1]; \
-    cc[1] = (fabs(cs[1]) >= fabs(c[1])) ? (cs[1] - t[1]) + c[1] : (c[1] - t[1]) + cs[1]; \
-    cs[1] = t[1]; \
-    ccs[1] = ccs[1] + cc[1]; \
+    tv = t[1]; \
+    cc[1] = (fabs(cs[1]) >= fabs(c[1])) ? (cs[1] - tv) + c[1] : (c[1] - tv) + cs[1]; \
+    cs[1] = tv; \
+    ccs[1] += cc[1]; \
   } \
 }
 
@@ -5218,7 +5247,8 @@ LUAI_FUNC void agenaV_addup_sumup_div (lua_State *L, const TValue *obj, StkId id
   TValue *val;
   const TValue *tm;
   int i;
-  volatile lua_Number s[2], cs[2], ccs[2], t[2], c[2], cc[2], x, z[2];
+  lua_Number s[2], cs[2], ccs[2], c[2], cc[2], x, z[2];
+  volatile lua_Number t[2];
   sumup_initvalues(s, t, c, cc, cs, ccs, x, z);
   h = hvalue(obj);
   tm = luaT_gettmbyobj(L, obj, TM_SUMUP);
@@ -5245,7 +5275,8 @@ LUAI_FUNC void agenaV_addup_seqsumup_div (lua_State *L, const TValue *obj, StkId
   TValue *val;
   const TValue *tm;
   size_t i;  /* Agena 1.6.0 */
-  volatile lua_Number s[2], cs[2], ccs[2], t[2], c[2], cc[2], x, z[2];
+  lua_Number s[2], cs[2], ccs[2], c[2], cc[2], x, z[2];
+  volatile lua_Number t[2];
   sumup_initvalues(s, t, c, cc, cs, ccs, x, z);
   h = seqvalue(obj);
   tm = luaT_gettmbyobj(L, obj, TM_SUMUP);
@@ -5265,7 +5296,8 @@ LUAI_FUNC void agenaV_addup_regsumup_div (lua_State *L, const TValue *obj, StkId
   TValue *val;
   const TValue *tm;
   size_t i;  /* Agena 1.6.0 */
-  volatile lua_Number s[2], cs[2], ccs[2], t[2], c[2], cc[2], x, z[2];
+  lua_Number s[2], cs[2], ccs[2], c[2], cc[2], x, z[2];
+  volatile lua_Number t[2];
   sumup_initvalues(s, t, c, cc, cs, ccs, x, z);
   h = regvalue(obj);
   tm = luaT_gettmbyobj(L, obj, TM_SUMUP);
@@ -5282,14 +5314,17 @@ LUAI_FUNC void agenaV_addup_regsumup_div (lua_State *L, const TValue *obj, StkId
 
 #define addup_kahanbabuska_pmoment(val,x,n,p,mu,t,c,s,cc,cs,ccs,flag) { \
   if (ttisnumber(val)) { \
-    x = tools_intpow(nvalue(val) - mu, p)/n; \
+    lua_Number tv; \
+    x = tools_intpow(nvalue(val) - mu, p) / n; \
     t = s + x; \
-    c = (fabs(s) >= fabs(x)) ? (s - t) + x : (x - t) + s; \
-    s = t; \
+    tv = t; \
+    c = (fabs(s) >= fabs(x)) ? (s - tv) + x : (x - tv) + s; \
+    s = tv; \
     t = cs + c; \
-    cc = (fabs(cs) >= fabs(c)) ? (cs - t) + c : (c - t) + cs; \
-    cs = t; \
-    ccs = ccs + cc; \
+    tv = t; \
+    cc = (fabs(cs) >= fabs(c)) ? (cs - tv) + c : (c - tv) + cs; \
+    cs = tv; \
+    ccs += cc; \
     flag = 1; \
   } \
 }
@@ -5300,8 +5335,8 @@ void addup_sumup_pmoment (lua_State *L, const TValue *obj, StkId idx, lua_Number
   TValue *val;
   const TValue *tm;
   int i;
-  volatile lua_Number s, cs, ccs, t, c, cc, x;
-  s = cs = ccs = 0;
+  lua_Number s = 0.0, cs = 0.0, ccs = 0.0, c, cc, x;
+  volatile lua_Number t;
   h = hvalue(obj);
   tm = luaT_gettmbyobj(L, obj, TM_SUMUP);
   if (ttisnil(tm)) {  /* no metamethod ? */
@@ -5331,8 +5366,8 @@ void addup_seqsumup_pmoment (lua_State *L, const TValue *obj, StkId idx, lua_Num
   TValue *val;
   const TValue *tm;
   size_t i;  /* Agena 1.6.0 */
-  volatile lua_Number s, cs, ccs, t, c, cc, x;
-  s = cs = ccs = 0;
+  lua_Number s = 0.0, cs = 0.0, ccs = 0.0, c, cc, x;
+  volatile lua_Number t;
   h = seqvalue(obj);
   tm = luaT_gettmbyobj(L, obj, TM_SUMUP);
   if (ttisnil(tm)) {  /* no metamethod ? */
@@ -5355,8 +5390,8 @@ void addup_regsumup_pmoment (lua_State *L, const TValue *obj, StkId idx, lua_Num
   TValue *val;
   const TValue *tm;
   size_t i;  /* Agena 1.6.0 */
-  volatile lua_Number s, cs, ccs, t, c, cc, x;
-  s = cs = ccs = 0;
+  lua_Number s = 0.0, cs = 0.0, ccs = 0.0, c, cc, x;
+  volatile lua_Number t;
   h = regvalue(obj);
   tm = luaT_gettmbyobj(L, obj, TM_SUMUP);
   if (ttisnil(tm)) {  /* no metamethod ? */
@@ -5374,63 +5409,9 @@ void addup_regsumup_pmoment (lua_State *L, const TValue *obj, StkId idx, lua_Num
     call_binTM(L, obj, luaO_nilobject, idx, TM_SUMUP);
 }
 
-
 #define addup_kahanbabuska_fn(val,x,t,c,s,cc,cs,ccs,flag,arg) { \
-  if (ttisnumber(val)) { \
-    if (flag == LUA_TNIL) flag = LUA_TNUMBER; \
-    x = nvalue(val); \
-    t[0] = s[0] + x; \
-    c[0] = (fabs(s[0]) >= fabs(x)) ? (s[0] - t[0]) + x : (x - t[0]) + s[0]; \
-    s[0] = t[0]; \
-    t[0] = cs[0] + c[0]; \
-    cc[0] = (fabs(cs[0]) >= fabs(c[0])) ? (cs[0] - t[0]) + c[0] : (c[0] - t[0]) + cs[0]; \
-    cs[0] = t[0]; \
-    ccs[0] = ccs[0] + cc[0]; \
-  } else if (ttistrue(val) && ttisnumber(arg)) { \
-    if (flag == LUA_TNIL) flag = LUA_TNUMBER; \
-    x = nvalue(arg); \
-    t[0] = s[0] + x; \
-    c[0] = (fabs(s[0]) >= fabs(x)) ? (s[0] - t[0]) + x : (x - t[0]) + s[0]; \
-    s[0] = t[0]; \
-    t[0] = cs[0] + c[0]; \
-    cc[0] = (fabs(cs[0]) >= fabs(c[0])) ? (cs[0] - t[0]) + c[0] : (c[0] - t[0]) + cs[0]; \
-    cs[0] = t[0]; \
-    ccs[0] = ccs[0] + cc[0]; \
-  } else if (ttiscomplex(val)) { \
-    if (flag == LUA_TNIL || flag == LUA_TNUMBER) flag = LUA_TCOMPLEX; \
-    z[0] = complexreal(val); z[1] = compleximag(val); \
-    t[0] = s[0] + z[0]; \
-    c[0] = (fabs(s[0]) >= fabs(z[0])) ? (s[0] - t[0]) + z[0] : (z[0] - t[0]) + s[0]; \
-    s[0] = t[0]; \
-    t[0] = cs[0] + c[0]; \
-    cc[0] = (fabs(cs[0]) >= fabs(c[0])) ? (cs[0] - t[0]) + c[0] : (c[0] - t[0]) + cs[0]; \
-    cs[0] = t[0]; \
-    ccs[0] = ccs[0] + cc[0]; \
-    t[1] = s[1] + z[1]; \
-    c[1] = (fabs(s[1]) >= fabs(z[1])) ? (s[1] - t[1]) + z[1] : (z[1] - t[1]) + s[1]; \
-    s[1] = t[1]; \
-    t[1] = cs[1] + c[1]; \
-    cc[1] = (fabs(cs[1]) >= fabs(c[1])) ? (cs[1] - t[1]) + c[1] : (c[1] - t[1]) + cs[1]; \
-    cs[1] = t[1]; \
-    ccs[1] = ccs[1] + cc[1]; \
-  } else if (ttistrue(val) && ttiscomplex(arg)) { \
-    if (flag == LUA_TNIL || flag == LUA_TNUMBER) flag = LUA_TCOMPLEX; \
-    z[0] = complexreal(arg); z[1] = compleximag(arg); \
-    t[0] = s[0] + z[0]; \
-    c[0] = (fabs(s[0]) >= fabs(z[0])) ? (s[0] - t[0]) + z[0] : (z[0] - t[0]) + s[0]; \
-    s[0] = t[0]; \
-    t[0] = cs[0] + c[0]; \
-    cc[0] = (fabs(cs[0]) >= fabs(c[0])) ? (cs[0] - t[0]) + c[0] : (c[0] - t[0]) + cs[0]; \
-    cs[0] = t[0]; \
-    ccs[0] = ccs[0] + cc[0]; \
-    t[1] = s[1] + z[1]; \
-    c[1] = (fabs(s[1]) >= fabs(z[1])) ? (s[1] - t[1]) + z[1] : (z[1] - t[1]) + s[1]; \
-    s[1] = t[1]; \
-    t[1] = cs[1] + c[1]; \
-    cc[1] = (fabs(cs[1]) >= fabs(c[1])) ? (cs[1] - t[1]) + c[1] : (c[1] - t[1]) + cs[1]; \
-    cs[1] = t[1]; \
-    ccs[1] = ccs[1] + cc[1]; \
-  } \
+  const TValue *_src = ttistrue(val) ? (arg) : (val); \
+  sumup_kahanbabuska(_src, x, z, t, c, s, cc, cs, ccs, flag); \
 }
 
 void agenaV_addup (lua_State *L, const TValue *obj, StkId idx, int nargs) {  /* 3.6.0 */
@@ -5595,7 +5576,8 @@ quit:
       const TValue *tm;
       Node *key;
       TValue *val;
-      volatile lua_Number s[2], cs[2], ccs[2], t[2], c[2], cc[2], x, z[2];
+      lua_Number s[2], cs[2], ccs[2], c[2], cc[2], x, z[2];
+      volatile lua_Number t[2];
       sumup_initvalues(s, t, c, cc, cs, ccs, x, z);
       flag = LUA_TNIL;
       result = savestack(L, idx);  /* the following function calls may change the stack */
@@ -5611,16 +5593,18 @@ quit:
         api_check(L, L->top < L->ci->top);
         for (i=0; i < h->sizearray; i++) {
           val = &h->array[i];
-          if (ttisnotnil(val)) {
+          if (ttisnotnil(val)) {  /* 7.13.10 patch */
+            TValue elem;
+            setobj(L, &elem, val);  /* safe copy in case callback resizes table h */
             luaD_checkstack(L, nargs);
-            setobj2s(L, L->top, idx);  /* push function */
-            setobj2s(L, L->top + 1, val);  /* 1st argument */
+            setobj2s(L, L->top, idx);      /* push function */
+            setobj2s(L, L->top + 1, &elem); /* 1st argument */
             for (j=2; j < nargs; j++) setobj2s(L, L->top + j, idx + j);
             L->top += nargs;
             luaD_call(L, L->top - nargs, 1, 0);
-            addup_kahanbabuska_fn(s2v(L->top - 1), x, t, c, s, cc, cs, ccs, flag, val);
+            addup_kahanbabuska_fn(s2v(L->top - 1), x, t, c, s, cc, cs, ccs, flag, &elem);
             L->top--;
-          }  /* of if */
+          }
         }  /* of for i */
         for (i -= h->sizearray; i < sizenode(h); i++) {
           key = gnode(h, i);
@@ -5917,11 +5901,9 @@ void agenaV_percentchange (lua_State *L, StkId idxa, StkId idxb, StkId idxc) {
 
 /* @ operator, 2.2.0, 20.05.2014, fixed 2.2.5: Agena crashed if larger structures have been processed. Rewritten 2.29.3;
    3.17.5 security fix by re-introducing the safe version of 3.2.1 and earlier that uses the `map` function, does not
-   iterate over a structure and call the mapping function directly as this changes the stack. */
+   iterate over a structure and call the mapping function directly as this changes the stack. 
+   7.13.10 direct VM implementation by Gemini AI using Agena lapi.c code */
 
-/* Unfortunately, we cannot directly iterate through a structure and each time call the mapping or selection function in the VM
-   as this will sometimes caused invalid read attempts into free'd memory. Thus we have to use the `map` and `select` functions.
-   2.29.3 */
 #define pushandcall(L,procname) { \
   api_check(L, L->top < L->ci->top); \
   luaD_checkstack(L, 3); \
@@ -6050,41 +6032,299 @@ static void agenaV_map (lua_State *L, const TValue *idxb, const TValue *idxc, St
   checkstack2(L, 2 + ttisfunction(idxc), "Error in ", "`vmmap` function", "@");  /* 3.17.6 security fuse */
   result = savestack(L, idxa);  /* the following function calls may change the stack */
   if (ttistable(idxc)) {
-    pushandcall(L, "vmmap");
-    /* move new structure to final position */
-    returnresult(L, result, res);
+    Table *t, *newtable;
+    TValue *oldval;
+    size_t i;
+    ptrdiff_t base_off;
+    lua_lock(L);
+    /* Anchor idxb (base+0), idxc (base+1), and newtable (base+2) on the stack */
+    luaD_checkstack(L, 6);
+    base_off = savestack(L, L->top);
+    setobj2s(L, L->top, idxb);
+    setobj2s(L, L->top + 1, idxc);
+    t = hvalue(idxc);
+    newtable = luaH_new(L, t->sizearray, sizenode(t));
+    sethvalue(L, L->top + 2, newtable);
+    L->top += 3;
+    /* 1. Array part */
+    for (i = 0; i < t->sizearray; i++) {
+      StkId base = restorestack(L, base_off);
+      t = hvalue(base + 1);
+      if (ttisnotnil(&t->array[i])) {
+        luaD_checkstack(L, 3);
+        base = restorestack(L, base_off);
+        t = hvalue(base + 1);
+        setobj2s(L, L->top, base);               /* push function */
+        setobj2s(L, L->top + 1, &t->array[i]);   /* 1st argument */
+        L->top += 2;
+        luaD_call(L, L->top - 2, 1, 0);
+        base = restorestack(L, base_off);
+        newtable = hvalue(base + 2);
+        setobj2t(L, &newtable->array[i], L->top - 1);
+        luaC_barriert(L, newtable, L->top - 1);
+        L->top--;
+      }
+    }
+    /* 2. Hash part */
+    t = hvalue(restorestack(L, base_off) + 1);
+    for (i = 0; i < sizenode(t); i++) {
+      StkId base = restorestack(L, base_off);
+      t = hvalue(base + 1);
+      if (ttisnotnil(gval(gnode(t, i)))) {
+        luaD_checkstack(L, 3);
+        base = restorestack(L, base_off);
+        t = hvalue(base + 1);
+        setobj2s(L, L->top, base);                        /* push function */
+        setobj2s(L, L->top + 1, gval(gnode(t, i)));       /* 1st argument */
+        L->top += 2;
+        luaD_call(L, L->top - 2, 1, 0);
+        base = restorestack(L, base_off);
+        newtable = hvalue(base + 2);
+        t = hvalue(base + 1);
+        setobj2s(L, L->top, key2tval(gnode(t, i)));       /* push key */
+        oldval = luaH_set(L, newtable, L->top);
+        setobj2t(L, oldval, L->top - 1);
+        luaC_barriert(L, newtable, L->top - 1);
+        L->top--;
+      }
+    }
+    /* 3. Pop all 3 anchored slots and store result */
+    {
+      StkId base = restorestack(L, base_off);
+      newtable = hvalue(base + 2);
+      t = hvalue(base + 1);
+      L->top -= 3;
+      res = restorestack(L, result);
+      sethvalue(L, res, newtable);
+      agenaV_setmetatable(L, res, t->metatable, 0);
+      agenaV_setutype(L, res, t->type);
+    }
+    lua_unlock(L);
+
   } else if (ttisseq(idxc)) {
-    pushandcall(L, "vmmap");
-    /* move new structure to final position */
-    returnresult(L, result, res);
+    Seq *t, *newseq;
+    size_t i;
+    ptrdiff_t base_off;
+    lua_lock(L);
+    luaD_checkstack(L, 6);
+    base_off = savestack(L, L->top);
+    setobj2s(L, L->top, idxb);
+    setobj2s(L, L->top + 1, idxc);
+    t = seqvalue(idxc);
+    newseq = agnSeq_new(L, t->size);
+    setseqvalue(L, L->top + 2, newseq);
+    L->top += 3;
+    for (i = 0; i < t->size; i++) {
+      StkId base;
+      luaD_checkstack(L, 3);
+      base = restorestack(L, base_off);
+      t = seqvalue(base + 1);
+      setobj2s(L, L->top, base);               /* push function */
+      setobj2s(L, L->top + 1, seqitem(t, i));  /* 1st argument */
+      L->top += 2;
+      luaD_call(L, L->top - 2, 1, 0);
+      base = restorestack(L, base_off);
+      newseq = seqvalue(base + 2);
+      agnSeq_seti(L, newseq, i + 1, L->top - 1);
+      luaC_barrierseq(L, newseq, L->top - 1);
+      L->top--;
+    }
+    {
+      StkId base = restorestack(L, base_off);
+      newseq = seqvalue(base + 2);
+      t = seqvalue(base + 1);
+      L->top -= 3;
+      res = restorestack(L, result);
+      setseqvalue(L, res, newseq);
+      agenaV_setmetatable(L, res, t->metatable, 0);
+      agenaV_setutype(L, res, t->type);
+    }
+    lua_unlock(L);
   } else if (ttisuset(idxc)) {
-    pushandcall(L, "vmmap");
-    /* move new structure to final position */
-    returnresult(L, result, res);
+    UltraSet *t, *newset;
+    size_t i;
+    ptrdiff_t base_off;
+    lua_lock(L);
+    luaD_checkstack(L, 6);
+    base_off = savestack(L, L->top);
+    setobj2s(L, L->top, idxb);
+    setobj2s(L, L->top + 1, idxc);
+    t = usvalue(idxc);
+    newset = agnUS_new(L, sizenode(t));
+    setusvalue(L, L->top + 2, newset);
+    L->top += 3;
+    for (i = 0; i < sizenode(t); i++) {
+      StkId base = restorestack(L, base_off);
+      t = usvalue(base + 1);
+      if (ttisnotnil(glkey(gnode(t, i)))) {
+        luaD_checkstack(L, 3);
+        base = restorestack(L, base_off);
+        t = usvalue(base + 1);
+        setobj2s(L, L->top, base);                        /* push function */
+        setobj2s(L, L->top + 1, key2tval(gnode(t, i)));   /* 1st argument */
+        L->top += 2;
+        luaD_call(L, L->top - 2, 1, 0);
+        base = restorestack(L, base_off);
+        newset = usvalue(base + 2);
+        agnUS_set(L, newset, L->top - 1);
+        luaC_barrierset(L, newset, L->top - 1);
+        L->top--;
+      }
+    }
+    {
+      StkId base = restorestack(L, base_off);
+      newset = usvalue(base + 2);
+      t = usvalue(base + 1);
+      L->top -= 3;
+      res = restorestack(L, result);
+      setusvalue(L, res, newset);
+      agenaV_setmetatable(L, res, t->metatable, 0);
+      agenaV_setutype(L, res, t->type);
+    }
+    lua_unlock(L);
   } else if (ttispair(idxc)) {
-    pushandcall(L, "vmmap");
-    /* move new structure to final position */
-    returnresult(L, result, res);
+    Pair *t, *newpair;
+    int i;
+    ptrdiff_t base_off;
+    lua_lock(L);
+    luaD_checkstack(L, 6);
+    base_off = savestack(L, L->top);
+    setobj2s(L, L->top, idxb);
+    setobj2s(L, L->top + 1, idxc);
+    t = pairvalue(idxc);
+    newpair = agnPair_new(L);
+    setpairvalue(L, L->top + 2, newpair);
+    L->top += 3;
+    for (i = 0; i < 2; i++) {
+      StkId base;
+      luaD_checkstack(L, 3);
+      base = restorestack(L, base_off);
+      t = pairvalue(base + 1);
+      setobj2s(L, L->top, base);                         /* push function */
+      setobj2s(L, L->top + 1, agnPair_geti(t, i + 1));   /* 1st argument */
+      L->top += 2;
+      luaD_call(L, L->top - 2, 1, 0);
+      base = restorestack(L, base_off);
+      newpair = pairvalue(base + 2);
+      agnPair_seti(L, newpair, i + 1, L->top - 1);
+      luaC_barrierpair(L, newpair, L->top - 1);
+      L->top--;
+    }
+    {
+      StkId base = restorestack(L, base_off);
+      newpair = pairvalue(base + 2);
+      t = pairvalue(base + 1);
+      L->top -= 3;
+      res = restorestack(L, result);
+      setpairvalue(L, res, newpair);
+      agenaV_setmetatable(L, res, t->metatable, 0);
+      agenaV_setutype(L, res, t->type);
+    }
+    lua_unlock(L);
   } else if (ttisreg(idxc)) {  /* 2.3.0 RC 3 */
-    pushandcall(L, "vmmap");
-    /* move new structure to final position */
-    returnresult(L, result, res);
+    Reg *t, *newreg;
+    size_t i;
+    ptrdiff_t base_off;
+    lua_lock(L);
+    luaD_checkstack(L, 6);
+    base_off = savestack(L, L->top);
+    setobj2s(L, L->top, idxb);
+    setobj2s(L, L->top + 1, idxc);
+    t = regvalue(idxc);
+    newreg = agnReg_new(L, t->top);
+    setregvalue(L, L->top + 2, newreg);
+    L->top += 3;
+    for (i = 0; i < t->top; i++) {
+      StkId base;
+      luaD_checkstack(L, 3);
+      base = restorestack(L, base_off);
+      t = regvalue(base + 1);
+      setobj2s(L, L->top, base);               /* push function */
+      setobj2s(L, L->top + 1, regitem(t, i));  /* 1st argument */
+      L->top += 2;
+      luaD_call(L, L->top - 2, 1, 0);
+      base = restorestack(L, base_off);
+      newreg = regvalue(base + 2);
+      agnReg_seti(L, newreg, i + 1, L->top - 1);
+      luaC_barrierreg(L, newreg, L->top - 1);
+      L->top--;
+    }
+    {
+      StkId base = restorestack(L, base_off);
+      newreg = regvalue(base + 2);
+      t = regvalue(base + 1);
+      L->top -= 3;
+      res = restorestack(L, result);
+      setregvalue(L, res, newreg);
+      agenaV_setmetatable(L, res, t->metatable, 0);
+      agenaV_setutype(L, res, t->type);
+    }
+    lua_unlock(L);
   } else if (ttisfunction(idxc)) {  /* 2.12.0 RC 1, by suggestion of Slobodan;
     fixed 2.25.0 for resulting composite function had previously not been properly anchored into the stack; see lvm.c/callTMres */
+    ptrdiff_t base_off;
     lua_lock(L);
-    pushandcall(L, "vmmap");
-    res = restorestack(L, result);
-    L->top--;
-    setobj2s(L, res, L->top);  /* 2.26.0 fix */
+    luaD_checkstack(L, 5);
+    base_off = savestack(L, L->top);
+    setobj2s(L, L->top, idxb);
+    setobj2s(L, L->top + 1, idxc);
+    L->top += 2;
+    {
+      TString *mapname = luaS_new(L, "map");
+      StkId base = restorestack(L, base_off);
+      setobj2s(L, L->top, luaH_getstr(hvalue(gt(L)), mapname));
+      setobj2s(L, L->top + 1, base);      /* push function 1 */
+      setobj2s(L, L->top + 2, base + 1);  /* push function 2 */
+      L->top += 3;
+      luaD_call(L, L->top - 3, 1, 0);
+      res = restorestack(L, result);
+      setobj2s(L, res, L->top - 1);
+      L->top -= 3;  /* pop result + 2 anchored functions */
+    }
     lua_unlock(L);
   } else if (ttisstring(idxc)) {  /* 7.6.11 */
-    pushandcall(L, "vmmap");
-    /* move new structure to final position */
-    returnresult(L, result, res);
+    size_t i, len;
+    Seq *newseq;
+    ptrdiff_t base_off;
+    lua_lock(L);
+    luaD_checkstack(L, 6);
+    base_off = savestack(L, L->top);
+    setobj2s(L, L->top, idxb);
+    setobj2s(L, L->top + 1, idxc);
+    len = tsvalue(idxc)->len;
+    newseq = agnSeq_new(L, len);
+    setseqvalue(L, L->top + 2, newseq);
+    L->top += 3;
+    for (i = 0; i < len; i++) {
+      StkId base;
+      const char *str;
+      TString *ch;
+      luaD_checkstack(L, 3);
+      base = restorestack(L, base_off);
+      str = svalue(base + 1);
+      ch = luaS_newlstr(L, str + i, 1);  /* kann GC triggern -> base + 2 schützt newseq! */
+      base = restorestack(L, base_off);
+      setobj2s(L, L->top, base);         /* push function */
+      setsvalue(L, L->top + 1, ch);      /* 1st argument (1-char string) */
+      L->top += 2;
+      luaD_call(L, L->top - 2, 1, 0);
+      base = restorestack(L, base_off);
+      newseq = seqvalue(base + 2);
+      agnSeq_seti(L, newseq, i + 1, L->top - 1);
+      luaC_barrierseq(L, newseq, L->top - 1);
+      L->top--;
+    }
+    {
+      StkId base = restorestack(L, base_off);
+      newseq = seqvalue(base + 2);
+      L->top -= 3;
+      res = restorestack(L, result);
+      setseqvalue(L, res, newseq);
+    }
+    lua_unlock(L);
   } else if (ttisnil(idxc)) {  /* 4.12.1 */
-    pushandcall(L, "vmmap");
-    /* move new structure to final position */
-    returnresult(L, result, res);
+    res = restorestack(L, result);
+    setnilvalue(res);
   } else {
     luaG_runerror(L, "Error in " LUA_QS ": structure, string or function expected, got %s.", "@",
       luaT_typenames[(int)ttype(idxc)]);
@@ -6093,124 +6333,491 @@ static void agenaV_map (lua_State *L, const TValue *idxb, const TValue *idxc, St
 }
 
 
-/* SELECT/$ operator, 2.2.5, 17.07.2014, based on agenaV_map; rewritten 2.29.3; 3.17.6 reintroduced old safe version */
+/* SELECT/$ operator, 2.2.5, 17.07.2014, based on agenaV_map; rewritten 2.29.3; 3.17.6 reintroduced old safe version;
+   7.13.10 direct VM implementation by Gemini AI using Agena lapi.c code */
 static void agenaV_select (lua_State *L, const TValue *idxb, const TValue *idxc, StkId idxa) {
-  StkId res;  /* 2.3.1 fix */
+  StkId res;
   ptrdiff_t result;
-  checkstack2(L, 2, "Error in ", "`vmselect` function", "$");  /* 3.17.6 security fuse */
   if (!ttisfunction(idxb)) {
     luaG_runerror(L, "Error in " LUA_QS ": procedure expected, got %s.", "$", luaT_typenames[(int)ttype(idxb)]);
   }
   result = savestack(L, idxa);  /* the following function calls may change the stack */
   if (ttistable(idxc)) {
-    pushandcall(L, "vmselect");
-    /* move new structure to final position, copy user-defined type and metatable */
-    returnresult(L, result, res);
+    Table *t, *newtable;
+    TValue *val, *oldval;
+    size_t i, c;
+    ptrdiff_t base_off;
+    lua_lock(L);
+    luaD_checkstack(L, 6);
+    base_off = savestack(L, L->top);
+    setobj2s(L, L->top, idxb);
+    setobj2s(L, L->top + 1, idxc);
+    t = hvalue(idxc);
+    newtable = luaH_new(L, t->sizearray, sizenode(t));
+    sethvalue(L, L->top + 2, newtable);
+    L->top += 3;
+    c = 0;
+
+    /* 1. Array part */
+    for (i = 0; i < t->sizearray; i++) {
+      StkId base = restorestack(L, base_off);
+      t = hvalue(base + 1);
+      if (ttisnotnil(&t->array[i])) {
+        luaD_checkstack(L, 3);
+        base = restorestack(L, base_off);
+        t = hvalue(base + 1);
+        setobj2s(L, L->top, base);             /* push function */
+        setobj2s(L, L->top + 1, &t->array[i]); /* 1st argument */
+        L->top += 2;
+        luaD_call(L, L->top - 2, 1, 0);
+        if (!ttisboolean(L->top - 1)) {
+          lua_unlock(L);
+          luaG_runerror(L, "Error in " LUA_QS ": function must return a boolean.", "$");
+        } else if (l_istrue(L->top - 1)) {
+          base = restorestack(L, base_off);
+          t = hvalue(base + 1);
+          newtable = hvalue(base + 2);
+          val = &t->array[i];
+          setobj2t(L, &newtable->array[c++], val);
+          luaC_barriert(L, newtable, val);
+        }
+        L->top--;
+      }
+    }
+
+    /* 2. Hash part */
+    t = hvalue(restorestack(L, base_off) + 1);
+    for (i = 0; i < sizenode(t); i++) {
+      StkId base = restorestack(L, base_off);
+      t = hvalue(base + 1);
+      if (ttisnotnil(gval(gnode(t, i)))) {
+        luaD_checkstack(L, 3);
+        base = restorestack(L, base_off);
+        t = hvalue(base + 1);
+        setobj2s(L, L->top, base);                      /* push function */
+        setobj2s(L, L->top + 1, gval(gnode(t, i)));     /* 1st argument */
+        L->top += 2;
+        luaD_call(L, L->top - 2, 1, 0);
+        if (!ttisboolean(L->top - 1)) {
+          lua_unlock(L);
+          luaG_runerror(L, "Error in " LUA_QS ": function must return a boolean.", "$");
+        } else if (l_istrue(L->top - 1)) {
+          base = restorestack(L, base_off);
+          t = hvalue(base + 1);
+          newtable = hvalue(base + 2);
+          setobj2s(L, L->top, key2tval(gnode(t, i)));   /* push key */
+          val = gval(gnode(t, i));
+          oldval = luaH_set(L, newtable, L->top);       /* fixed: use key at L->top, not val */
+          setobj2t(L, oldval, val);
+          luaC_barriert(L, newtable, val);
+        }
+        L->top--;
+      }
+    }
+
+    /* 3. Pop all 3 anchored slots and store result */
+    {
+      StkId base = restorestack(L, base_off);
+      newtable = hvalue(base + 2);
+      t = hvalue(base + 1);
+      L->top -= 3;
+      res = restorestack(L, result);
+      sethvalue(L, res, newtable);
+      agenaV_setmetatable(L, res, t->metatable, 0);
+      agenaV_setutype(L, res, t->type);
+    }
+    lua_unlock(L);
   } else if (ttisseq(idxc)) {
-    pushandcall(L, "vmselect");
-    /* move new structure to final position, copy user-defined type and metatable */
-    returnresult(L, result, res);
+    Seq *t, *newseq;
+    size_t i, c;
+    ptrdiff_t base_off;
+    lua_lock(L);
+    luaD_checkstack(L, 6);
+    base_off = savestack(L, L->top);
+    setobj2s(L, L->top, idxb);
+    setobj2s(L, L->top + 1, idxc);
+    t = seqvalue(idxc);
+    newseq = agnSeq_new(L, t->size);
+    setseqvalue(L, L->top + 2, newseq);
+    L->top += 3;
+    c = 0;
+    for (i = 0; i < t->size; i++) {
+      StkId base;
+      luaD_checkstack(L, 3);
+      base = restorestack(L, base_off);
+      t = seqvalue(base + 1);
+      setobj2s(L, L->top, base);               /* push function */
+      setobj2s(L, L->top + 1, seqitem(t, i));  /* 1st argument */
+      L->top += 2;
+      luaD_call(L, L->top - 2, 1, 0);
+      if (!ttisboolean(L->top - 1)) {
+        lua_unlock(L);
+        luaG_runerror(L, "Error in " LUA_QS ": function must return a boolean.", "$");
+      } else if (l_istrue(L->top - 1)) {
+        TValue *arg;
+        base = restorestack(L, base_off);
+        t = seqvalue(base + 1);
+        newseq = seqvalue(base + 2);
+        arg = seqitem(t, i);
+        agnSeq_seti(L, newseq, ++c, arg);
+        luaC_barrierseq(L, newseq, arg);
+      }
+      L->top--;
+    }
+    {
+      StkId base = restorestack(L, base_off);
+      newseq = seqvalue(base + 2);
+      t = seqvalue(base + 1);
+      L->top -= 3;
+      res = restorestack(L, result);
+      setseqvalue(L, res, newseq);
+      agenaV_setmetatable(L, res, t->metatable, 0);
+      agenaV_setutype(L, res, t->type);
+    }
+    lua_unlock(L);
   } else if (ttisuset(idxc)) {
-    pushandcall(L, "vmselect");
-    /* move new structure to final position, copy user-defined type and metatable */
-    returnresult(L, result, res);
+    UltraSet *t, *newset;
+    size_t i;
+    ptrdiff_t base_off;
+    lua_lock(L);
+    luaD_checkstack(L, 6);
+    base_off = savestack(L, L->top);
+    setobj2s(L, L->top, idxb);
+    setobj2s(L, L->top + 1, idxc);
+    t = usvalue(idxc);
+    newset = agnUS_new(L, sizenode(t));
+    setusvalue(L, L->top + 2, newset);
+    L->top += 3;
+    for (i = 0; i < sizenode(t); i++) {
+      StkId base = restorestack(L, base_off);
+      t = usvalue(base + 1);
+      if (ttisnotnil(glkey(gnode(t, i)))) {
+        luaD_checkstack(L, 3);
+        base = restorestack(L, base_off);
+        t = usvalue(base + 1);
+        setobj2s(L, L->top, base);                        /* push function */
+        setobj2s(L, L->top + 1, key2tval(gnode(t, i)));   /* 1st argument */
+        L->top += 2;
+        luaD_call(L, L->top - 2, 1, 0);
+        if (!ttisboolean(L->top - 1)) {
+          lua_unlock(L);
+          luaG_runerror(L, "Error in " LUA_QS ": function must return a boolean.", "$");
+        } else if (l_istrue(L->top - 1)) {
+          TValue *arg;
+          base = restorestack(L, base_off);
+          t = usvalue(base + 1);
+          newset = usvalue(base + 2);
+          arg = key2tval(gnode(t, i));
+          agnUS_set(L, newset, arg);
+          luaC_barrierset(L, newset, arg);
+        }
+        L->top--;
+      }
+    }
+    {
+      StkId base = restorestack(L, base_off);
+      newset = usvalue(base + 2);
+      t = usvalue(base + 1);
+      L->top -= 3;
+      res = restorestack(L, result);
+      setusvalue(L, res, newset);
+      agenaV_setmetatable(L, res, t->metatable, 0);
+      agenaV_setutype(L, res, t->type);
+    }
+    lua_unlock(L);
   } else if (ttisreg(idxc)) {
-    pushandcall(L, "vmselect");
-    /* move new structure to final position, copy user-defined type and metatable */
-    returnresult(L, result, res);
+    Reg *t, *newreg;
+    size_t i, c;
+    ptrdiff_t base_off;
+    lua_lock(L);
+    luaD_checkstack(L, 6);
+    base_off = savestack(L, L->top);
+    setobj2s(L, L->top, idxb);
+    setobj2s(L, L->top + 1, idxc);
+    t = regvalue(idxc);
+    newreg = agnReg_new(L, t->top);
+    setregvalue(L, L->top + 2, newreg);
+    L->top += 3;
+    c = 0;
+    for (i = 0; i < t->top; i++) {
+      StkId base;
+      luaD_checkstack(L, 3);
+      base = restorestack(L, base_off);
+      t = regvalue(base + 1);
+      setobj2s(L, L->top, base);               /* push function */
+      setobj2s(L, L->top + 1, regitem(t, i));  /* 1st argument */
+      L->top += 2;
+      luaD_call(L, L->top - 2, 1, 0);
+      if (!ttisboolean(L->top - 1)) {
+        lua_unlock(L);
+        luaG_runerror(L, "Error in " LUA_QS ": function must return a boolean.", "$");
+      } else if (l_istrue(L->top - 1)) {
+        TValue *arg;
+        base = restorestack(L, base_off);
+        t = regvalue(base + 1);
+        newreg = regvalue(base + 2);
+        arg = regitem(t, i);
+        agnReg_seti(L, newreg, ++c, arg);
+        luaC_barrierreg(L, newreg, arg);
+      }
+      L->top--;
+    }
+    {
+      StkId base = restorestack(L, base_off);
+      newreg = regvalue(base + 2);
+      t = regvalue(base + 1);
+      agnReg_resize(L, newreg, c, 0);
+      L->top -= 3;
+      res = restorestack(L, result);
+      setregvalue(L, res, newreg);
+      agenaV_setmetatable(L, res, t->metatable, 0);
+      agenaV_setutype(L, res, t->type);
+    }
+    lua_unlock(L);
   } else if (ttisstring(idxc)) {  /* 7.6.11 */
-    pushandcall(L, "vmselect");
-    /* move new structure to final position */
-    returnresult(L, result, res);
+    size_t i, len;
+    Charbuf buf;
+    ptrdiff_t base_off;
+    lua_lock(L);
+    luaD_checkstack(L, 5);
+    base_off = savestack(L, L->top);
+    setobj2s(L, L->top, idxb);
+    setobj2s(L, L->top + 1, idxc);
+    L->top += 2;
+    len = tsvalue(idxc)->len;
+    charbuf_init(L, &buf, 0, len, 1);
+    for (i = 0; i < len; i++) {
+      StkId base;
+      const char *str;
+      TString *ch;
+      luaD_checkstack(L, 3);
+      base = restorestack(L, base_off);
+      str = svalue(base + 1);
+      ch = luaS_newlstr(L, str + i, 1);
+      base = restorestack(L, base_off);
+      setobj2s(L, L->top, base);         /* push function */
+      setsvalue(L, L->top + 1, ch);      /* 1st argument */
+      L->top += 2;
+      luaD_call(L, L->top - 2, 1, 0);
+      if (!ttisboolean(L->top - 1)) {
+        charbuf_finish(&buf);
+        charbuf_free(&buf);
+        lua_unlock(L);
+        luaG_runerror(L, "Error in " LUA_QS ": function must return a boolean.", "$");
+      } else if (l_istrue(L->top - 1)) {
+        base = restorestack(L, base_off);
+        str = svalue(base + 1);
+        charbuf_append(L, &buf, str + i, 1);
+      }
+      L->top--;
+    }
+    {
+      TString *out;
+      charbuf_finish(&buf);
+      out = luaS_newlstr(L, buf.data, buf.size);
+      charbuf_free(&buf);
+      L->top -= 2;
+      res = restorestack(L, result);
+      setsvalue2s(L, res, out);
+    }
+    lua_unlock(L);
   } else if (ttisnil(idxc)) {  /* 7.6.11 */
-    pushandcall(L, "vmselect");
-    /* move new structure to final position */
-    returnresult(L, result, res);
+    res = restorestack(L, result);
+    setnilvalue(res);
   } else {
-    luaG_runerror(L, "Error in " LUA_QS ": structure expected, got %s.", "$",
+    luaG_runerror(L, "Error in " LUA_QS ": structure, null or string expected, got %s.", "$",
       luaT_typenames[(int)ttype(idxc)]);
   }
 }
 
 
 /* `$$` selection operator, 2.22.2; 4.6.0 reintroduced in-situ iteration based on the 3.17.5 version.
-    Changed 7.6.11. */
+    Changed 7.6.11. 7.13.10 direct VM implementation by Gemini AI using Agena lapi.c code */
 static void agenaV_has (lua_State *L, const TValue *idxb, const TValue *idxc, StkId idxa) {
-  StkId res;  /* 2.3.1 fix */
+  StkId res;
   ptrdiff_t result;
-  checkstack2(L, 2, "Error in ", "`vmcheckfor` function", "$$");  /* 3.17.6 security fuse */
   if (!ttisfunction(idxb)) {
-    luaG_runerror(L, "Error in " LUA_QS ": procedure expected, got %s.", "$$", luaT_typenames[(int)ttype(idxb)]);
+    luaG_runerror(L, "Error in " LUA_QS ": left operand must be a function, got %s.", "$$",
+      luaT_typenames[(int)ttype(idxb)]);
   }
-  result = savestack(L, idxa);  /* the following function calls may change the stack */
-  if (ttistable(idxc)) {
-    pushandcall(L, "vmcheckfor");
-    /* move new structure to final position, copy user-defined type and metatable */
-    returnresult(L, result, res);
-  } else if (ttisseq(idxc)) {
-    pushandcall(L, "vmcheckfor");
-    /* move new structure to final position, copy user-defined type and metatable */
-    returnresult(L, result, res);
-  } else if (ttisuset(idxc)) {
-    pushandcall(L, "vmcheckfor");
-    /* move new structure to final position, copy user-defined type and metatable */
-    returnresult(L, result, res);
-  } else if (ttisreg(idxc)) {
-    pushandcall(L, "vmcheckfor");
-    /* move new structure to final position, copy user-defined type and metatable */
-    returnresult(L, result, res);
-  } else if (ttisstring(idxc)) {
-    pushandcall(L, "vmcheckfor");
-    /* move new structure to final position, copy user-defined type and metatable */
-    returnresult(L, result, res);
-  } else if (ttisnil(idxc)) {
-    pushandcall(L, "vmcheckfor");
-    /* move new structure to final position, copy user-defined type and metatable */
-    returnresult(L, result, res);
-  } else {
-    luaG_runerror(L, "Error in " LUA_QS ": structure expected, got %s.", "$$",
+  result = savestack(L, idxa);
+  if (ttisnil(idxc)) {
+    res = restorestack(L, result);
+    setnilvalue(res);
+    return;
+  }
+  if (!ttistable(idxc) && !ttisuset(idxc) && !ttisseq(idxc) && !ttisreg(idxc) && !ttisstring(idxc)) {
+    luaG_runerror(L, "Error in " LUA_QS ": structure, null or string expected, got %s.", "$$",
       luaT_typenames[(int)ttype(idxc)]);
   }
+  lua_lock(L);
+  luaD_checkstack(L, 5);
+  ptrdiff_t base_off = savestack(L, L->top);
+  setobj2s(L, L->top, idxb);
+  setobj2s(L, L->top + 1, idxc);
+  L->top += 2;
+  #define CHECKFOR_CALL_AND_TEST(arg_push_stmt) do { \
+    StkId base; \
+    luaD_checkstack(L, 3); \
+    base = restorestack(L, base_off); \
+    setobj2s(L, L->top, base); \
+    arg_push_stmt; \
+    L->top += 2; \
+    luaD_call(L, L->top - 2, 1, 0); \
+    if (!ttisboolean(L->top - 1)) { \
+      lua_unlock(L); \
+      luaG_runerror(L, "Error in " LUA_QS ": function must return a boolean.", "$$"); \
+    } else if (l_istrue(L->top - 1)) { \
+      L->top -= 3; /* pop boolean + 2 anchored slots */ \
+      res = restorestack(L, result); \
+      setbvalue(res, 1); \
+      lua_unlock(L); \
+      return; \
+    } \
+    L->top--; /* pop boolean */ \
+  } while (0)
+  if (ttistable(idxc)) {
+    size_t i;
+    Table *t = hvalue(idxc);
+    for (i = 0; i < t->sizearray; i++) {
+      t = hvalue(restorestack(L, base_off) + 1);
+      if (ttisnotnil(&t->array[i]))
+        CHECKFOR_CALL_AND_TEST(setobj2s(L, L->top + 1, &t->array[i]));
+    }
+    t = hvalue(restorestack(L, base_off) + 1);
+    for (i = 0; i < sizenode(t); i++) {
+      t = hvalue(restorestack(L, base_off) + 1);
+      if (ttisnotnil(gval(gnode(t, i))))
+        CHECKFOR_CALL_AND_TEST(setobj2s(L, L->top + 1, gval(gnode(t, i))));
+    }
+  } else if (ttisuset(idxc)) {
+    size_t i;
+    UltraSet *t = usvalue(idxc);
+    for (i = 0; i < sizenode(t); i++) {
+      t = usvalue(restorestack(L, base_off) + 1);
+      if (ttisnotnil(glkey(gnode(t, i))))
+        CHECKFOR_CALL_AND_TEST(setobj2s(L, L->top + 1, key2tval(gnode(t, i))));
+    }
+  } else if (ttisseq(idxc)) {
+    size_t i;
+    Seq *t = seqvalue(idxc);
+    for (i = 0; i < t->size; i++) {
+      t = seqvalue(restorestack(L, base_off) + 1);
+      CHECKFOR_CALL_AND_TEST(setobj2s(L, L->top + 1, seqitem(t, i)));
+    }
+  } else if (ttisreg(idxc)) {
+    size_t i;
+    Reg *t = regvalue(idxc);
+    for (i = 0; i < t->top; i++) {
+      t = regvalue(restorestack(L, base_off) + 1);
+      CHECKFOR_CALL_AND_TEST(setobj2s(L, L->top + 1, regitem(t, i)));
+    }
+  } else if (ttisstring(idxc)) {
+    size_t i, len = tsvalue(idxc)->len;
+    for (i = 0; i < len; i++) {
+      const char *str = svalue(restorestack(L, base_off) + 1);
+      TString *ch = luaS_newlstr(L, str + i, 1);
+      CHECKFOR_CALL_AND_TEST(setsvalue(L, L->top + 1, ch));
+    }
+  }
+  #undef CHECKFOR_CALL_AND_TEST
+  L->top -= 2;  /* pop 2 anchored slots */
+  res = restorestack(L, result);
+  setbvalue(res, 0);
+  lua_unlock(L);
 }
 
 
-/* $$$ OPERATOR, based on pre-3.17.6 `$$` operator, 4.6.0 */
+/* $$$ OPERATOR, based on pre-3.17.6 `$$` operator, 4.6.0; 7.13.10 direct VM implementation by Gemini AI 
+   using Agena lapi.c code */
 void agenaV_count (lua_State *L, const TValue *idxb, const TValue *idxc, StkId idxa) {
   StkId res;
   ptrdiff_t result;
-  checkstack2(L, 2, "Error in ", "`vmcount` function", "$$$");
+  size_t count = 0;
   if (!ttisfunction(idxb)) {
-    luaG_runerror(L, "Error in " LUA_QS ": procedure expected, got %s.", "$$$", luaT_typenames[(int)ttype(idxb)]);
+    luaG_runerror(L, "Error in " LUA_QS ": left operand must be a function, got %s.", "$$$",
+      luaT_typenames[(int)ttype(idxb)]);
   }
-  result = savestack(L, idxa);  /* the following function calls may change the stack */
-  if (ttistable(idxc)) {
-    pushandcall(L, "vmcount");
-    /* move new structure to final position, copy user-defined type and metatable */
-    returnresult(L, result, res);
-  } else if (ttisseq(idxc)) {
-    pushandcall(L, "vmcount");
-    /* move new structure to final position, copy user-defined type and metatable */
-    returnresult(L, result, res);
-  } else if (ttisuset(idxc)) {
-    pushandcall(L, "vmcount");
-    /* move new structure to final position, copy user-defined type and metatable */
-    returnresult(L, result, res);
-  } else if (ttisreg(idxc)) {
-    pushandcall(L, "vmcount");
-    /* move new structure to final position, copy user-defined type and metatable */
-    returnresult(L, result, res);
-  } else if (ttisstring(idxc)) {
-    pushandcall(L, "vmcount");
-    /* move new structure to final position, copy user-defined type and metatable */
-    returnresult(L, result, res);
-  } else if (ttisnil(idxc)) {
-    pushandcall(L, "vmcount");
-    /* move new structure to final position, copy user-defined type and metatable */
-    returnresult(L, result, res);
-  } else {
-    luaG_runerror(L, "Error in " LUA_QS ": structure expected, got %s.", "$$$",
+  result = savestack(L, idxa);
+  if (ttisnil(idxc)) {
+    res = restorestack(L, result);
+    setnilvalue(res);
+    return;
+  }
+  if (!ttistable(idxc) && !ttisuset(idxc) && !ttisseq(idxc) && !ttisreg(idxc) && !ttisstring(idxc)) {
+    luaG_runerror(L, "Error in " LUA_QS ": structure, null or string expected, got %s.", "$$$",
       luaT_typenames[(int)ttype(idxc)]);
   }
+  lua_lock(L);
+  luaD_checkstack(L, 5);
+  ptrdiff_t base_off = savestack(L, L->top);
+  setobj2s(L, L->top, idxb);
+  setobj2s(L, L->top + 1, idxc);
+  L->top += 2;
+  #define COUNT_CALL_AND_ADD(arg_push_stmt) do { \
+    StkId base; \
+    luaD_checkstack(L, 3); \
+    base = restorestack(L, base_off); \
+    setobj2s(L, L->top, base); \
+    arg_push_stmt; \
+    L->top += 2; \
+    luaD_call(L, L->top - 2, 1, 0); \
+    if (!ttisboolean(L->top - 1)) { \
+      lua_unlock(L); \
+      luaG_runerror(L, "Error in " LUA_QS ": function must return a boolean.", "$$$"); \
+    } \
+    count += l_istrue(L->top - 1); \
+    L->top--; \
+  } while (0)
+  if (ttistable(idxc)) {
+    size_t i;
+    Table *t = hvalue(idxc);
+    for (i = 0; i < t->sizearray; i++) {
+      t = hvalue(restorestack(L, base_off) + 1);
+      if (ttisnotnil(&t->array[i]))
+        COUNT_CALL_AND_ADD(setobj2s(L, L->top + 1, &t->array[i]));
+    }
+    t = hvalue(restorestack(L, base_off) + 1);
+    for (i = 0; i < sizenode(t); i++) {
+      t = hvalue(restorestack(L, base_off) + 1);
+      if (ttisnotnil(gval(gnode(t, i))))
+        COUNT_CALL_AND_ADD(setobj2s(L, L->top + 1, gval(gnode(t, i))));
+    }
+  } else if (ttisuset(idxc)) {
+    size_t i;
+    UltraSet *t = usvalue(idxc);
+    for (i = 0; i < sizenode(t); i++) {
+      t = usvalue(restorestack(L, base_off) + 1);
+      if (ttisnotnil(glkey(gnode(t, i))))
+        COUNT_CALL_AND_ADD(setobj2s(L, L->top + 1, key2tval(gnode(t, i))));
+    }
+  } else if (ttisseq(idxc)) {
+    size_t i;
+    Seq *t = seqvalue(idxc);
+    for (i = 0; i < t->size; i++) {
+      t = seqvalue(restorestack(L, base_off) + 1);
+      COUNT_CALL_AND_ADD(setobj2s(L, L->top + 1, seqitem(t, i)));
+    }
+  } else if (ttisreg(idxc)) {
+    size_t i;
+    Reg *t = regvalue(idxc);
+    for (i = 0; i < t->top; i++) {
+      t = regvalue(restorestack(L, base_off) + 1);
+      COUNT_CALL_AND_ADD(setobj2s(L, L->top + 1, regitem(t, i)));
+    }
+  } else if (ttisstring(idxc)) {
+    size_t i, len = tsvalue(idxc)->len;
+    for (i = 0; i < len; i++) {
+      const char *str = svalue(restorestack(L, base_off) + 1);
+      TString *ch = luaS_newlstr(L, str + i, 1);
+      COUNT_CALL_AND_ADD(setsvalue(L, L->top + 1, ch));
+    }
+  }
+  #undef COUNT_CALL_AND_ADD
+  L->top -= 2;
+  res = restorestack(L, result);
+  setnvalue(res, cast_num(count));
+  lua_unlock(L);
 }
 
 
@@ -10707,102 +11314,30 @@ void luaV_execute (lua_State *L, int nexeccalls) {
     }
   }
   LABEL_OP_FORLOOP: {  /* tweaked 1.4.0 */
-    volatile lua_Number idx, limit, step;
-    limit = nvalue(ra + 1);
-    step = nvalue(ra + 2);
+    //volatile lua_Number idx, limit, step;
+    lua_Number idx;
+    const lua_Number  limit = nvalue(ra + 1);
+    const lua_Number step = nvalue(ra + 2);
     const int vmsettings = L->vmsettings;
     if (nvalue(ra + 4) != HUGE_VAL) {  /* by checking for correction variable: step size is non-integral ?
       Getting higher word and doing IEEE math is not faster. */
-      volatile lua_Number c, t, y;
-      c = nvalue(ra + 4);  /* correction value c */
-      if (vmsettings > 1) {  /* not the default; grep "VMSETTINGS" */
-        if (vmsettings & 2) {  /* 2.4.2, increment index: apply Kahan-Ozawa summation algorithm to avoid round-off errors */
-          volatile lua_Number u, w, s0, absstep;
-          idx = nvalue(ra);
-          y = step - c;
-          s0 = idx;
-          idx += y;
-          absstep = fabs(step);
-          if (absstep < fabs(c)) {
-            t = step;
-            step = -c;
-            c = t;
-          }
-          u = (y - step) + c;
-          if (fabs(s0) < fabs(y)) {
-            t = s0;
-            s0 = y;
-            y = t;
-          }
-          w = (idx - s0) - y;
-          c = u + w;  /* idx = incremented new value, c = new correction variable */
-          if (vmsettings & 1 && idx == -0) idx = 0; /* 2.34.1 change */
-          if (luai_numlt(0, step) ? luai_numle(idx, limit)
-                                  : luai_numle(limit, idx)) {
-            dojump(L, pc, GETARG_sBx(i));  /* jump back */
-            setnvalue(ra + 4, c);  /* update internal roundoff prevention variable c */
-          }
-        } else if (vmsettings & 4) {  /* 2.30.5, apply Kahan-Babuška summation */
-          volatile lua_Number cc, ccs, cx, absstep;
-          ccs = nvalue(ra + 5);  /* second correction value */
-          y = nvalue(ra + 6);    /* internal uncorrected accumulator */
-          t = y + step;
-          absstep = fabs(step);
-          cx = (fabs(y) >= absstep) ? (y - t) + step : (step - t) + y;
-          y = t;
-          /* we cannot optimise the following by merging the query into the above |y| >= |step| query; and we have
-             to check for zero here and not below. */
-          if (fabs(y) < AGN_EPSILON) { y = 0; c = 0; ccs = 0; }
-          t = c + cx;
-          cc = (fabs(c) >= fabs(cx)) ? (c - t) + cx : (cx - t) + c;
-          c = t;
-          ccs += cc;
-          idx = y + c + ccs;
-          if (luai_numlt(0, step) ? luai_numle(idx, limit)
-                                  : luai_numle(limit, idx)) {
-            dojump(L, pc, GETARG_sBx(i));  /* jump back */
-            setnvalue(ra + 4, c);    /* update internal roundoff prevention variable c (cs) */
-            setnvalue(ra + 5, ccs);  /* update internal roundoff prevention variable ccs */
-            setnvalue(ra + 6, y);    /* update internal uncorrected accumulator */
-          }
-        } else
-          luaG_runerror(L, "Error: incorrect loop auto-correction setting.");
-      } else {  /* by default (2.31.0) apply Adapted Neumaier summation algorithm to avoid round-off errors with fractional step sizes */
-#ifdef DONOTCOMPILEME
-        /* volatile lua_Number s, t, absstep; */
-        lua_Number s, absstep;
-        s = nvalue(ra + 5);  /* internal uncorrected accumulator */
-        volatile lua_Number t = s + step;  /* forces 64-bit IEEE-754 rounding */
-        t = s + step;
-        absstep = fabs(step);
-        c += (fabs(s) >= absstep) ? (s - t) + step : (step - t) + s;
-        s = t;
-        idx = s + c;
-        /* Neumaier and Kx summation are inaccuarate over -step - 1 .. step + 1, so we have to adjust */
-        if (vmsettings & 1 && fabs(idx) < L->hEps) idx = 0;  /* 2.34.0/2.34.1 extension to check for close-zero */
-        if (luai_numlt(0, step) ? luai_numle(idx, limit)
-                                : luai_numle(limit, idx)) {
-          dojump(L, pc, GETARG_sBx(i));  /* jump back */
-          setnvalue(ra + 4, c);  /* update internal roundoff prevention variable c (cs) */
-          setnvalue(ra + 5, s);  /* internal uncorrected accumulator */
-        }
-#endif
-        /* 12% speedup while simultaneously improving numerical accuracy around zero. 7.13.3 */
-        const lua_Number s = nvalue(ra + 5);  /* internal uncorrected accumulator */
-        volatile lua_Number t = s + step;     /* forces 64-bit IEEE-754 rounding */
-        const lua_Number tv = t;              /* load rounded 64-bit value once */
-        const lua_Number absstep = fabs(step);
-        lua_Number c = nvalue(ra + 4);
-        c += (fabs(s) >= absstep) ? ((s - tv) + step) : ((step - tv) + s);
-        idx = tv + c;
-        /* Neumaier and Kx summation are inaccurate over -step - 1 .. step + 1, so we have to adjust */
-        if ((vmsettings & 1) && fabs(idx) < L->hEps) idx = 0.0;
-        if (luai_numlt(0, step) ? luai_numle(idx, limit)
-                                : luai_numle(limit, idx)) {
-          dojump(L, pc, GETARG_sBx(i));  /* jump back */
-          setnvalue(ra + 4, c);          /* update internal roundoff prevention variable c */
-          setnvalue(ra + 5, tv);         /* internal uncorrected accumulator */
-        }
+      /* (2.31.0/7.13.10) apply Adapted Neumaier summation algorithm to avoid round-off errors with fractional step sizes */
+      /* 12% speedup while simultaneously improving numerical accuracy around zero. 7.13.3 */
+      const lua_Number s = nvalue(ra + 5);  /* internal uncorrected accumulator */
+      volatile lua_Number t = s + step;     /* forces 64-bit IEEE-754 rounding */
+      const lua_Number tv = t;              /* load rounded 64-bit value once */
+      const lua_Number absstep = fabs(step);
+      lua_Number c = nvalue(ra + 4);  /* correction value c */
+      c += (fabs(s) >= absstep) ? ((s - tv) + step) : ((step - tv) + s);
+      idx = tv + c;
+      /* Neumaier and Kx summation are inaccurate over -step - 1 .. step + 1, so we have to adjust */
+      if ((vmsettings & 1) && fabs(idx) < absstep * 1e-3 && fabs(idx) < L->hEps) /* 7.19.10 change for step sizes < hEps */
+        idx = 0.0;
+      if (luai_numlt(0, step) ? luai_numle(idx, limit)
+                              : luai_numle(limit, idx)) {
+        dojump(L, pc, GETARG_sBx(i));  /* jump back */
+        setnvalue(ra + 4, c);          /* update internal roundoff prevention variable c */
+        setnvalue(ra + 5, tv);         /* internal uncorrected accumulator */
       }
     } else {  /* step size is an integer */
       idx = luai_numadd(nvalue(ra), step);  /* increment index */
@@ -10832,59 +11367,19 @@ void luaV_execute (lua_State *L, int nexeccalls) {
       setnvalue(ra + 3, 0);  /* and change sign of step only once, so that `redo' etc. will not get confused */
     }
     if (tools_isfrac(step)) {  /* 0.30.2, do not use (int)(step) != step since 1e300 also is an integer */
-      volatile lua_Number c, t, y, idx, absstep;
+      /* we use adapted Neumaier summation */
+      lua_Number idx, absstep;
       idx = nvalue(ra);
-      /* 2.31.1: we add a small eps value to prevent that iteration stops prior to reaching the limit */
-      if ( ( absstep = fabs(step)) <= agn_gethepsilon(L))
-        luaG_runerror(L, "Error: step size is less than hEps threshold.");  /* 6.7.9 fix to prevent meaningless message consisting of zeros only */
-      setnvalue(ra + 1, nvalue(plimit) + tools_negatewhen(agn_gethepsilon(L), step < 0));
-      if (L->vmsettings > 1) {  /* grep "VMSETTINGS"; apply Kahan-Ozawa summation algorithm to avoid round-off errors, 2.4.2 */
-        if (L->vmsettings & 2) {
-          volatile lua_Number u, w, sold;
-          c = 0;
-          y = step - 0;
-          idx -= step;
-          sold = idx;
-          idx += y;
-          if (fabs(step) < fabs(c)) {
-            t = step;
-            step = -c;
-            c = t;
-          }
-          u = (y - step) + c;
-          if (fabs(sold) < fabs(y)) {
-            t = sold;
-            sold = y;
-            y = t;
-          }
-          w = (idx - sold) - y;
-          c = u + w;
-          idx = sold;  /* idx = incremented new value, c = new correction variable */
-        } else if (L->vmsettings & 4) {  /* Kahan-Babuška summation, 2.30.5 */
-          volatile lua_Number x, s, cc, cs, ccs, t;
-          x = step;
-          s = idx - x;  /* accumulator */
-          cs  = 0;  /* first correction value */
-          ccs = 0;  /* second correction value */
-          t = s + x;
-          c = (fabs(s) >= fabs(x)) ? (s - t) + x : (x - t) + s;
-          s = t;
-          t = cs + c;
-          cc = (fabs(cs) >= fabs(c)) ? (cs - t) + c : (c - t) + cs;
-          cs = t;
-          ccs += cc;
-          idx -= step;
-          c = cs;
-          setnvalue(ra + 5, ccs);
-          setnvalue(ra + 6, idx);
-        } else
-          luaG_runerror(L, "Error: incorrect loop auto-correction setting.");
-      } else {  /* the default: adapted Neumaier summation */
-        c = 0;
-        setnvalue(ra + 5, idx - step);  /* internal accumulator */
-      }
+      /* 2.31.1: we add a small eps value to prevent that iteration stops prior to reaching the limit;
+         changed 7.13.10 to work with step sizes < hEps */
+      absstep = fabs(step);
+      if (absstep == 0.0)
+        luaG_runerror(L, "Error: step size cannot be zero.");
+      const lua_Number eps = (absstep * 1e-3 < agn_gethepsilon(L)) ? (absstep * 1e-3) : agn_gethepsilon(L);
       setnvalue(ra, idx);    /* update internal index */
-      setnvalue(ra + 4, c);  /* correction */
+      setnvalue(ra + 1, nvalue(plimit) + tools_negatewhen(eps, step < 0));
+      setnvalue(ra + 4, 0);  /* correction */
+      setnvalue(ra + 5, idx - step);  /* internal accumulator */
     }  /* end of if ISFLOAT */
     else
       setnvalue(ra, luai_numsub(nvalue(ra), step));

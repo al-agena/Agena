@@ -134,7 +134,6 @@ LUAI_FUNC void   agenaV_qsumup_div (lua_State *L, const TValue *obj, StkId idx, 
 LUAI_FUNC void   agenaV_seqqsumup_div (lua_State *L, const TValue *obj, StkId idx, lua_Number d);  /* 4.4.8 */
 LUAI_FUNC void   agenaV_regqsumup_div (lua_State *L, const TValue *obj, StkId idx, lua_Number d);  /* 4.4.8 */
 
-LUAI_FUNC void   agenaV_count (lua_State *L, const TValue *idxb, const TValue *idxc, StkId idxa);  /* 4.6.1 */
 LUAI_FUNC int    agenaV_numqmdev (lua_State *L, const TValue *obj, StkId idx, lua_Number *Mean, lua_Number *Qmdev);  /* 4.6.2 */
-#endif
 
+#endif

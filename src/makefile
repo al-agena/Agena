@@ -26,6 +26,8 @@
 # sudo chmod -R 755 .
 # sudo chown -R <username> .
 # valgrind --leak-check=full --show-leak-kinds=all --track-origins=yes ./agena
+# With log file, start in testall folder:
+# valgrind --leak-check=full --keep-debuginfo=yes --log-file=valgrind.log ../src/agena testall.agn
 
 # Solaris: for unwanted dependencies check:
 # ldd /export/home/proglang/agena/src/agena
@@ -89,8 +91,14 @@ LINSYSLIBS= -ldl -lreadline -lhistory -lncurses -lrt \
 RASPI_ARCH := $(shell uname -m)
 ifeq ($(RASPI_ARCH),aarch64)
   RASPI_LIBDIR := /usr/lib/aarch64-linux-gnu
+  RASPI_EXTRA_LIBS := /usr/lib/aarch64-linux-gnu/libpcre2-posix.a \
+                      /usr/lib/aarch64-linux-gnu/libpcre2-8.a \
+                      /usr/lib/aarch64-linux-gnu/libcsv.a
 else
   RASPI_LIBDIR := /usr/lib/arm-linux-gnueabihf
+  RASPI_EXTRA_LIBS := /usr/local/lib/libpcre2-posix.a \
+                      /usr/local/lib/libpcre2-8.a \
+                      /usr/local/lib/libcsv.a
 endif
 
 RASPISYSLIBS= -ldl -lrt \
@@ -98,10 +106,8 @@ RASPISYSLIBS= -ldl -lrt \
               $(RASPI_LIBDIR)/libhistory.a \
               -lncurses \
               $(RASPI_LIBDIR)/libexpat.a \
-              $(RASPI_LIBDIR)/libpcre2-posix.a \
-              $(RASPI_LIBDIR)/libpcre2-8.a \
+              $(RASPI_EXTRA_LIBS) \
               -lX11 -lXrandr \
-              $(RASPI_LIBDIR)/libcsv.a \
               /usr/local/lib/libreadstat.a \
               /usr/local/lib/libiconv.a \
               /usr/local/lib/libz.a
