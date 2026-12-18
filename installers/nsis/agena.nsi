@@ -8,9 +8,9 @@ Unicode True
 
 !ifndef VERSION
   !define VER_MAJOR '7'
-  !define VER_MINOR '13'
-  !define VER_REVISION '9'
-  !define NICKNAME "Triton"
+  !define VER_MINOR '14'
+  !define VER_REVISION '0'
+  !define NICKNAME "Miranda"
   !define VERSION '${VER_MAJOR}.${VER_MINOR}.${VER_REVISION}'
 !endif
 
@@ -559,10 +559,6 @@ ${MementoSection} "aspell" SecPluginsAspell
 
   SetOutPath "$INSTDIR\data\aspell"
   File "..\..\data\aspell\*.*"
-
-  SetOutPath $INSTDIR\bin
-  File ..\..\ports\gdwin32\bin\libaspell-15.dll
-  File ..\..\ports\gdwin32\bin\libpspell-15.dll
 
 ${MementoSectionEnd}
 

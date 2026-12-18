@@ -8,9 +8,9 @@ Unicode True
 
 !ifndef VERSION
   !define VER_MAJOR '7'
-  !define VER_MINOR '13'
-  !define VER_REVISION '9'
-  !define NICKNAME "Triton"
+  !define VER_MINOR '14'
+  !define VER_REVISION '0'
+  !define NICKNAME "Miranda"
   !define VERSION '${VER_MAJOR}.${VER_MINOR}.${VER_REVISION}'
 !endif
 
@@ -40,6 +40,8 @@ VIAddVersionKey /LANG=2057 "Comments" "Release Nickname: ${NICKNAME}"
 
 ;Configuration
 
+ManifestSupportedOS all
+
 BrandingText "${APPNAME} ${VERSION} ${NICKNAME}"
 
 !ifdef OUTFILE
@@ -48,8 +50,8 @@ BrandingText "${APPNAME} ${VERSION} ${NICKNAME}"
   OutFile ..\..\agena-${VERSION}-win64-setup.exe
 !endif
 
-;Request application privileges for Windows Vista
-RequestExecutionLevel user
+;Request application privileges for Windows Vista (see RequestExecutionLevel statement below)
+;RequestExecutionLevel user
 
 SetCompressor /SOLID lzma
 
@@ -80,6 +82,8 @@ RequestExecutionLevel admin
 !include "WordFunc.nsh"
 !include "StrFunc.nsh"
 !include "WinMessages.nsh"
+!include "WinVer.nsh"
+!include "x64.nsh"
 
 ; !include "EnvVarUpdate.nsh"
 
@@ -351,7 +355,7 @@ XPStyle off
 Page custom PageReinstall PageLeaveReinstall
 !endif
 
-!insertmacro MUI_PAGE_WELCOME
+;!insertmacro MUI_PAGE_WELCOME  (changed 7.9.10)
 ;  !define MUI_PAGE_CUSTOMFUNCTION_PRE multiuser_pre_func
 !insertmacro MULTIUSER_PAGE_INSTALLMODE
 
@@ -1474,6 +1478,22 @@ SectionEnd
 ;Installer Functions
 
 Function .onInit
+  # 1. Check for 64-bit Windows
+  ${IfNot} ${RunningX64}
+    MessageBox MB_OK|MB_ICONSTOP "Agena ${VERSION} requires a 64-bit version of Windows and cannot be installed on this system."
+    Abort
+  ${EndIf}
+  # 2. Block anything older than NT 6.0 (XP / Server 2003 and earlier)
+  ${IfNot} ${AtLeastWinVista}
+    MessageBox MB_OK|MB_ICONSTOP "Agena ${VERSION} cannot be installed on this version of Windows.$\r$\n$\r$\nMinimum requirement: Windows 7 or Windows Server 2008 (64-bit)."
+    Abort
+  ${EndIf}
+  # 3. Block Windows Vista (NT 6.0 Workstation), while allowing Windows Server 2008 (NT 6.0 Server)
+  ${If} ${IsWinVista}
+  ${AndIfNot} ${IsServerOS}
+    MessageBox MB_OK|MB_ICONSTOP "Agena ${VERSION} is not supported on Windows Vista.$\r$\n$\r$\nMinimum requirement: Windows 7 or Windows Server 2008 (64-bit)."
+    Abort
+  ${EndIf}
   !insertmacro MULTIUSER_INIT
   ${MementoSectionRestore}
   # the plugins dir is automatically deleted when the installer exits
@@ -1486,24 +1506,6 @@ Function .onInit
   StrCmp $R0 0 +3
     MessageBox MB_OK|MB_ICONEXCLAMATION "The installer is already running."
     Abort
-  # Check for previous version
-;  ReadRegStr $R0 HKLM \
-;  "Software\Microsoft\Windows\CurrentVersion\Uninstall\AGENA" \
-;  "UninstallString"
-;  StrCmp $R0 "" checkdone
-;  MessageBox MB_OKCANCEL|MB_ICONEXCLAMATION \
-;  "Agena is already installed. $\n$\nClick OK to remove the previous version \
-;  or Cancel to cancel this installer." \
-;  IDOK uninst
-;  Abort
-;uninst:
-;  ClearErrors
-;  ExecWait '$R0 _?=$INSTDIR'  ; Do not copy the uninstaller to a temp file
-;  IfErrors no_remove_uninstaller checkdone
-;    ; some command here
-;   no_remove_uninstaller:
-
-;checkdone:
   # Show splash image
   File /oname=$PLUGINSDIR\splash.bmp "..\nsis\splash.bmp"
   advsplash::show 2000 600 300 -1 $PLUGINSDIR\splash
@@ -1719,8 +1721,6 @@ Section "Uninstall"
   IntOp $0 $0 + $1
 
   ; 2. Update the registry call to use $0 instead of ${EST_SIZE}
-  WriteRegDWORD HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\Agena" "EstimatedSize" $0
-  ; Write the dynamically calculated size to the registry
   WriteRegDWORD HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\Agena" "EstimatedSize" $0
 
   !insertmacro MUI_STARTMENU_GETFOLDER Application $StartMenuFolder
