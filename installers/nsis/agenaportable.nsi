@@ -21,16 +21,13 @@ VIAddVersionKey /LANG=2057 "FileDescription" "${APPNAME} Interpreter for 32-bit 
 VIAddVersionKey /LANG=2057 "ProductVersion" "${VERSION}"
 VIAddVersionKey /LANG=2057 "FileVersion" "${VERSION}.0"
 VIAddVersionKey /LANG=2057 "LegalTrademarks" "(n/a)"
-VIAddVersionKey /LANG=2057 "OriginalFilename" "agena-${VERSION}-win32-setup.exe"
+VIAddVersionKey /LANG=2057 "OriginalFilename" "agena-${VERSION}-win32-portable.exe"
 VIAddVersionKey /LANG=2057 "SpecialBuild" "${NICKNAME} Edition"
 VIAddVersionKey /LANG=2057 "Comments" "Release Nickname: ${NICKNAME}"
 
 !ifndef WEBSITE
   !define WEBSITE 'http://agena.sourceforge.net'
 !endif
-
-; Request user-level privileges
-RequestExecutionLevel user
 
 ; Default install to LocalAppData
 InstallDir "$LOCALAPPDATA\Agena ${VERSION}"
@@ -64,8 +61,8 @@ InstallColors AACCFF 000040
 !define MUI_COMPONENTSPAGE_CHECKBITMAP "${NSISDIR}\Contrib\Graphics\Checks\classic.bmp"
 
 ;Memento Settings
-!define MEMENTO_REGISTRY_ROOT HKLM
-!define MEMENTO_REGISTRY_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\AGENA"
+;!define MEMENTO_REGISTRY_ROOT HKLM
+;!define MEMENTO_REGISTRY_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\AGENA"
 
 ;-----------------------------------------------------------------------------------------
 ; Dialogues
@@ -180,6 +177,7 @@ FunctionEnd
 ; Uninstaller
 ;-----------------------------------------------------------------------------------------
 Section "Uninstall"
+  SetShellVarContext current
   ; Remove Desktop Shortcut
   Delete "$DESKTOP\Agena ${VERSION}.lnk"
   ; Remove Start Menu Shortcuts and Directory
