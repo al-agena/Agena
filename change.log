@@ -1,3 +1,40 @@
+7.14.1 Miranda, December 20, 2026
+
+- Optimised internal Kahan-Babuška and Kahan-Ozawa summation, benefitting the `sumup` and related operators as well
+  as `stats`, `linalg` and `calc` package functions. For example, `math.koadd` and `foreach` got 4 % faster, `calc.polyfit´ 
+  got 10 % faster, `mulup` 26 % faster, `stats.ad` 37 % faster and `stats.sd`, `stats.var` have become more than twice 
+  as fast.
+
+- Enhanced `linalg.dotprod` and `*` vector multiplication to prevent catastrophic cancellation on ill-conditioned vectors
+  (achieving ~106-bit internal product precision). Try:
+
+  > a := < 1e8 + 1, 1e8 - 1, -2e16 >;
+
+  > b := < 1e8 - 1, 1e8 + 1, 1 >;
+
+  > a * b, linalg.dotprod(a, b):
+  -2      -2
+
+  Previously the result was faulty 0.
+
+- `linalg.det` no longer crashes with singular matrices. Also replaced the internal fraction-free determinant routine
+  with true Bareiss elimination using ~106-bit product precision to prevent catastrophic cancellation and intermediate
+  overflow on larger matrices; fixed a row-swap sign bug when swapping non-adjacent rows, added a 1 MB stack-allocation
+  guard.
+
+- New `math.examul` computes the exact error-free product of two real numbers a and b using Dekker–Veltkamp splitting
+  (TwoProduct error-free transformation) and returns two numbers: the standard IEEE-754 rounded product r = fl(a * b)
+  and the exact rounding error q such that a * b = r + q holds without any loss of precision (yielding 106-bit effective
+  mantissa precision across the pair):
+
+  > a := 1 + 2^(-27):
+  > r, q := math.examul(a, a):
+  > r, q;
+  1.0000000149011612   5.5511151231257827e-17
+
+- The lib/library patchlevel, if set, is now properly printed on the new startup banner.
+
+
 7.14.0 Miranda, December 17, 2026
 
 - Numeric `for` loops with fractional step sizes are now 18 % faster. Taking the 12 % 7.13.3 speedup into account
@@ -19,7 +56,7 @@
 
 - Introduced a new Maple-inspired ASCII startup banner displaying version, architecture, and quick usage hints.
 
-- The OS/2 and DOS editions no longer ship with an obsolete readstat.agn file, which previously caused errors in 
+- The OS/2 and DOS editions no longer ship with an obsolete readstat.agn file, which previously caused errors in
   `readstat.save`.
 
 
