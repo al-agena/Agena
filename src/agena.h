@@ -31,7 +31,7 @@
 #define agena_h
 
 #define AGENA_VERSION     "agena 7.14"
-#define AGENA_EDITION     "7.14.0"
+#define AGENA_EDITION     "7.14.1"
 #define AGENA_MOTTO       "Miranda"
 #define AGENA_NAME        "Agena"
 #define AGENA_LOGO        ">>"

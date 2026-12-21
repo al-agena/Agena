@@ -474,16 +474,6 @@ static int testlib_gccremquo (lua_State *L) {  /* 3.15.1 */
 }
 
 
-/* testlib_examul and testlib_dekkermul do not seem to give better results than multiplying values primitively */
-
-static int testlib_examul (lua_State *L) {  /* exact multiplication, 3.11.2 */
-  lua_Number t = 0;
-  lua_pushnumber(L, tools_examul(agn_checknumber(L, 1), agn_checknumber(L, 2), &t));
-  lua_pushnumber(L, t);
-  return 2;
-}
-
-
 /* The following has been taken from:
    Double it Like Dekker: A Remarkable Technique to Double Floating Point Precision (Part 1):
       https://www.youtube.com/watch?v=6OuqnaHHUG8
@@ -1104,10 +1094,8 @@ static int testlib_settop (lua_State *L) {
 
 
 static const luaL_Reg testlib[] = {
-  {"punning", testlib_punning},
   /* Math reference functions */
   {"dekkermul", testlib_dekkermul},
-  {"examul",   testlib_examul},
   {"exp10_9",  testlib_exp10_9},
   {"exp2_9",   testlib_exp2_9},
   {"gccacos",  testlib_gccacos},
@@ -1213,6 +1201,7 @@ static const luaL_Reg testlib[] = {
   {"gccstrlen", str_gccstrlen},           /* added on September 03, 2025 */
   {"memcmp", str_memcmp},
   {"memset", str_memset},
+  {"punning", testlib_punning},
   {"settop", testlib_settop},
   {"strmatch", str_strmatch},             /* added on January 28, 2023 */
   {"strrepl", str_strrepl},

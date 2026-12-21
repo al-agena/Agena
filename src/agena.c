@@ -300,7 +300,7 @@ static void print_memorystatus (void) {
   l_message(NULL, \
     lua_pushfstring(L, \
     "\n" \
-    "  \033[31m\\\\\033[00m    \033[36m\\\\\033[00m    Agena " AGENA_EDITION " %s for " AGENA_OS AGENA_BITS " %s %s\n" \
+    "  \033[31m\\\\\033[00m    \033[36m\\\\\033[00m    Agena " AGENA_EDITION " %s %s for " AGENA_OS AGENA_BITS " %s\n" \
     "   \033[31m\\\\\033[00m    \033[36m\\\\\033[00m   Copyright " AGENA_LICENCE \
     "    AGENA \033[0;36m" AGENA_LOGO "\033[00m  " AGENA_BUILDDATE " build. All rights reserved.\n" \
     "   \033[31m//\033[00m    \033[36m//\033[00m   Procedural programming for science & scripting.\n" \
@@ -313,7 +313,7 @@ static void print_memorystatus (void) {
   l_message(NULL, \
     lua_pushfstring(L, \
     "\n" \
-    "  \\\\    \\\\    Agena " AGENA_EDITION " %s for " AGENA_OS AGENA_BITS " %s %s\n" \
+    "  \\\\    \\\\    Agena " AGENA_EDITION " %s %s for " AGENA_OS AGENA_BITS " %s\n" \
     "   \\\\    \\\\   Copyright " AGENA_LICENCE \
     "    AGENA " AGENA_LOGO "  " AGENA_BUILDDATE " build. All rights reserved.\n" \
     "   //    //   Procedural programming for science & scripting.\n" \
@@ -323,12 +323,11 @@ static void print_memorystatus (void) {
 }
 
 static void print_version (lua_State *L, int mode) {  /* Agena 1.6.12 */
-  const char *pl = "\b";
+  const char *pl = "\b";  /* patchlevel */
   const char *leg = "\b";
-  /* #endif */
   agnL_gettablefield(L, "environ", "libpatchlevel", NULL, 0);
   if (lua_isnumber(L, -1)) {
-    lua_pushstring(L, "update ");
+    lua_pushstring(L, "Update ");
     lua_pushstring(L, lua_tostring(L, -2));
     lua_concat(L, 2);
     pl = agn_checkstring(L, -1);
@@ -369,7 +368,7 @@ static void print_version (lua_State *L, int mode) {  /* Agena 1.6.12 */
 #ifdef _WIN32  /* to avoid compiler warnings */
 exitlabel:
 #endif
-  agn_poptoptwo(L);  /* drop fstring and (patchlevel string or anything else) */
+  agn_poptoptwo(L);  /* drop fstring and (patchlevel string or whatever agnL_gettablefield has pushed instead) */
 }
 
 

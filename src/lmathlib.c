@@ -784,41 +784,6 @@ static int math_signbit (lua_State *L) {  /* 2.4.2 */
       s, q := math.koadd(s, 0.1!0, q)
    od;
    print(s, q); */
-#define aux_koadd(s,sold,x,q,u,v,w) { \
-  v[0] = x[0] - q[0]; \
-  sold[0] = s[0]; \
-  s[0] += v[0]; \
-  if (fabs(x[0]) < fabs(q[0])) { \
-    t[0] = x[0]; \
-    x[0] = -q[0]; \
-    q[0] = t[0]; \
-  } \
-  u[0] = (v[0] - x[0]) + q[0]; \
-  if (fabs(sold[0]) < fabs(v[0])) { \
-    t[0] = sold[0]; \
-    sold[0] = v[0]; \
-    v[0] = t[0]; \
-  } \
-  w[0] = (s[0] - sold[0]) - v[0]; \
-  q[0] = u[0] + w[0]; \
-  v[1] = x[1] - q[1]; \
-  sold[1] = s[1]; \
-  s[1] += v[1]; \
-  if (fabs(x[1]) < fabs(q[1])) { \
-    t[1] = x[1]; \
-    x[1] = -q[1]; \
-    q[1] = t[1]; \
-  } \
-  u[1] = (v[1] - x[1]) + q[1]; \
-  if (fabs(sold[1]) < fabs(v[1])) { \
-    t[1] = sold[1]; \
-    sold[1] = v[1]; \
-    v[1] = t[1]; \
-  } \
-  w[1] = (s[1] - sold[1]) - v[1]; \
-  q[1] = u[1] + w[1]; \
-}
-
 #define aux_kadd_getopt(L,idx,q,procname) { \
   if (lua_gettop(L) <= idx - 1) { \
     q[0] = q[1] = 0; \
@@ -844,18 +809,19 @@ static int math_koadd (lua_State *L) {  /* 2.4.1, Kahan-Ozawa summation, gets th
         case LUA_TNUMBER: {
           lua_Number s = agn_tonumber(L, 1);        /* cumulative sum */
           const lua_Number x = agn_tonumber(L, 2);  /* value to be added to sum */
-          volatile lua_Number q = agnL_optnumber(L, 3, 0);  /* correction value */
-          s = tools_koadd(s, x, &q);  /* 7.13.3 change */
+          lua_Number q = agnL_optnumber(L, 3, 0);   /* correction value */
+          s = tools_koadd(s, x, &q);  /* 7.13.3 / 7.14.1 change */
           lua_pushnumber(L, s);
           lua_pushnumber(L, q);
           break;
         }
         case LUA_TCOMPLEX: {
-          volatile lua_Number q[2], s[2], sold[2], u[2], v[2], w[2], x[2], t[2];
+          lua_Number q[2], s[2], x[2];
           s[0] = agn_tonumber(L, 1); s[1] = 0;
           x[0] = agn_complexreal(L, 2); x[1] = agn_compleximag(L, 2);
           aux_kadd_getopt(L, 3, q, "math.koadd");
-          aux_koadd(s, sold, x, q, u, v, w);
+          s[0] = tools_koadd(s[0], x[0], &q[0]);
+          s[1] = tools_koadd(s[1], x[1], &q[1]);
           aux_koadd_finalise(L, s, q);  /* corrected sum */
           break;
         }
@@ -865,7 +831,7 @@ static int math_koadd (lua_State *L) {  /* 2.4.1, Kahan-Ozawa summation, gets th
       break;
     }
     case LUA_TCOMPLEX: {
-      volatile lua_Number q[2], s[2], sold[2], u[2], v[2], w[2], x[2], t[2];
+      lua_Number q[2], s[2], x[2] = {0, 0};
       s[0] = agn_complexreal(L, 1); s[1] = agn_compleximag(L, 1);
       switch (lua_type(L, 2)) {
         case LUA_TNUMBER:
@@ -878,7 +844,8 @@ static int math_koadd (lua_State *L) {  /* 2.4.1, Kahan-Ozawa summation, gets th
           luaL_error(L, "Error in " LUA_QS ": expected a (complex) number for arg #2, got %s.", "math.koadd", luaL_typename(L, 2));
       }
       aux_kadd_getopt(L, 3, q, "math.koadd");
-      aux_koadd(s, sold, x, q, u, v, w);
+      s[0] = tools_koadd(s[0], x[0], &q[0]);
+      s[1] = tools_koadd(s[1], x[1], &q[1]);
       aux_koadd_finalise(L, s, q);  /* corrected sum */
       break;
     }
@@ -888,23 +855,6 @@ static int math_koadd (lua_State *L) {  /* 2.4.1, Kahan-Ozawa summation, gets th
   return 2;
 }
 
-
-#define aux_kbadd(s,x,cs,ccs,c,cc,t) { \
-  t[0] = s[0] + x[0]; \
-  c[0] = (fabs(s[0]) >= fabs(x[0])) ? (s[0] - t[0]) + x[0] : (x[0] - t[0]) + s[0]; \
-  s[0] = t[0]; \
-  t[0] = cs[0] + c[0]; \
-  cc[0] = (fabs(cs[0]) >= fabs(c[0])) ? (cs[0] - t[0]) + c[0] : (c[0] - t[0]) + cs[0]; \
-  cs[0] = t[0]; \
-  ccs[0] += cc[0]; \
-  t[1] = s[1] + x[1]; \
-  c[1] = (fabs(s[1]) >= fabs(x[1])) ? (s[1] - t[1]) + x[1] : (x[1] - t[1]) + s[1]; \
-  s[1] = t[1]; \
-  t[1] = cs[1] + c[1]; \
-  cc[1] = (fabs(cs[1]) >= fabs(c[1])) ? (cs[1] - t[1]) + c[1] : (c[1] - t[1]) + cs[1]; \
-  cs[1] = t[1]; \
-  ccs[1] += cc[1]; \
-}
 
 #define aux_kbadd_finalise(L,s,cs,ccs) { \
   agn_pushcomplex(L, s[0], s[1]); \
@@ -925,10 +875,10 @@ static int math_kbadd (lua_State *L) {  /* 3.7.2, Kahan-Babuska summation, gets 
     case LUA_TNUMBER: {
       switch (lua_type(L, 2)) {
         case LUA_TNUMBER: {
-          lua_Number s = agn_tonumber(L, 1);                  /* cumulative sum */
-          const lua_Number x = agn_tonumber(L, 2);            /* value to be added to sum */
-          volatile lua_Number cs = agnL_optnumber(L, 3, 0);   /* first-order correction */
-          volatile lua_Number ccs = agnL_optnumber(L, 4, 0);  /* second-order correction */
+          lua_Number s = agn_tonumber(L, 1);         /* cumulative sum */
+          const lua_Number x = agn_tonumber(L, 2);   /* value to be added to sum */
+          lua_Number cs = agnL_optnumber(L, 3, 0);   /* first-order correction */
+          lua_Number ccs = agnL_optnumber(L, 4, 0);  /* second-order correction */
           s = tools_kbadd(s, x, &cs, &ccs);
           lua_pushnumber(L, s);  /* uncorrected sum s + x */
           lua_pushnumber(L, cs);
@@ -936,12 +886,13 @@ static int math_kbadd (lua_State *L) {  /* 3.7.2, Kahan-Babuska summation, gets 
           break;
         }
         case LUA_TCOMPLEX: {
-          volatile lua_Number s[2], x[2], cs[2], ccs[2], t[2], c[2], cc[2];
+          lua_Number s[2], x[2] = {0, 0}, cs[2], ccs[2];
           s[0] = agn_tonumber(L, 1); s[1] = 0;
           x[0] = agn_complexreal(L, 2); x[1] = agn_compleximag(L, 2);
           aux_kadd_getopt(L, 3, cs, "math.kbadd");
           aux_kadd_getopt(L, 4, ccs, "math.kbadd");
-          aux_kbadd(s, x, cs, ccs, c, cc, t);
+          s[0] = tools_kbadd(s[0], x[0], &cs[0], &ccs[0]);
+          s[1] = tools_kbadd(s[1], x[1], &cs[1], &ccs[1]);
           aux_kbadd_finalise(L, s, cs, ccs);  /* corrected sum */
           break;
         }
@@ -951,7 +902,7 @@ static int math_kbadd (lua_State *L) {  /* 3.7.2, Kahan-Babuska summation, gets 
       break;
     }
     case LUA_TCOMPLEX: {
-      volatile lua_Number s[2], x[2], cs[2], ccs[2], t[2], c[2], cc[2];
+      lua_Number s[2], x[2] = {0, 0}, cs[2], ccs[2];
       s[0] = agn_complexreal(L, 1); s[1] = agn_compleximag(L, 1);
       switch (lua_type(L, 2)) {
         case LUA_TNUMBER:
@@ -965,7 +916,8 @@ static int math_kbadd (lua_State *L) {  /* 3.7.2, Kahan-Babuska summation, gets 
       }
       aux_kadd_getopt(L, 3, cs, "math.kbadd");
       aux_kadd_getopt(L, 4, ccs, "math.kbadd");
-      aux_kbadd(s, x, cs, ccs, c, cc, t);
+      s[0] = tools_kbadd(s[0], x[0], &cs[0], &ccs[0]);
+      s[1] = tools_kbadd(s[1], x[1], &cs[1], &ccs[1]);
       aux_kbadd_finalise(L, s, cs, ccs);  /* corrected sum */
       break;
     }
@@ -976,7 +928,44 @@ static int math_kbadd (lua_State *L) {  /* 3.7.2, Kahan-Babuska summation, gets 
 }
 
 
-static int math_examul (lua_State *L) {  /* exact multiplication, 3.11.2 */
+/* Computes the exact error-free product of two real numbers a and b using Dekker–Veltkamp splitting
+   (TwoProduct error-free transformation) and returns two numbers: the standard IEEE-754 rounded
+   product r = fl(a * b) and the exact rounding error q such that a * b = r + q holds without any loss
+   of precision (yielding 106-bit effective mantissa precision across the pair):
+
+   > a := 1 + 2^(-27):
+   > r, q := math.examul(a, a):
+   > r, q;
+   1.0000000149011612   5.5511151231257827e-17
+
+   `math.examul` is intended as a low-level building block for compensated dot products (such as
+   linalg.dotprod), residual evaluations near zero, and double-double arithmetic (dd). Do not chain q
+   directly into subsequent scalar multiplications in a loop; for products of many factors, use `mulup`
+   or the `dd` package instead.
+   
+   To the the benefit of `math.examul`, construct two nearly collinear vectors:
+   # a * d = 1 - 2^(-54), while b * c = 1 (differing by just 1/2 ULP).
+   a := 1 + 2^(-27);
+   d := 1 - 2^(-27);
+   b := 1:
+   c := 1:
+
+   # 1. Standard IEEE-754 calculation (fails due to rounding + cancellation):
+   det_standard := a * d - b * c;
+
+   # 2. Exact calculation using math.examul:
+   r1, q1 := math.examul(a, d);  # a * d = r1 + q1 (exact!)
+   r2, q2 := math.examul(b, c);  # b * c = r2 + q2 (exact!)
+
+   # Since r1 == r2, they cancel out cleanly; the true difference lies in q1 and q2:
+   det_exact := (r1 - r2) + (q1 - q2);
+
+   printf("Standard: %.17g\n", det_standard);
+   Standard: 0
+   
+   printf("Exact:    %.17g\n", det_exact);
+   Exact:    -5.5511151231257827e-017 */
+static int math_examul (lua_State *L) {  /* exact multiplication, 3.11.2, UNDOC */
   lua_Number t = 0;
   lua_pushnumber(L, tools_examul(agn_checknumber(L, 1), agn_checknumber(L, 2), &t));
   lua_pushnumber(L, t);
@@ -1109,7 +1098,7 @@ static int math_decompose (lua_State *L) {  /* 2.7.0 */
    base is 10. The function does not take care of potential overflows. It is the complement to `math.decompose`. 2.27.5 */
 static int math_compose (lua_State *L) {
   lua_Number *a, base;
-  volatile double r, cs, ccs;
+  double r, cs, ccs;
   size_t n, i;
   a = agnL_tonumarray(L, 1, &n, "math.compose", 0, 1);
   base = agnL_optposint(L, 2, 10);

@@ -1868,7 +1868,7 @@ static int mt_mulup (lua_State *L) {  /* 3.5.6 */
 
 static int mt_qmdev (lua_State *L) {  /* 3.5.6 */
   int i;
-  volatile lua_Number mean, M2, delta, d, x, cs, ccs, meantemp, meancs, meanccs;
+  lua_Number mean, M2, delta, d, x, cs, ccs, meantemp, meancs, meanccs;
   NumArray *a = checknumarray(L, 1);
   mean = M2 = cs = ccs = meancs = meanccs = 0;
   if (a->datatype != NADOUBLE)

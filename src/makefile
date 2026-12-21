@@ -316,7 +316,7 @@ mingw:
 	$(CC) -mwindows -static -static-libgcc -o run.exe -s -Wl,--large-address-aware run.c run.res
 	$(MAKE) check-memory
 
-msys64:
+msys2 msys64:
 	windres agena.rc -O coff -o agena.res
 	windres -I .. run.rc -O coff -o run.res
 	$(MAKE) "WINLUA_A=agena.dll" "WINLUA_T=agena.exe" \

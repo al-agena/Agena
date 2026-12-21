@@ -21132,43 +21132,34 @@ LUALIB_API char *tools_itoa (int64_t val, int base) {
 }
 
 
-/* Kahan-Ozawa Summation, 2.13.0. We must keep the volatile declarations here for the function would not correctly
-   sum up otherwise; tuned 7.13.3 by Gemini AI */
-LUALIB_API double tools_koadd (volatile double s, volatile double x, volatile double *q) {  /* tuned 7.13.3 */
-  lua_Number q_val, v, sold;
-  volatile lua_Number s_mem, v_mem;
-  q_val = *q;
-  v_mem = x - q_val;  /* force 64-bit IEEE-754 rounding */
-  v = v_mem;
-  sold = s;
-  s_mem = sold + v;   /* force 64-bit IEEE-754 rounding */
-  const lua_Number s_new = s_mem;
+/* Kahan-Ozawa Summation, 2.13.0; tuned 7.13.3 / 7.14.1 */
+LUALIB_API double tools_koadd (double s, double x, double *q) {
+  lua_Number q_val = *q, t;
+  volatile lua_Number v_mem = x - q_val;
+  lua_Number v = *(volatile const lua_Number *)&v_mem;
+  volatile lua_Number s_mem = s + v;
+  const lua_Number s_new = *(volatile const lua_Number *)&s_mem;
   if (fabs(x) < fabs(q_val)) {
-    const lua_Number t = x;
-    x = -q_val;
-    q_val = t;
+    t = x; x = -q_val; q_val = t;
   }
   const lua_Number u = (v - x) + q_val;
-  if (fabs(sold) < fabs(v)) {
-    const lua_Number t = sold;
-    sold = v;
-    v = t;
+  if (fabs(s) < fabs(v)) {
+    t = s; s = v; v = t;
   }
-  const lua_Number w = (s_new - sold) - v;
+  const lua_Number w = (s_new - s) - v;
   *q = u + w;
   return s_new;
 }
 
 
-/* Kahan-Babuska Summation, 3.7.2. We must keep the volatile declarations here for the function would not correctly
-   sum up otherwise; tuned 7.13.3 by Gemini AI */
-LUALIB_API double tools_kbadd (volatile double s, volatile double x, volatile double *cs, volatile double *ccs) {
-  volatile lua_Number t1 = s + x;  /* force 64-bit IEEE-754 rounding */
-  const lua_Number tv1 = t1;       /* load rounded sum once into register */
+/* Kahan-Babuska Summation, 3.7.2; tuned 7.13.3 / 7.14.1 */
+LUALIB_API double tools_kbadd (double s, double x, double *cs, double *ccs) {
+  volatile lua_Number t1 = s + x;
+  const lua_Number tv1 = *(volatile const lua_Number *)&t1;
   const lua_Number c = (fabs(s) >= fabs(x)) ? ((s - tv1) + x) : ((x - tv1) + s);
-  const lua_Number cs_val = *cs;   /* read *cs from memory once */
-  volatile lua_Number t2 = cs_val + c;  /* force 64-bit IEEE-754 rounding */
-  const lua_Number tv2 = t2;       /* load rounded correction sum once */
+  const lua_Number cs_val = *cs;
+  volatile lua_Number t2 = cs_val + c;
+  const lua_Number tv2 = *(volatile const lua_Number *)&t2;
   const lua_Number cc = (fabs(cs_val) >= fabs(c)) ? ((cs_val - tv2) + c) : ((c - tv2) + cs_val);
   *cs = tv2;
   *ccs += cc;
@@ -21176,26 +21167,24 @@ LUALIB_API double tools_kbadd (volatile double s, volatile double x, volatile do
 }
 
 
-#ifndef __ARMCPU  /* 2.37.1 */
-LUALIB_API long double tools_koaddl (volatile long double s, volatile long double x, volatile long double *q) {  /* 2.34.10 */
-  volatile long double sold, u, v, w, t;
-  v = x - *q;
-  sold = s;
-  s += v;
-  if (tools_fabsl(x) < tools_fabsl(*q)) {
-    t = x;
-    x = -(*q);
-    *q = t;
+#ifndef __ARMCPU
+/* Kahan-Ozawa Summation for long double, 2.37.1, 2.34.10; tuned 7.14.1 */
+LUALIB_API long double tools_koaddl (long double s, long double x, long double *q) {
+  long double q_val = *q, t;
+  volatile long double v_mem = x - q_val;
+  long double v = *(volatile const long double *)&v_mem;
+  volatile long double s_mem = s + v;
+  const long double s_new = *(volatile const long double *)&s_mem;
+  if (tools_fabsl(x) < tools_fabsl(q_val)) {
+    t = x; x = -q_val; q_val = t;
   }
-  u = (v - x) + *q;
-  if (tools_fabsl(sold) < tools_fabsl(v)) {
-    t = sold;
-    sold = v;
-    v = t;
+  const long double u = (v - x) + q_val;
+  if (tools_fabsl(s) < tools_fabsl(v)) {
+    t = s; s = v; v = t;
   }
-  w = (s - sold) - v;
+  const long double w = (s_new - s) - v;
   *q = u + w;
-  return s;  /* s now contains sumdata */
+  return s_new;
 }
 #endif
 
@@ -21208,24 +21197,24 @@ LUALIB_API long double tools_koaddl (volatile long double s, volatile long doubl
 
 #define EFTDELTA   27  /* = ceil(53 bits in mantissa / 2) */
 
-/* Precise Splitting EFT (error-free transformations) for Binary64 */
-#define eftsplit64(x,xh,xl,c) { \
-  xh = ((c)*(x)) + ((x) - (c*(x))); \
-  xl = (x) - xh; \
-}
+/* Precise Splitting EFT (error-free transformations) for Binary64, tweaked 7.14.1 by Gemini AI */
+#define eftsplit64(x,xh,xl,c) do { \
+  volatile double _t = (c) * (x); \
+  const double _tv = *(volatile const double *)&_t; \
+  volatile double _xh = _tv + ((x) - _tv); \
+  xh = *(volatile const double *)&_xh; \
+  xl = (x) - (xh); \
+} while (0)
 
 static const double eftc = (double)((1UL << EFTDELTA) + 1);
 
 LUALIB_API double tools_examul (const double a, const double b, double *q) {
-  /* no unsafe optimizations ! */
-  volatile double ah, al, bh, bl, r;
+  double ah, al, bh, bl;
+  volatile double r_mem = a * b;  /* tweak by 7.14.1 by Gemini AI */
+  const double r = *(volatile const double *)&r_mem;
   eftsplit64(a, ah, al, eftc);
   eftsplit64(b, bh, bl, eftc);
-  r = a*b;
-  *q = -r + ah*bh;
-  *q += ah*bl;
-  *q += al*bh;
-  *q += al*bl;
+  *q = ((-r + ah * bh) + ah * bl) + (al * bh + al * bl);
   return r;
 }
 
@@ -21271,10 +21260,10 @@ Kahan-Ozawa extension and `secure fix` by alex walz, 2.13.0/2.35.1; n must be at
 i.e. highest coefficient comes in first. Example: 10*x^3 + 11*x^2 + 12*x + 13 -> [10, 11, 12, 13]. n > 0. For everything else see
 tools_polyevalfma. */
 LUALIB_API double tools_polyeval (double x, double *coeffs, int n) {
-  volatile double r, cs, ccs, *p;
+  double r, cs, ccs, *p;
   p = coeffs;
   r = *p++; n--;
-  cs = ccs = 0;
+  cs = ccs = 0.0;
   while (n--) {
     r = tools_kbadd(r*x, *p++, &cs, &ccs);  /* 3.7.2 change to Kahan-Babuska summation */
   }

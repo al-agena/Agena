@@ -3384,7 +3384,7 @@ double igamc (double a, double x) {
 /* Power series for incomplete beta integral. Use when b*x is small and x not too close to 1. */
 static double pseries (double a, double b, double x) {
   double t, u, v, n, t1, z, ai;
-  volatile double s, cs, ccs;
+  double s, cs, ccs;
   ai = 1.0/a;
   u = (1.0 - b)*x;
   v = u/(a + 1.0);
@@ -4893,7 +4893,7 @@ adone:
 /* Power series summation for confluent hypergeometric function		*/
 double hy1f1p (double a, double b, double x, double *err) {
   double n, a0, t, u, temp, an, bn, maxt, pcanc;
-  volatile double sum, cs, ccs;
+  double sum, cs, ccs;
   /* set up for power series summation */
   an = a;
   bn = b;

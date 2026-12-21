@@ -3918,7 +3918,7 @@ LUAI_FUNC void agenaV_regqsumup (lua_State *L, const TValue *obj, StkId idx, int
     cs[1] = tv; \
     ccs[1] += cc[1]; \
   } \
-}    
+}
 
 #define qsumup_finalise_div sumup_finalise
 
@@ -4111,7 +4111,7 @@ LUAI_FUNC void agenaV_mulup (lua_State *L, const TValue *obj, StkId idx, int nar
         L->top--;
       }
     } else {
-      volatile lua_Number heps, iter_cs, iter_ccs, i, j;
+      lua_Number heps, iter_cs, iter_ccs, i, j;
       if (start > stop) goto quit;  /* 3.15.1 */
       iter_cs = iter_ccs = 0;
       i = j = start;
@@ -4142,7 +4142,7 @@ LUAI_FUNC void agenaV_mulup (lua_State *L, const TValue *obj, StkId idx, int nar
         /* update loop counter */
         i = tools_kbadd(i, step, &iter_cs, &iter_ccs);
         j = i + iter_cs + iter_ccs;
-      } while (luai_numlt(0, step) ? luai_numle(j, stop) : luai_numle(stop, j) || tools_approx(j, stop, heps));
+      } while ((luai_numlt(0, step) ? luai_numle(j, stop) : luai_numle(stop, j)) || tools_approx(j, stop, heps));
     }
 quit:
     res = restorestack(L, result);
@@ -4323,7 +4323,7 @@ Returns 1 on failure and 0 otherwise. */
 LUAI_FUNC int agenaV_numqmdev (lua_State *L, const TValue *obj, StkId idx, lua_Number *Mean, lua_Number *Qmdev) {
   Node *key;
   TValue *val;
-  volatile lua_Number mean, meantemp, M2, delta, d, x, cs, ccs, meancs, meanccs;  /* 2.4.4 fix, do not optimise */
+  lua_Number mean, meantemp, M2, delta, d, x, cs, ccs, meancs, meanccs;  /* 2.4.4 fix, do not optimise */
   int flag = 0;
   mean = M2 = cs = ccs = meancs = meanccs = 0.0;
   api_check(L, L->top < L->ci->top);
@@ -4970,8 +4970,7 @@ LUAI_FUNC void agenaV_muladd (lua_State *L, StkId idx, int nargs) {
 LUAI_FUNC void agenaV_foreach (lua_State *L, StkId idx, int nargs) {
   StkId f, s, res;
   ptrdiff_t result;
-  lua_Number i, start, stop;
-  volatile lua_Number step, heps;
+  lua_Number i, start, stop, step, heps;
   int stepgiven, n, structuregiven, summode, reducemode;
   reducemode = ttisboolean(idx) && bvalue(idx) == 1;
   if (reducemode) { nargs--; idx++; }
@@ -5009,7 +5008,7 @@ LUAI_FUNC void agenaV_foreach (lua_State *L, StkId idx, int nargs) {
   s = f + 1;
   result = savestack(L, idx - reducemode);  /* the following function calls may change the stack */
   if (summode) {
-    volatile lua_Number s, cs, ccs, s_imag, imag_cs, imag_ccs;
+    lua_Number s, cs, ccs, s_imag, imag_cs, imag_ccs;
     int complexresult = 0;
     cs = ccs = imag_cs = imag_ccs = 0.0;
     if (ttisnumber(idx + nargs - 1)) {
@@ -5039,7 +5038,7 @@ LUAI_FUNC void agenaV_foreach (lua_State *L, StkId idx, int nargs) {
         L->top--;
       }
     } else {
-      volatile lua_Number iter_cs, iter_ccs, i, j;
+      lua_Number iter_cs, iter_ccs, i, j;
       iter_cs = iter_ccs = 0.0;
       i = j = start;
       do {
@@ -5060,7 +5059,7 @@ LUAI_FUNC void agenaV_foreach (lua_State *L, StkId idx, int nargs) {
         /* update loop counter, 3.11.4 fix */
         i = tools_kbadd(i, step, &iter_cs, &iter_ccs);
         j = i + iter_cs + iter_ccs;
-      } while (luai_numlt(0, step) ? luai_numle(j, stop) : luai_numle(stop, j) || tools_approx(j, stop, heps));
+      } while ((luai_numlt(0, step) ? luai_numle(j, stop) : luai_numle(stop, j)) || tools_approx(j, stop, heps));
     }
     res = restorestack(L, result);
     if (complexresult) {  /* 3.15.0 */
@@ -5082,8 +5081,8 @@ LUAI_FUNC void agenaV_foreach (lua_State *L, StkId idx, int nargs) {
         L->top--;
       }
     } else {
-      volatile lua_Number cs, ccs, i, j;
-      cs = ccs = 0;
+      lua_Number cs, ccs, i, j;
+      cs = ccs = 0.0;
       i = j = start;
       do {
         luaD_checkstack(L, 3);
@@ -5097,7 +5096,7 @@ LUAI_FUNC void agenaV_foreach (lua_State *L, StkId idx, int nargs) {
         /* update loop counter */
         i = tools_kbadd(i, step, &cs, &ccs);
         j = i + cs + ccs;
-      } while (luai_numlt(0, step) ? luai_numle(j, stop) : luai_numle(stop, j) || tools_approx(j, stop, heps));
+      } while ((luai_numlt(0, step) ? luai_numle(j, stop) : luai_numle(stop, j)) || tools_approx(j, stop, heps));
     }
     res = restorestack(L, result);
     setobj2s(L, res, idxaccu);
@@ -5123,8 +5122,8 @@ LUAI_FUNC void agenaV_foreach (lua_State *L, StkId idx, int nargs) {
         L->top--;
       }  /* of for */
     } else {
-      volatile lua_Number cs, ccs, i, j;
-      cs = ccs = 0;
+      lua_Number cs, ccs, i, j;
+      cs = ccs = 0.0;
       i = j = start;
       do {
         luaD_checkstack(L, 2);
@@ -5138,7 +5137,7 @@ LUAI_FUNC void agenaV_foreach (lua_State *L, StkId idx, int nargs) {
         /* update loop counter */
         i = tools_kbadd(i, step, &cs, &ccs);
         j = i + cs + ccs;
-      } while (luai_numlt(0, step) ? luai_numle(j, stop) : luai_numle(stop, j) || tools_approx(j, stop, heps));
+      } while ((luai_numlt(0, step) ? luai_numle(j, stop) : luai_numle(stop, j)) || tools_approx(j, stop, heps));
     }
     /* prepare sequence for return to Agena environment: move new structure to final position */
     res = restorestack(L, result);
@@ -5161,8 +5160,8 @@ LUAI_FUNC void agenaV_foreach (lua_State *L, StkId idx, int nargs) {
         L->top--;
       }
     } else {
-      volatile lua_Number cs, ccs, i, j;
-      cs = ccs = 0;
+      lua_Number cs, ccs, i, j;
+      cs = ccs = 0.0;
       i = j = start;
       do {
         luaD_checkstack(L, 2);
@@ -5177,7 +5176,7 @@ LUAI_FUNC void agenaV_foreach (lua_State *L, StkId idx, int nargs) {
         /* update loop counter */
         i = tools_kbadd(i, step, &cs, &ccs);
         j = i + cs + ccs;
-      } while (luai_numlt(0, step) ? luai_numle(j, stop) : luai_numle(stop, j) || tools_approx(j, stop, heps));
+      } while ((luai_numlt(0, step) ? luai_numle(j, stop) : luai_numle(stop, j)) || tools_approx(j, stop, heps));
     }  /* of for */
     /* prepare sequence for return to Agena environment: move new structure to final position */
     res = restorestack(L, result);
@@ -5418,7 +5417,7 @@ void agenaV_addup (lua_State *L, const TValue *obj, StkId idx, int nargs) {  /* 
   lua_lock(L);
   if (nargs == 0) {
     lua_unlock(L);
-    luaG_runerror(L, "Error in " LUA_QS ": need at least one argument.", "addup");
+    luaG_runerror(L, "Error in " LUA_QS ": need at least one argument.", "sumup");
   } else if (nargs == 1) {
     if (ttistable(idx)) {
       agenaV_sumup(L, obj, idx, TM_SUMUP);
@@ -5429,12 +5428,12 @@ void agenaV_addup (lua_State *L, const TValue *obj, StkId idx, int nargs) {  /* 
     } else if (ttisuserdata(idx)) {
       if (!call_binTM(L, obj, luaO_nilobject, idx, TM_SUMUP)) {
         lua_unlock(L);
-        luaG_runerror(L, "Error in " LUA_QS ": calling metamethod for userdata failed.", "addup");
+        luaG_runerror(L, "Error in " LUA_QS ": calling metamethod for userdata failed.", "sumup");
       }
     } else {
       lua_unlock(L);
       luaG_runerror(L, "Error in " LUA_QS ": table, sequence, register or userdata expected, got %s.",
-        "addup", luaT_typenames[(int)ttype(obj)]);
+        "sumup", luaT_typenames[(int)ttype(obj)]);
     }
   } else {  /* nargs >= 2 */
     int i;
@@ -5446,7 +5445,7 @@ void agenaV_addup (lua_State *L, const TValue *obj, StkId idx, int nargs) {  /* 
       }
       if (d == 0) {
         lua_unlock(L);
-        luaG_runerror(L, "Error in " LUA_QS ": %s is empty or 2nd argument is zero.", "addup", luaT_typenames[(int)ttype(idx)]);
+        luaG_runerror(L, "Error in " LUA_QS ": %s is empty or 2nd argument is zero.", "sumup", luaT_typenames[(int)ttype(idx)]);
       }
       if (ttistable(idx)) {
         agenaV_addup_sumup_div(L, obj, idx, d);
@@ -5460,13 +5459,13 @@ void agenaV_addup (lua_State *L, const TValue *obj, StkId idx, int nargs) {  /* 
       } else if (ttisuserdata(idx)) {
         if (!call_binTM(L, obj, luaO_nilobject, idx, TM_SUMUP)) {
           lua_unlock(L);
-          luaG_runerror(L, "Error in " LUA_QS ": calling metamethod for userdata failed.", "addup");
+          luaG_runerror(L, "Error in " LUA_QS ": calling metamethod for userdata failed.", "sumup");
         }
         for (i=1; i < nargs; i++) setnilvalue(idx + i);
       } else {
         lua_unlock(L);
         luaG_runerror(L, "Error in " LUA_QS ": table, sequence, register or userdata expected, got %s.",
-          "addup", luaT_typenames[(int)ttype(idx)]);
+          "sumup", luaT_typenames[(int)ttype(idx)]);
       }
     } else if (nargs == 4 && !ttisfunction(idx) && ttisnumber(idx + 1) && ttisnumber(idx + 2) && ttisnumber(idx + 3)) {
       /* p - moment: addup(tbl, n, p, mu) */
@@ -5479,7 +5478,7 @@ void agenaV_addup (lua_State *L, const TValue *obj, StkId idx, int nargs) {  /* 
       }
       if (n == 0) {
         lua_unlock(L);
-        luaG_runerror(L, "Error in " LUA_QS ": %s is empty or 2nd argument is zero.", "addup", luaT_typenames[(int)ttype(idx)]);
+        luaG_runerror(L, "Error in " LUA_QS ": %s is empty or 2nd argument is zero.", "sumup", luaT_typenames[(int)ttype(idx)]);
       }
       if (ttistable(idx)) {
         addup_sumup_pmoment(L, obj, idx, n, p, mu);
@@ -5493,20 +5492,20 @@ void agenaV_addup (lua_State *L, const TValue *obj, StkId idx, int nargs) {  /* 
       } else if (ttisuserdata(idx)) {
         lua_unlock(L);
         if (!call_binTM(L, obj, luaO_nilobject, idx, TM_SUMUP)) {
-          luaG_runerror(L, "Error in " LUA_QS ": calling metamethod for userdata failed.", "addup");
+          luaG_runerror(L, "Error in " LUA_QS ": calling metamethod for userdata failed.", "sumup");
         }
         for (i=1; i < nargs; i++) setnilvalue(idx + i);
       } else {
         lua_unlock(L);
         luaG_runerror(L, "Error in " LUA_QS ": table, sequence, register or userdata expected, got %s.",
-          "addup", luaT_typenames[(int)ttype(idx)]);
+          "sumup", luaT_typenames[(int)ttype(idx)]);
       }
     } else if (nargs > 2 && ttisfunction(idx) && ttisnumber(idx + 1) && ttisnumber(idx + 2)) {  /* approximate series, 3.11.4 */
       StkId f, res;
       ptrdiff_t result;
       lua_Number i, start, stop;
       int k, multivariate, complexresult;
-      volatile lua_Number s, cs, ccs, s_imag, imag_cs, imag_ccs, step;
+      lua_Number s, cs, ccs, s_imag, imag_cs, imag_ccs, step;
       start = nvalue(idx + 1);
       stop = nvalue(idx + 2);
       step = (nargs >= 4 && ttisnumber(idx + 3)) ? nvalue(idx + 3) : 1;
@@ -5536,7 +5535,7 @@ void agenaV_addup (lua_State *L, const TValue *obj, StkId idx, int nargs) {  /* 
           L->top--;
         }
       } else {
-        volatile lua_Number heps, iter_cs, iter_ccs, i, j;
+        lua_Number heps, iter_cs, iter_ccs, i, j;
         if (start > stop) goto quit;  /* return 0, 3.15.1 */
         iter_cs = iter_ccs = 0.0;
         i = j = start;
@@ -5560,7 +5559,7 @@ void agenaV_addup (lua_State *L, const TValue *obj, StkId idx, int nargs) {  /* 
           /* update loop counter */
           i = tools_kbadd(i, step, &iter_cs, &iter_ccs);
           j = i + iter_cs + iter_ccs;
-        } while (luai_numlt(0, step) ? luai_numle(j, stop) : luai_numle(stop, j) || tools_approx(j, stop, heps));
+        } while ((luai_numlt(0, step) ? luai_numle(j, stop) : luai_numle(stop, j)) || tools_approx(j, stop, heps));
       }
 quit:
       res = restorestack(L, result);
@@ -5584,7 +5583,7 @@ quit:
       tm = luaT_gettmbyobj(L, idx + 1, TM_SUMUP);
       if (ttisfunction(tm) && !call_binTM(L, idx + 1, luaO_nilobject, idx + 1, TM_SUMUP)) {
         lua_unlock(L);
-        luaG_runerror(L, "Error in " LUA_QS ": calling metamethod for userdata failed.", "addup");
+        luaG_runerror(L, "Error in " LUA_QS ": calling metamethod for userdata failed.", "sumup");
       };
       if (ttistable(idx + 1)) {
         Table *h;
@@ -5656,18 +5655,18 @@ quit:
       } else if (ttisuserdata(idx)) {
         if (!call_binTM(L, obj, luaO_nilobject, idx, TM_SUMUP)) {
           lua_unlock(L);
-          luaG_runerror(L, "Error in " LUA_QS ": calling metamethod for userdata failed.", "addup");
+          luaG_runerror(L, "Error in " LUA_QS ": calling metamethod for userdata failed.", "sumup");
         }
       } else {
         lua_unlock(L);
-        luaG_runerror(L, "Error in " LUA_QS ": table, sequence, register or userdata expected for 2nd argument, got %s.", "addup",
+        luaG_runerror(L, "Error in " LUA_QS ": table, sequence, register or userdata expected for 2nd argument, got %s.", "sumup",
           luaT_typenames[(int)ttype(idx)]);
       }
       res = restorestack(L, result);
       sumup_finalise(res, s, cs, ccs, flag);
     } else {
       lua_unlock(L);
-      luaG_runerror(L, "Error in " LUA_QS ": wrong mix of arguments.", "addup");
+      luaG_runerror(L, "Error in " LUA_QS ": wrong mix of arguments.", "sumup");
     }
   }
   lua_unlock(L);
@@ -5901,7 +5900,7 @@ void agenaV_percentchange (lua_State *L, StkId idxa, StkId idxb, StkId idxc) {
 
 /* @ operator, 2.2.0, 20.05.2014, fixed 2.2.5: Agena crashed if larger structures have been processed. Rewritten 2.29.3;
    3.17.5 security fix by re-introducing the safe version of 3.2.1 and earlier that uses the `map` function, does not
-   iterate over a structure and call the mapping function directly as this changes the stack. 
+   iterate over a structure and call the mapping function directly as this changes the stack.
    7.13.10 direct VM implementation by Gemini AI using Agena lapi.c code */
 
 #define pushandcall(L,procname) { \
@@ -6728,7 +6727,7 @@ static void agenaV_has (lua_State *L, const TValue *idxb, const TValue *idxc, St
 }
 
 
-/* $$$ OPERATOR, based on pre-3.17.6 `$$` operator, 4.6.0; 7.13.10 direct VM implementation by Gemini AI 
+/* $$$ OPERATOR, based on pre-3.17.6 `$$` operator, 4.6.0; 7.13.10 direct VM implementation by Gemini AI
    using Agena lapi.c code */
 void agenaV_count (lua_State *L, const TValue *idxb, const TValue *idxc, StkId idxa) {
   StkId res;

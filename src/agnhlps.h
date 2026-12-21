@@ -1052,11 +1052,11 @@ LUALIB_API int             tools_ismultiplel (long double x, long double y, int 
 #endif
 LUALIB_API unsigned int    tools_modulo (unsigned int num, unsigned int div);  /* 2.12.0 RC 4 */
 LUALIB_API long int        tools_gcd (double x, double y);  /* 2.12.3 */
-LUALIB_API double          tools_koadd (volatile double s, volatile double x, volatile double *q);  /* 2.13.0 */
-LUALIB_API double          tools_kbadd (volatile double s, volatile double x, volatile double *cs, volatile double *ccs);
+LUALIB_API double          tools_koadd (double s, double x, double *q);
+LUALIB_API double          tools_kbadd (double s, double x, double *cs, double *ccs);
 
 #ifndef __ARMCPU  /* 2.37.1 */
-LUALIB_API long double     tools_koaddl (volatile long double s, volatile long double x, volatile long double *q);
+LUALIB_API long double     tools_koaddl (long double s, long double x, long double *q);
 #endif
 LUALIB_API double          tools_examul (const double a, const double b, double *q);
 LUALIB_API INLINE double   tools_polyeval (double x, double coef[], int n);  /* 2.13.0, with Kahan-Ozawa round-off error prevention */

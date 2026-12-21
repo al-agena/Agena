@@ -2006,27 +2006,11 @@ static int dlong_normalise (lua_State *L) {
    print(s, q);
 */
 static int dlong_koadd (lua_State *L) {  /* 2.34.6, Kahan-Ozawa summation, gets argument x and correction value q, return new x and q */
-  volatile longdouble q, s, sold, u, v, w, x, t;
+  longdouble s, x, q;
   s = checkandgetdlongnum(L, 1);     /* cumulative sum */
   x = checkandgetdlongnum(L, 2);     /* value to be added to sum */
   q = dlongL_optnumber(L, 3, 0.0L);  /* correction value */
-  v = x - q;
-  sold = s;
-  s += v;
-  if (FN_FABS(x) < FN_FABS(q)) {
-    t = x;
-    x = -q;
-    q = t;
-  }
-  u = (v - x) + q;
-  if (FN_FABS(sold) < FN_FABS(v)) {
-    t = sold;
-    sold = v;
-    v = t;
-  }
-  w = (s - sold) - v;
-  q = u + w;
-  /* s now contains sumdata */
+  s = tools_koaddl(s, x, &q);  /* 7.14.1 change */
   luaL_checkstack(L, 2, "not enough stack space");  /* 5.6.1 fix */
   createdlong(L, s);
   createdlong(L, q);

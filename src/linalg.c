@@ -735,12 +735,15 @@ static int linalg_msub (lua_State *L) {  /* 3.18.2, UNDOC, tuned 3.20.2 */
 
 static int linalg_dotprod (lua_State *L) {  /* 2.1.3 */
   int i, sizea, sizeb;
-  volatile lua_Number s, cs, ccs;
+  lua_Number s, cs, ccs, p, q;
   checkvectors(L, 1, 2, "linalg.dotprod");
   s = cs = ccs = 0.0;
   /* now traverse vectors */
-  for (i=1; i <= sizea; i++)
-    s = tools_kbadd(s, agn_getinumber(L, 1, i) * agn_getinumber(L, 2, i), &cs, &ccs);  /* 3.7.2 change to Kahan-Babuska summation */
+  for (i = 1; i <= sizea; i++) {
+    p = tools_examul(agn_getinumber(L, 1, i), agn_getinumber(L, 2, i), &q);  /* 7.14.1 exact product */
+    s = tools_kbadd(s, p, &cs, &ccs);
+    s = tools_kbadd(s, q, &cs, &ccs);
+  }
   lua_pushnumber(L, s + cs + ccs);
   return 1;
 }
@@ -758,83 +761,114 @@ linalg.det(B):
 
 /* Determines the determinant of a square matrix, suited for matrices containing fractional elements. The algorithm heavily
    relies on division leading to round-off errors that even Kahan summation cannot compensate. */
+#ifndef __ARMCPU
 static lua_Number determinant_frac (lua_Number *a, int n) {
-  int i, j, i1, k, k1, piv[n];
-  lua_Number d, x;
-  for (i=0; i < n; i++) piv[i] = i;
+  int i, j, i1, k, k1;
+  const size_t nn = (size_t)n * (size_t)n;
+  const size_t wbytes = nn * sizeof(long double);
+  if (wbytes > 1048576UL) return AGN_NAN;  /* 1 MB stack threshold, 7.14.1 */
+  int piv[n];
+  long double w[nn], d, x;
+  for (i = 0; i < n; i++) piv[i] = i;
+  for (i = 0; i < nn; i++) w[i] = (long double)a[i];
+  d = 1.0L;
+  for (k = 0; k < n - 1; k++) {
+    for (i = k; i < n && w[piv[i]*n + k] == 0.0L; i++) { };  /* 7.14.1 fix: i < n instead of k < n */
+    if (n < i + 1) return 0.0;  /* singular matrix */
+    for (j = i + 1; j < n; j++) {
+      if (w[piv[j]*n + k] != 0.0L) {
+        if (tools_fabsl(w[piv[i]*n + k]) < tools_fabsl(w[piv[j]*n + k])) i = j;
+      }
+    }
+    k1 = piv[i];
+    if (i != k) { piv[i] = piv[k]; piv[k] = k1; d = -d; }
+    for (i = k + 1; i < n; i++) {
+      i1 = piv[i];
+      x = w[i1*n + k] / w[k1*n + k];
+      if (x != 0.0L) {
+        for (j = k + 1; j < n; j++)
+          w[i1*n + j] -= x * w[k1*n + j];
+      }
+    }
+  }
+  for (i = 0; i < n; i++) {
+    i1 = piv[i];
+    d *= w[i1*n + i];
+  }
+  return (d == -0.0L) ? 0.0 : (lua_Number)d;
+}
+#else
+static lua_Number determinant_frac (lua_Number *a, int n) {
+  int i, j, i1, k, k1;
+  if ((size_t)n * sizeof(int) > 1048576UL) return AGN_NAN;  /* 1 MB stack threshold, 7.14.1 */
+  int piv[n];
+  lua_Number d, x, p, q, cs, ccs;
+  for (i = 0; i < n; i++) piv[i] = i;
   d = 1.0;
-  for (k=0; k < n - 1; k++) {
-    for (i=k; k < n && a[piv[i]*n + k] == 0.0; i++) { };
-    if (n < i + 1) return 0.0;  /* singular matrix, but see below */
-    for (j=i + 1; j < n; j++) {
+  for (k = 0; k < n - 1; k++) {
+    for (i = k; i < n && a[piv[i]*n + k] == 0.0; i++) { };  /* 7.14.1 fix: i < n instead of k < n */
+    if (n < i + 1) return 0.0;  /* singular matrix */
+    for (j = i + 1; j < n; j++) {
       if (a[piv[j]*n + k] != 0.0) {
         if (fabs(a[piv[i]*n + k]) < fabs(a[piv[j]*n + k])) i = j;
       }
     }
     k1 = piv[i];
     if (i != k) { piv[i] = piv[k]; piv[k] = k1; d = -d; }
-    for (i=k + 1; i < n; i++) {
+    for (i = k + 1; i < n; i++) {
       i1 = piv[i];
-      x = a[i1*n + k]/a[k1*n + k];
+      x = a[i1*n + k] / a[k1*n + k];
       if (x != 0.0) {
-        for (j=k + 1; j < n; j++)
-          a[i1*n + j] -= x*a[k1*n + j];
+        for (j = k + 1; j < n; j++) {
+          cs = ccs = 0.0;
+          p = tools_examul(x, a[k1*n + j], &q);  /* 7.14.1 exact product */
+          a[i1*n + j] = tools_kbadd(a[i1*n + j], -p, &cs, &ccs);
+          a[i1*n + j] = tools_kbadd(a[i1*n + j], -q, &cs, &ccs) + cs + ccs;
+        }
       }
     }
   }
-  for (i=0; i < n; i++) {
+  for (i = 0; i < n; i++) {
     i1 = piv[i];
     d *= a[i1*n + i];
   }
-  return (d == -0.0) ? 0.0 : d;  /* tracking the flow in Maple with a singular matrix, we might get here, too */
+  return (d == -0.0) ? 0.0 : d;
 }
-
-
+#endif
+  
 /* Taken from: https://www.geeksforgeeks.org/determinant-of-a-matrix/
    C++ program to find Determinant of a matrix; changed to doubles
    The algorithm is very good by avoiding division that lead to round-off errors. KB destroys accuracy,
    so we do not use it. */
 static lua_Number determinant_integ (lua_Number *a, int n) {
-  int i, j, k, idx;  /* initialize result */
-  lua_Number n1, n2, d, total, temp, t[n];  /* t[] is temporary array to store row */
-  d = 1.0; total = 1.0;
-  for (i=0; i < n; i++) {  /* loop for traversing the diagonal elements */
-    idx = i;  /* initialize the index finding the index which has non zero value */
+  int i, j, k, idx;
+  lua_Number sign = 1.0, prev = 1.0, curr, temp, p1, q1, p2, q2;
+  if (n == 1) return a[0] + 0.0;
+  for (i=0; i < n - 1; i++) {
+    idx = i;
     while (idx < n && a[idx*n + i] == 0.0) idx++;
-    if (idx == n) continue;  /* if there is non zero element the determinant of matrix as zero */
-    if (idx != i) {  /* loop for swapping the diagonal element row and idx row */
-      for (j=0; j < n; j++)  {
+    if (idx == n) return 0.0;  /* zero column => singular matrix */
+    if (idx != i) {
+      for (j = i; j < n; j++) {
         temp = a[idx*n + j];
         a[idx*n + j] = a[i*n + j];
         a[i*n + j] = temp;
       }
-      /* determinant sign changes when we shift rows go through determinant properties */
-      d *= tools_intpow(-1, idx - i);
+      sign = -sign;
     }
-    /* store the values of diagonal row elements */
-    for (j=0; j < n; j++) t[j] = a[i*n + j];
-    /* traverse every row below the diagonal element */
-    for (j=i + 1; j < n; j++)  {
-      n1 = t[i];  /* value of diagonal element */
-      n2 = a[j*n + i];  /* value of next row element */
-      /* traverse every column of row and multiply to every row; multiply to make the diagonal element
-         and next row element equal */
-      for (k=0; k < n; k++) {
-        a[j*n + k] = n1*a[j*n + k] - n2*t[k];
+    curr = a[i*n + i];
+    for (j = i + 1; j < n; j++) {
+      for (k = i + 1; k < n; k++) {
+        p1 = tools_examul(a[j*n + k], curr, &q1);  /* 7.14.1 exact product */
+        p2 = tools_examul(a[j*n + i], a[i*n + k], &q2);  /* dito */
+        a[j*n + k] = ((p1 - p2) + (q1 - q2)) / prev;
       }
-      total *= n1;  /* det(kA) = k*det(A); */
-      if (total == 0.0) return AGN_NAN;
     }
+    prev = curr;
   }
-  /* multiply the diagonal elements to get determinant */
-  for (i=0; i < n; i++) {
-    d *= a[i*n + i];
-  }
-  d /= total;  /* 2.30.4 */
-  d += 0.0;    /* normalise -0 to +0, 7.5.2 */
-  return d;    /* det(kA)/k = det(A); */
+  temp = sign * a[(n - 1)*n + (n - 1)] + 0.0;
+  return temp;
 }
-
 
 static lua_Number aux_determinant (lua_State *L, int idx, lua_Number *a, int n, const char *procname) {
   lua_Number d = determinant_integ(a, n);  /* the `integral` approach mostly works beautifully also with fractional matrix components */
@@ -842,6 +876,8 @@ static lua_Number aux_determinant (lua_State *L, int idx, lua_Number *a, int n, 
     /* 7.3.4 fix: do not create new matrix and `free` old one in helper function ! */
     memset(a, 0, n*n*sizeof(lua_Number));  /* better be sure than sorry. */
     fillmatrix(L, idx, a, n, n, 0, procname);  /* fill with original input matrix components again */
+    if ((size_t)n * (size_t)n * sizeof(long double) > 1048576UL)
+      luaL_error(L, "Error in " LUA_QS ": input exceeds 1,048,576 limit.", "linalg.det");
     d = determinant_frac(a, n);
   }
   d += 0.0;  /* normalise -0 to +0, 7.3.6 */
@@ -874,7 +910,7 @@ static int linalg_det (lua_State *L) {  /* 2.1.3 */
 /* Recursive definition of permanent using expansion by minors. Taken from:
    http://paulbourke.net/miscellaneous/determinant and adapted to one-dimensional C matrix array */
 static lua_Number permanent (lua_State *L, lua_Number *a, int n) {  /* 2.1.3 */
-  volatile lua_Number s;
+  lua_Number s;
   if (n == 1) { /* shouldn't get used */
     s = a[0];
   } else if (n == 2) {
@@ -882,7 +918,7 @@ static lua_Number permanent (lua_State *L, lua_Number *a, int n) {  /* 2.1.3 */
   } else {
     int i, j, j1, j2, nn;
     lua_Number *m;
-    volatile double cs, ccs;
+    double cs, ccs;
     s = cs = ccs = 0.0;
     nn = n - 1;
     la_createarray(L, m, nn * nn, "linalg.permanent");
@@ -921,7 +957,7 @@ static inline int *charvector (long n, int dim) {
 static lua_Number perm (lua_State *L, lua_Number *a, int n) {  /* this algorithm is by way faster than permanent() but
   a little less accurate */
   double k, max;
-  volatile double prows, rows, s, cs, ccs, cr, ccr;
+  double prows, rows, s, cs, ccs, cr, ccr;
   int i, j, *cv;
   s = cs = ccs = 0.0;
   max = tools_intpow(2.0, n);
@@ -1212,7 +1248,7 @@ static int linalg_mmul (lua_State *L) {  /* 2.1.3 */
       agn_poptop(L);  /* pop row vector */
     }
   } else {
-    volatile double s, cs, ccs;
+    double s, cs, ccs;
     for (i=0; i < m; i++) {  /* for each row in resulting matrix */
       lua_rawgeti(L, -1, i + 1);  /* push empty row vector and avoid too many pushes ... */
       for (k=0; k < q; k++) {  /* for each column in B */
@@ -1253,7 +1289,7 @@ static FORCE_INLINE void aux_msquared (lua_State *L, lua_Number *into, lua_Numbe
       }
     }
   } else {
-    volatile double s, cs, ccs;
+    double s, cs, ccs;
     for (i=0; i < n; i++) {
       for (j=0; j < n; j++) {
         s = cs = ccs = 0.0;
@@ -1352,7 +1388,7 @@ static int linalg_meeq (lua_State *L) {  /* 2.1.4 */
 
 static int linalg_trace (lua_State *L) {  /* 2.1.4 */
   int i, m, n;
-  volatile double s, cs, ccs, x;
+  double s, cs, ccs, x;
   m = n = 0;  /* 2.34.11 to prevent compiler warnings, MinGW GCC 9.2.0 migration patch */
   linalg_auxcheckmatrix(L, 1, 1, 1, "linalg.trace", &m, &n);
   agn_poptop(L);  /* pop dimension pair of matrix A */
@@ -2070,7 +2106,7 @@ static int linalg_infnorm (lua_State *L) {
 
    l, u must start from zero. Expects a valid row vector at idx. */
 static FORCE_INLINE lua_Number numal_onenrmvec (lua_State *L, int idx, int l, int u) {
-  volatile lua_Number s, cs, ccs;
+  lua_Number s, cs, ccs;
   s = cs = ccs = 0.0;
   for (; l <= u; l++) {
     s = tools_kbadd(s, fabs(agn_getinumber(L, idx, l + 1)), &cs, &ccs);
@@ -2096,7 +2132,7 @@ static int linalg_onenorm (lua_State *L) {
 
    l, u must start from zero. Expects a valid row vector at idx. */
 static FORCE_INLINE lua_Number numal_nnrmvec (lua_State *L, int idx, int n, int l, int u, int root) {
-  volatile lua_Number s, cs, ccs;
+  lua_Number s, cs, ccs;
   s = cs = ccs = 0.0;
   for (; l <= u; l++) {
     s = tools_kbadd(s, tools_intpow(fabs(agn_getinumber(L, idx, l + 1)), n), &cs, &ccs);
@@ -2259,7 +2295,7 @@ static int linalg_infcolnorm (lua_State *L) {  /* 3.18.5, based on linalg.mcol *
    Expects a valid _matrix_ at idx; a, c, d start from one, a is the column index, c, d are the lower and
    upper bounds of the rows. */
 static FORCE_INLINE lua_Number numal_onenrmcol (lua_State *L, int idx, int a, int c, int d, const char *procname) {
-  volatile lua_Number s, cs, ccs;
+  lua_Number s, cs, ccs;
   int i;
   s = cs = ccs = 0.0;
   for (i=c; i <= d; i++) {   /* for each row vector in matrix ... */
@@ -2301,7 +2337,7 @@ static int linalg_onecolnorm (lua_State *L) {  /* 3.18.5, based on linalg_infcol
    Expects a valid _matrix_ at idx; a, c, d start from one, a is the column index, c, d are the lower and
    upper bounds of the rows. */
 static FORCE_INLINE lua_Number numal_nnrmcol (lua_State *L, int idx, int n, int a, int c, int d, const char *procname) {
-  volatile lua_Number s, cs, ccs;
+  lua_Number s, cs, ccs;
   int i;
   s = cs = ccs = 0.0;
   for (i=c; i <= d; i++) {   /* for each row vector in matrix ... */
@@ -2811,7 +2847,7 @@ MATTAM :=  SCALAR  PRODUCT  OF  THE  ROW  VECTORS  GIVEN  IN  ARRAY
 
 /* l, u both starting from one, i, j are the positions of the row vectors, starting from one; idx1 & idx2 are matrices; 3.18.6 */
 static FORCE_INLINE lua_Number numal_mattam (lua_State *L, int idx1, int idx2, int l, int u, int i, int j, const char *procname) {
-  volatile lua_Number s, cs, ccs;
+  lua_Number s, cs, ccs;
   luaL_checkstack(L, 2, "not enough stack space");
   s = cs = ccs = 0.0;
   lua_rawgeti(L, idx1, i);  /* push row vector #i in matrix idx1 */

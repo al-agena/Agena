@@ -28,12 +28,13 @@
    `A generalized Kahan-Babuška Summation-Algorithm` by Andreas Klein, April 21, 2005.
 
    rc must have been initialised at the time of call !
-   rc = 1: there are all numbers in the distributions, 0 = at least one non-number found, e.g. a complex number. */
-static lua_Number KahanBabuskaMean (lua_State *L, int idx, lua_Number (*f)(lua_State *, int, int, int *), size_t ii, int *rc) {  /* 2.4.3/3.18.8 */
+   rc = 1: there are all numbers in the distributions, 0 = at least one non-number found, e.g. a complex number.
+   2.4.3/3.18.8; tuned 7.14.0 */
+static lua_Number KahanBabuskaMean (lua_State *L, int idx, lua_Number (*f)(lua_State *, int, int, int *), size_t ii, int *rc) {
   size_t i;
   lua_Number s = 0.0, cs = 0.0, ccs = 0.0;
   volatile lua_Number t;
-  const lua_Number denom = (lua_Number)ii;
+  const lua_Number denom = (lua_Number)ii;  /* tuned 7.14.0 */
   for (i = 0; rc && i < ii; i++) {
     const lua_Number x = (*f)(L, idx, i + 1, rc) / denom;  /* deliberate division inside loop to prevent overflow */
     lua_Number tv, c, cc;
@@ -51,11 +52,11 @@ static lua_Number KahanBabuskaMean (lua_State *L, int idx, lua_Number (*f)(lua_S
 }
 
 
-/* The function is at stack index idx, the structure at idx + 1. */
-static lua_Number KahanBabuskaMeanFn (lua_State *L, int idx, lua_Number (*f)(lua_State *, int, int, int *), size_t ii, int *rc) {  /* 4.6.1 */
+/* The function is at stack index idx, the structure at idx + 1. 4.6.1, tuned 7.14.0 */
+static lua_Number KahanBabuskaMeanFn (lua_State *L, int idx, lua_Number (*f)(lua_State *, int, int, int *), size_t ii, int *rc) {
   size_t i;
   lua_Number s = 0.0, cs = 0.0, ccs = 0.0;
-  volatile lua_Number t;
+  volatile lua_Number t;  /* tuned 7.14.0 */
   const lua_Number denom = (lua_Number)ii;
   for (i = 0; rc && i < ii; i++) {
     lua_Number x = (*f)(L, idx + 1, i + 1, rc);  /* for accuracy, we deliberately divide instead of multiply by a quotient */
@@ -99,7 +100,7 @@ static lua_Number KahanBabuskaMeanFn (lua_State *L, int idx, lua_Number (*f)(lua
 static lua_Number KahanBabuskaMeanNumArray (const lua_Number *a, size_t ii) {
   size_t i;
   lua_Number s = 0.0, cs = 0.0, ccs = 0.0;
-  volatile lua_Number t;
+  volatile lua_Number t;  /* tuned 7.14.0 */
   const lua_Number denom = (lua_Number)ii;
   for (i = 0; i < ii; i++)
     KB_ACCUMULATE(a[i] / denom, s, cs, ccs, t);
@@ -107,8 +108,8 @@ static lua_Number KahanBabuskaMeanNumArray (const lua_Number *a, size_t ii) {
 }
 
 
-/* The function is at stack index 1. */
-static lua_Number KahanBabuskaMeanNumArrayFn (lua_State *L, const lua_Number *a, size_t ii) {  /* 4.6.1 */
+/* The function is at stack index 1. 4.6.1, tuned 7.14.0 */
+static lua_Number KahanBabuskaMeanNumArrayFn (lua_State *L, const lua_Number *a, size_t ii) {
   size_t i;
   lua_Number s = 0.0, cs = 0.0, ccs = 0.0;
   volatile lua_Number t;
@@ -135,15 +136,15 @@ static lua_Number KahanBabuskaMeanNumArrayFn (lua_State *L, const lua_Number *a,
     agn_poptop(L);
   }
   return s + cs + ccs;  /* 2.4.4, no rounding in between */
-}    
+}
 
 
-/* Harmonic mean, based on KahanBabuskaMean; 2.12.0 RC 3/3.18.8; rewritten 4.5.0 */
+/* Harmonic mean, based on KahanBabuskaMean; 2.12.0 RC 3/3.18.8; rewritten 4.5.0; changed 7.14.0 */
 static int KahanBabuskaHMean (lua_State *L, void (*f)(lua_State *, int, int, lua_Number *, int *rc), size_t ii) {
   int rc, flag;
   size_t i;
   lua_Number z[2], s[2], s0[2], cs[2], ccs[2], d;
-  volatile lua_Number t[2];
+  volatile lua_Number t[2];  /* tuned 7.14.0 */
   z[0] = s[0] = cs[0] = ccs[0] = 0.0;
   z[1] = s[1] = cs[1] = ccs[1] = 0.0;
   flag = LUA_TNIL;
@@ -185,7 +186,7 @@ static int KahanBabuskaHMean (lua_State *L, void (*f)(lua_State *, int, int, lua
 static lua_Number KahanBabuskaHMeanNumArray (const lua_Number *a, size_t ii) {
   size_t i;
   lua_Number s = 0.0, cs = 0.0, ccs = 0.0;
-  volatile lua_Number t;
+  volatile lua_Number t;  /* tuned 7.14.0 */
   for (i = 0; i < ii; i++) {
     const lua_Number y = a[i];
     const lua_Number x = (y == 0.0) ? AGN_NAN : 1.0 / y;  /* 3.18.8 security fix */
@@ -208,7 +209,7 @@ static lua_Number KahanBabuskaSumdata (const lua_Number *a, size_t ii, lua_Numbe
   size_t i;
   const int isint = tools_isint(p);  /* 2.14.13 change */
   lua_Number s = 0.0, cs = 0.0, ccs = 0.0;
-  volatile lua_Number t;
+  volatile lua_Number t;  /* tuned 7.14.0 */
   if (ii == 0) return AGN_NAN;
   for (i = 0; i < ii; i++) {
     lua_Number x, tv, c, cc;
@@ -238,11 +239,12 @@ static lua_Number KahanBabuskaSumdata (const lua_Number *a, size_t ii, lua_Numbe
 }
 
 
-static lua_Number KahanBabuskaSumdataLog (const lua_Number *a, size_t ii, lua_Number p, lua_Number xm, int *sign) {  /* 2.5.2, idea taken from the COLT package published by CERN, Geneva */
+  /* 2.5.2, idea taken from the COLT package published by CERN, Geneva; tuned 7.14.0 */
+static lua_Number KahanBabuskaSumdataLog (const lua_Number *a, size_t ii, lua_Number p, lua_Number xm, int *sign) {
   size_t i;
   const int isint = tools_isint(p);  /* 2.14.13 change */
   lua_Number s = 0.0, cs = 0.0, ccs = 0.0;
-  volatile lua_Number t;
+  volatile lua_Number t;  /* tuned 7.14.0 */
   int sgn = *sign;
   if (ii == 0) return AGN_NAN;
   for (i = 0; i < ii; i++) {
@@ -471,8 +473,22 @@ static void checkadoptions (lua_State *L, int *nargs, int *duplicate, int *coeff
     lua_pushnumber(L, (mean == 0.0) ? AGN_NAN : s/(n*fabs(mean))); \
 }
 
+#define AD_REAL_LOOP(GET_FN) do { \
+  for (i = 1; i <= n; i++) { \
+    x = GET_FN(L, 1, i, &rc); \
+    s = tools_kbadd(s, fabs(x - mean), &cs, &ccs); \
+  } \
+} while (0)
+
+#define AD_CPLX_LOOP(GET_FN) do { \
+  for (i = 1; i <= n; i++) { \
+    GET_FN(L, 1, i, x, &rc); \
+    s = tools_kbadd(s, sun_hypot(x[0] - mean[0], x[1] - mean[1]), &cs, &ccs); \
+  } \
+} while (0)
+
 static int stats_ad (lua_State *L) {
-  volatile double s, cs, ccs;
+  double s, cs, ccs;
   int i, n, rc, type, nargs, duplicate, coeff;
   luaL_checkany(L, 1);
   nargs = lua_gettop(L);
@@ -499,31 +515,13 @@ static int stats_ad (lua_State *L) {
   /* with tables, sequences and registers, agn_sumupdiv is 25 percent faster than aux_kbamean */
   agn_sumupdiv(L, 1, (lua_Number)n, type, "stats.ad");
   if (agn_isnumber(L, -1)) {
-    volatile double x, mean;
+    double x, mean;
     mean = agn_tonumber(L, -1);
     agn_poptop(L);
     switch (type) {
-      case LUA_TTABLE: {
-        for (i=1; i <= n; i++) {
-          x = agn_rawgetinumber(L, 1, i, &rc);
-          s = tools_kbadd(s, fabs(x - mean), &cs, &ccs);
-        }
-        break;
-      }
-      case LUA_TSEQ: {
-        for (i=1; i <= n; i++) {
-          x = agn_seqrawgetinumber(L, 1, i, &rc);
-          s = tools_kbadd(s, fabs(x - mean), &cs, &ccs);
-        }
-        break;
-      }
-      case LUA_TREG: {
-        for (i=1; i <= n; i++) {
-          x = agn_regrawgetinumber(L, 1, i, &rc);
-          s = tools_kbadd(s, fabs(x - mean), &cs, &ccs);
-        }
-        break;
-      }
+      case LUA_TTABLE: AD_REAL_LOOP(agn_rawgetinumber); break;
+      case LUA_TSEQ:   AD_REAL_LOOP(agn_seqrawgetinumber); break;
+      case LUA_TREG:   AD_REAL_LOOP(agn_regrawgetinumber); break;
     }
     ad_finalise_real(L, s, cs, ccs, n, mean);
   } else if (lua_iscomplex(L, -1)) {
@@ -533,27 +531,9 @@ static int stats_ad (lua_State *L) {
     if (coeff)
       luaL_error(L, "Error in " LUA_QS ": cannot compute coefficient with complex numbers.", "stats.ad");
     switch (type) {
-      case LUA_TTABLE: {
-        for (i=1; i <= n; i++) {
-          agn_rawgeticomplex(L, 1, i, x, &rc);
-          s = tools_kbadd(s, sun_hypot(x[0] - mean[0], x[1] - mean[1]), &cs, &ccs);
-        }
-        break;
-      }
-      case LUA_TSEQ: {
-        for (i=1; i <= n; i++) {
-          agn_seqrawgeticomplex(L, 1, i, x, &rc);
-          s = tools_kbadd(s, sun_hypot(x[0] - mean[0], x[1] - mean[1]), &cs, &ccs);
-        }
-        break;
-      }
-      case LUA_TREG: {
-        for (i=1; i <= n; i++) {
-          agn_regrawgeticomplex(L, 1, i, x, &rc);
-          s = tools_kbadd(s, sun_hypot(x[0] - mean[0], x[1] - mean[1]), &cs, &ccs);
-        }
-        break;
-      }
+      case LUA_TTABLE: AD_CPLX_LOOP(agn_rawgeticomplex); break;
+      case LUA_TSEQ:   AD_CPLX_LOOP(agn_seqrawgeticomplex); break;
+      case LUA_TREG:   AD_CPLX_LOOP(agn_regrawgeticomplex); break;
     }
     s += cs + ccs;
     if (!coeff)
@@ -612,7 +592,7 @@ static int stats_md (lua_State *L) {  /* 2.4.1 */
     lua_pushfail(L);
   else {  /* 2.2.3 speed optimisation */
     lua_Number median;
-    volatile double sum, cs, ccs;
+    double sum, cs, ccs;
     sum = cs = ccs = 0;
     median = (ii & 1) ? tools_kth_smallest(a, ii, ii/2) :
       (tools_kth_smallest(a, ii, ii/2 - 1) + tools_kth_smallest(a, ii, ii/2))*0.5;  /* 2.17.7 tweak */
@@ -1220,11 +1200,28 @@ static int stats_mode (lua_State *L) {
 
    stats.ios := << x :: table -> sadd(stats.deltalist(x, true))/(size x - 1) >> */
 
+/* 7.14.1, provided by Gemini AI */
+#define IOS_COMPUTE_VARIATION(GETTER) do { \
+  if (option) {  /* scale distribution to [-infinity, 1], 2.2.1 */ \
+    max = 0; \
+    for (i = 1; i <= n; i++) { \
+      x1 = GETTER(L, 1, i); \
+      if (fabs(x1) > fabs(max)) max = x1; \
+    } \
+  } \
+  x1 = GETTER(L, 1, 1); \
+  for (i = 2; i <= n; i++) { \
+    x2 = GETTER(L, 1, i); \
+    result = (max == 0.0) ? AGN_NAN : tools_kbadd(result, fabs(x2 - x1) / max, &cs, &ccs); \
+    x1 = x2; \
+  } \
+} while (0)
+
 static int stats_ios (lua_State *L) {  /* 2.2.1 change */
   size_t i, n;
   int type, option;
   lua_Number x1, ios2, max;
-  volatile double result, x2, cs, ccs;
+  double result, x2, cs, ccs;
   NumArray *a = NULL;  /* 2.18.1 extension */
   type = lua_type(L, 1);
   luaL_typecheck(L, type == LUA_TTABLE || type == LUA_TSEQ || type == LUA_TREG || type == LUA_TUSERDATA, 1, "table, sequence, register or numarray expected", type);
@@ -1243,54 +1240,15 @@ static int stats_ios (lua_State *L) {  /* 2.2.1 change */
   result = ios2 = cs = ccs = 0;
   max = 1;
   switch (type) {
-    case LUA_TTABLE: {
-      if (option) {  /* scale distribution to [-infinity, 1], 2.2.1 */
-        max = 0;
-        for (i=1; i <= n; i++) {
-          x1 = agn_getinumber(L, 1, i);
-          if (fabs(x1) > fabs(max)) max = x1;
-        }
-      }
-      x1 = agn_getinumber(L, 1, 1);
-      for (i=2; i <= n; i++) {
-        x2 = agn_getinumber(L, 1, i);
-        result = (max == 0.0) ? AGN_NAN : tools_kbadd(result, fabs(x2 - x1)/max, &cs, &ccs);  /* 3.7.2 change to Kahan-Babuska summation, 3.18.8 fix */
-        x1 = x2;
-      }
+    case LUA_TTABLE:
+      IOS_COMPUTE_VARIATION(agn_getinumber);
       break;
-    }
-    case LUA_TSEQ: {
-      if (option) {  /* scale distribution to [-infinity, 1], 2.2.1 */
-        max = 0;
-        for (i=1; i <= n; i++) {
-          x1 = lua_seqrawgetinumber(L, 1, i);
-          if (fabs(x1) > fabs(max)) max = x1;
-        }
-      }
-      x1 = lua_seqrawgetinumber(L, 1, 1);
-      for (i=2; i <= n; i++) {
-        x2 = lua_seqrawgetinumber(L, 1, i);
-        result = (max == 0.0) ? AGN_NAN : tools_kbadd(result, fabs(x2 - x1)/max, &cs, &ccs);  /* 3.7.2 change to Kahan-Babuska summation */
-        x1 = x2;
-      }
+    case LUA_TSEQ:
+      IOS_COMPUTE_VARIATION(lua_seqrawgetinumber);
       break;
-    }
-    case LUA_TREG: {  /* 3.18.8 */
-      if (option) {  /* scale distribution to [-infinity, 1] */
-        max = 0;
-        for (i=1; i <= n; i++) {
-          x1 = agn_reggetinumber(L, 1, i);
-          if (fabs(x1) > fabs(max)) max = x1;
-        }
-      }
-      x1 = agn_reggetinumber(L, 1, 1);
-      for (i=2; i <= n; i++) {
-        x2 = agn_reggetinumber(L, 1, i);
-        result = (max == 0.0) ? AGN_NAN : tools_kbadd(result, fabs(x2 - x1)/max, &cs, &ccs);
-        x1 = x2;
-      }
+    case LUA_TREG:  /* 3.18.8 */
+      IOS_COMPUTE_VARIATION(agn_reggetinumber);
       break;
-    }
     case LUA_TUSERDATA: {  /* 2.18.1 extension */
       if (option) {
         max = 0;
@@ -1326,80 +1284,47 @@ static int stats_ios (lua_State *L) {  /* 2.2.1 change */
 
 /* Fills the given array a, malloced before, with a maximum of n values of the object at stack position 1 (no function given)
    or 2 (function given), of type objtype. The actual number of values filled, is returned in *size. */
+
+/* 7.14.1, provided by Gemini AI */
+#define COLLECT_ELEMENTS(FETCH_CALL, IS_VALID, PUSH_VAL) do { \
+  int idx = fngiven ? 2 : 1; \
+  if (!fngiven) { \
+    for (i = 1; i <= n; i++) { \
+      x2 = FETCH_CALL; \
+      if (IS_VALID) a[ii++] = x2; \
+    } \
+  } else { \
+    size_t slots = 2 + (nargs > 4) * (nargs - 4); \
+    for (i = 1; i <= n; i++) { \
+      lua_checkstack(L, slots); \
+      lua_pushvalue(L, 1); \
+      x2 = FETCH_CALL; \
+      lua_pushnumber(L, PUSH_VAL); \
+      for (j = 5; j <= nargs; j++) { \
+        lua_pushvalue(L, j); \
+      } \
+      lua_call(L, slots - 1, 1); \
+      if (lua_istrue(L, -1)) { if (!tools_isnan(x2)) a[ii++] = x2; } \
+      agn_poptop(L); \
+    } \
+  } \
+} while (0)
+
 void aux_fillarraysumdatax (lua_State *L, lua_Number *a, size_t *size, size_t n, size_t nargs, int fngiven, int objtype,
      const char *procname) {
   size_t i, ii, j;
   lua_Number x2;
   ii = 0;
   switch (objtype) {
-    case LUA_TTABLE: {
-      if (!fngiven) {
-        for (i=1; i <= n; i++) {
-          x2 = agn_getinumber(L, 1, i);
-          if (!tools_isnan(x2)) a[ii++] = x2;  /* 2.10.1, changed to isnan instead of tools_isnan */
-        }
-      } else {  /* procedure passed */
-        size_t slots = 2 + (nargs > 4)*(nargs - 4);  /* 3.15.3 fix */
-        for (i=1; i <= n; i++) {
-          lua_checkstack(L, slots);  /* 3.5.4 fix */
-          lua_pushvalue(L, 1);  /* push function */
-          x2 = agn_getinumber(L, 2, i);
-          lua_pushnumber(L, x2);
-          for (j=5; j <= nargs; j++) {
-            lua_pushvalue(L, j);
-          }
-          lua_call(L, slots - 1, 1);  /* call function with the given arguments and one result, 1.8.3, 3.15.3 fix */
-          if (lua_istrue(L, -1)) { if (!tools_isnan(x2)) a[ii++] = x2; }  /* 2.10.1, changed to isnan instead of tools_isnan, 5.0.1 fix */
-          agn_poptop(L);
-        }
-      }
+    case LUA_TTABLE:
+      COLLECT_ELEMENTS(agn_getinumber(L, idx, i), !tools_isnan(x2), x2);
       break;
-    }
-    case LUA_TSEQ: {
-      if (!fngiven) {
-        for (i=1; i <= n; i++) {
-          x2 = lua_seqrawgetinumber(L, 1, i);
-          if (!tools_isnan(x2)) a[ii++] = x2;  /* 2.10.1, changed to isnan instead of tools_isnan */
-        }
-      } else {
-        size_t slots = 2 + (nargs > 4)*(nargs - 4);  /* 3.15.3 fix */
-        for (i=1; i <= n; i++) {
-          lua_checkstack(L, slots);  /* 3.5.4 fix */
-          lua_pushvalue(L, 1);  /* push function */
-          x2 = lua_seqrawgetinumber(L, 2, i);
-          lua_pushnumber(L, x2);
-          for (j=5; j <= nargs; j++) {
-            lua_pushvalue(L, j);
-          }
-          lua_call(L, slots - 1, 1);  /* call function with the given arguments and one result, 1.8.3 */
-          if (lua_istrue(L, -1)) { if (!tools_isnan(x2)) a[ii++] = x2; }  /* 2.10.1, changed to isnan instead of tools_isnan, 5.0.1 fix */
-          agn_poptop(L);
-        }
-      }
+    case LUA_TSEQ:
+      COLLECT_ELEMENTS(lua_seqrawgetinumber(L, idx, i), !tools_isnan(x2), x2);
       break;
-    }
     case LUA_TREG: {  /* 3.18.8 */
       int rc;
-      if (!fngiven) {
-        for (i=1; i <= n; i++) {
-          x2 = agn_regrawgetinumber(L, 1, i, &rc);
-          if (rc) a[ii++] = x2;  /* 4.4.7 change */
-        }
-      } else {
-        size_t slots = 2 + (nargs > 4)*(nargs - 4);
-        for (i=1; i <= n; i++) {
-          lua_checkstack(L, slots);
-          lua_pushvalue(L, 1);  /* push function */
-          x2 = agn_regrawgetinumber(L, 2, i, &rc);
-          lua_pushnumber(L, rc ? x2 : HUGE_VAL);  /* 4.4.7 change */
-          for (j=5; j <= nargs; j++) {
-            lua_pushvalue(L, j);
-          }
-          lua_call(L, slots - 1, 1);  /* call function with the given arguments and one result */
-          if (lua_istrue(L, -1)) { if (!tools_isnan(x2)) a[ii++] = x2; }  /* 5.0.1 fix */
-          agn_poptop(L);
-        }
-      }
+      COLLECT_ELEMENTS(agn_regrawgetinumber(L, idx, i, &rc), rc, rc ? x2 : HUGE_VAL);
       break;
     }
     case LUA_TUSERDATA: {  /* 2.18.1 extension */
@@ -1517,10 +1442,34 @@ static int stats_sumdataln (lua_State *L) {
    included in the resulting structure and are ignored in the computation of the sums. Thus the function can be used
    with incomplete observations. */
 
+/* 7.14.1, provided by Gemini AI */
+#define CUMSUM_LOOP(CREATE_STMT, GET_EXPR, SET_FN) do { \
+  CREATE_STMT; \
+  for (i = 1; i <= n; i++) { \
+    x = (GET_EXPR); \
+    if (tools_isnan(x)) { \
+      SET_FN(L, -1, i, x); \
+      continue; \
+    } \
+    volatile lua_Number t1 = s + x; \
+    const lua_Number tv1 = t1; \
+    const lua_Number c = (fabs(s) >= fabs(x)) ? ((s - tv1) + x) : ((x - tv1) + s); \
+    s = tv1; \
+    volatile lua_Number t2 = cs + c; \
+    const lua_Number tv2 = t2; \
+    const lua_Number cc = (fabs(cs) >= fabs(c)) ? ((cs - tv2) + c) : ((c - tv2) + cs); \
+    cs = tv2; \
+    ccs += cc; \
+    s0 = s + cs + ccs; \
+    SET_FN(L, -1, i, (fabs(s0) < AGN_HEPSILON) ? 0 : s0); \
+  } \
+} while (0)
+
 static int stats_cumsum (lua_State *L) {
   size_t i, n, isnumarraygiven;
   int type;
-  volatile lua_Number x, s, s0, c, cc, cs, ccs, t;
+  lua_Number x, s, s0, c, cc, cs, ccs;
+  volatile lua_Number t;
   type = lua_type(L, 1);
   isnumarraygiven = isnumarray(L, 1);  /* 2.18.1 extension */
   luaL_typecheck(L, type == LUA_TTABLE || type == LUA_TSEQ || type == LUA_TREG || isnumarraygiven, 1, "table, sequence, register or numarray expected", type);
@@ -1535,69 +1484,19 @@ static int stats_cumsum (lua_State *L) {
     lua_pushfail(L);
     return 1;
   }
-  s = c = cs = ccs = 0;
+  s = c = cs = ccs = 0.0;
   switch (type) {
-    case LUA_TTABLE: {
-      lua_createtable(L, n, 0);
-      for (i=1; i <= n; i++) {
-        x = agn_getinumber(L, 1, i);
-        if (tools_isnan(x)) {
-          agn_setinumber(L, -1, i, x);
-          continue;
-        }
-        t = s + x;  /* 2.31.3, changed to Kahan-Babuška */
-        c = (fabs(s) >= fabs(x)) ? (s - t) + x : (x - t) + s;
-        s = t;
-        t = cs + c;
-        cc = (fabs(cs) >= fabs(c)) ? (cs - t) + c : (c - t) + cs;
-        cs = t;
-        ccs += cc;
-        s0 = s + cs + ccs;
-        agn_setinumber(L, -1, i, (fabs(s0) < AGN_HEPSILON) ? 0 : s0);
-      }
+    case LUA_TTABLE:
+      CUMSUM_LOOP(lua_createtable(L, n, 0), agn_getinumber(L, 1, i), agn_setinumber);
       break;
-    }
-    case LUA_TSEQ: {
-      agn_createseq(L, n);
-      for (i=1; i <= n; i++) {
-        x = lua_seqrawgetinumber(L, 1, i);
-        if (tools_isnan(x)) {
-          agn_seqsetinumber(L, -1, i, x);
-          continue;
-        }
-        t = s + x;  /* 2.31.3, changed to Kahan-Babuška */
-        c = (fabs(s) >= fabs(x)) ? (s - t) + x : (x - t) + s;
-        s = t;
-        t = cs + c;
-        cc = (fabs(cs) >= fabs(c)) ? (cs - t) + c : (c - t) + cs;
-        cs = t;
-        ccs += cc;
-        s0 = s + cs + ccs;
-        agn_seqsetinumber(L, -1, i, (fabs(s0) < AGN_HEPSILON) ? 0 : s0);
-      }
+    case LUA_TSEQ:
+      CUMSUM_LOOP(agn_createseq(L, n), lua_seqrawgetinumber(L, 1, i), agn_seqsetinumber);
       break;
-    }
     case LUA_TREG: {  /* 3.18.8 */
       int rc;
-      agn_createreg(L, n);
-      for (i=1; i <= n; i++) {
-        x = agn_regrawgetinumber(L, 1, i, &rc);
-        if (tools_isnan(x)) {
-          agn_regsetinumber(L, -1, i, x);
-          continue;
-        }
-        t = s + x;  /* 2.31.3, changed to Kahan-Babuška */
-        c = (fabs(s) >= fabs(x)) ? (s - t) + x : (x - t) + s;
-        s = t;
-        t = cs + c;
-        cc = (fabs(cs) >= fabs(c)) ? (cs - t) + c : (c - t) + cs;
-        cs = t;
-        ccs += cc;
-        s0 = s + cs + ccs;
-        agn_regsetinumber(L, -1, i, (fabs(s0) < AGN_HEPSILON) ? 0 : s0);
-      }
+      CUMSUM_LOOP(agn_createreg(L, n), agn_regrawgetinumber(L, 1, i, &rc), agn_regsetinumber);
       break;
-    }
+    } 
     case LUA_TUSERDATA: {  /* 2.18.1 extension */
       NumArray *ud = lua_touserdata(L, 1);
       lua_Number *arr = ud->data.n;
@@ -1630,6 +1529,38 @@ static int stats_cumsum (lua_State *L) {
    not a number, it is ignored. If obj is a table, you have to make sure that it does not contain holes.
    If it contains holes, apply tables.entries on obj. See also: sort. March 31, 2012, extended November 17, 2012 */
 
+/* 7.14.1, provided by Gemini AI */
+#define CHECK_SORTED(GET_NUM_EXPR, PUSH_RAW_EXPR) do { \
+  size_t idx = 1; \
+  x1 = (GET_NUM_EXPR); \
+  if (isf) { \
+    size_t slots = 3; \
+    for (idx = 2; idx <= n; idx++) { \
+      luaL_checkstack(L, slots, "too many arguments"); \
+      lua_pushvalue(L, 2); \
+      lua_pushnumber(L, x1); \
+      PUSH_RAW_EXPR; \
+      x2 = lua_tonumber(L, -1); \
+      lua_call(L, slots - 1, 1); \
+      if (lua_isfalse(L, -1)) \
+        return 1; \
+      agn_poptop(L); \
+      x1 = x2; \
+    } \
+    lua_pushtrue(L); \
+  } else { \
+    for (idx = 2; idx <= n; idx++) { \
+      x2 = (GET_NUM_EXPR); \
+      if (x1 > x2) { \
+        lua_pushfalse(L); \
+        return 1; \
+      } \
+      x1 = x2; \
+    } \
+    lua_pushtrue(L); \
+  } \
+} while (0)
+    
 static int stats_issorted (lua_State *L) {
   size_t i, n, nargs;
   int type, isf, isnumarraygiven;
@@ -1655,95 +1586,15 @@ static int stats_issorted (lua_State *L) {
     luaL_error(L, "Error in " LUA_QS ": expected one or two arguments, got %d.", "stats.issorted", nargs);
   }
   switch (type) {
-    case LUA_TTABLE: {
-      x1 = agn_getinumber(L, 1, 1);
-      if (isf) {  /* function passed as second argument ?, Agena 1.8.9 */
-        size_t slots = 3;  /* 3.15.3 fix */
-        for (i=2; i <= n; i++) {
-          luaL_checkstack(L, slots, "too many arguments");  /* 2.14.0, 2.31.7/3.5.4 fix */
-          lua_pushvalue(L, 2);  /* push function */
-          lua_pushnumber(L, x1);
-          lua_rawgeti(L, 1, i);
-          x2 = lua_tonumber(L, -1);
-          lua_call(L, slots - 1, 1);
-          if (lua_isfalse(L, -1))  /* 2.36.2 optimisation */
-            return 1;
-          agn_poptop(L);  /* pop result of lua_call */
-          x1 = x2;
-        }
-        lua_pushtrue(L);
-      } else {
-        for (i=2; i <= n; i++) {
-          x2 = agn_getinumber(L, 1, i);
-          if (x1 > x2) {
-            lua_pushfalse(L);
-            return 1;
-          }
-          x1 = x2;
-        }
-        lua_pushtrue(L);
-      }
+    case LUA_TTABLE:
+      CHECK_SORTED(agn_getinumber(L, 1, idx), lua_rawgeti(L, 1, idx));
       break;
-    }
-    case LUA_TSEQ: {
-      x1 = lua_seqrawgetinumber(L, 1, 1);
-      if (isf) {  /* function passed as second argument ?, Agena 1.8.9 */
-        size_t slots = 3;  /* 3.15.3 fix */
-        for (i=2; i <= n; i++) {
-          luaL_checkstack(L, slots, "too many arguments");  /* 2.14.0, 2.31.7/3.5.4 fix */
-          lua_pushvalue(L, 2);  /* push function */
-          lua_pushnumber(L, x1);
-          lua_seqrawgeti(L, 1, i);
-          x2 = lua_tonumber(L, -1);
-          lua_call(L, slots - 1, 1);
-          if (lua_isfalse(L, -1))  /* 2.36.2 optimisation */
-            return 1;
-          agn_poptop(L);  /* pop result of lua_call */
-          x1 = x2;
-        }
-        lua_pushtrue(L);
-      } else {
-        for (i=2; i <= n; i++) {
-          x2 = lua_seqrawgetinumber(L, 1, i);
-          if (x1 > x2) {
-            lua_pushfalse(L);
-            return 1;
-          }
-          x1 = x2;
-        }
-        lua_pushtrue(L);
-      }
+    case LUA_TSEQ:
+      CHECK_SORTED(lua_seqrawgetinumber(L, 1, idx), lua_seqrawgeti(L, 1, idx));
       break;
-    }
-    case LUA_TREG: {  /* 3.18.8 */
+    case LUA_TREG: {
       int rc;
-      x1 = agn_regrawgetinumber(L, 1, 1, &rc);
-      if (isf) {  /* function passed as second argument ? */
-        size_t slots = 3;
-        for (i=2; i <= n; i++) {
-          luaL_checkstack(L, slots, "too many arguments");
-          lua_pushvalue(L, 2);  /* push function */
-          lua_pushnumber(L, x1);
-          agn_regrawgeti(L, 1, i);
-          x2 = lua_tonumber(L, -1);
-          lua_call(L, slots - 1, 1);
-          if (lua_isfalse(L, -1))
-            return 1;
-          agn_poptop(L);  /* pop result of lua_call */
-          x1 = x2;
-        }
-        lua_pushtrue(L);
-      } else {
-        for (i=2; i <= n; i++) {
-          x2 = agn_regrawgetinumber(L, 1, i, &rc);
-          if (x1 > x2) {
-            lua_pushfalse(L);
-            return 1;
-          }
-          x1 = x2;
-        }
-        lua_pushtrue(L);
-      }
+      CHECK_SORTED(agn_regrawgetinumber(L, 1, idx, &rc), agn_regrawgeti(L, 1, idx));
       break;
     }
     case LUA_TUSERDATA: {  /* 2.18.1 extension */
@@ -1788,6 +1639,26 @@ static int stats_issorted (lua_State *L) {
    the TI-Nspire(tm) CX CAS version of `deltaList`. If obj is a table, you have to make sure that it does not
    contain holes. If it contains holes, apply tables.entries on obj. 12.03.2012 */
 
+/* 7.14.1, provided by Gemini AI */
+#define DELTALIST_LOOP(CREATE_STMT, GET_EXPR, SET_FN) do { \
+  size_t idx = 1; \
+  CREATE_STMT; \
+  x1 = (GET_EXPR); \
+  if (applyabs) { \
+    for (idx = 2; idx <= n; idx++) { \
+      x2 = (GET_EXPR); \
+      SET_FN(L, -1, idx - 1, fabs(x2 - x1)); \
+      x1 = x2; \
+    } \
+  } else { \
+    for (idx = 2; idx <= n; idx++) { \
+      x2 = (GET_EXPR); \
+      SET_FN(L, -1, idx - 1, x2 - x1); \
+      x1 = x2; \
+    } \
+  } \
+} while (0)
+
 static int stats_deltalist (lua_State *L) {
   size_t i, n, isnumarraygiven;
   int type, applyabs;
@@ -1808,59 +1679,15 @@ static int stats_deltalist (lua_State *L) {
     return 1;
   }
   switch (type) {
-    case LUA_TTABLE: {
-      lua_createtable(L, n - 1, 0);  /* Agena 1.7.10 */
-      x1 = agn_getinumber(L, 1, 1);
-      if (applyabs) {
-        for (i=2; i <= n; i++) {
-          x2 = agn_getinumber(L, 1, i);
-          agn_setinumber(L, -1, i - 1, fabs(x2 - x1));
-          x1 = x2;
-        }
-      } else {
-        for (i=2; i <= n; i++) {
-          x2 = agn_getinumber(L, 1, i);
-          agn_setinumber(L, -1, i - 1, x2 - x1);
-          x1 = x2;
-        }
-      }
+    case LUA_TTABLE:
+      DELTALIST_LOOP(lua_createtable(L, n - 1, 0), agn_getinumber(L, 1, idx), agn_setinumber);
       break;
-    }
-    case LUA_TSEQ: {
-      agn_createseq(L, n - 1);  /* Agena 1.7.10 */
-      x1 = lua_seqrawgetinumber(L, 1, 1);
-      if (applyabs) {
-        for (i=2; i <= n; i++) {
-          x2 = lua_seqrawgetinumber(L, 1, i);
-          agn_seqsetinumber(L, -1, i - 1, fabs(x2 - x1));
-          x1 = x2;
-        }
-      } else {
-        for (i=2; i <= n; i++) {
-          x2 = lua_seqrawgetinumber(L, 1, i);
-          agn_seqsetinumber(L, -1, i - 1, x2 - x1);
-          x1 = x2;
-        }
-      }
+    case LUA_TSEQ:
+      DELTALIST_LOOP(agn_createseq(L, n - 1), lua_seqrawgetinumber(L, 1, idx), agn_seqsetinumber);
       break;
-    }
     case LUA_TREG: {  /* 3.18.8 */
       int rc;
-      agn_createreg(L, n - 1);
-      x1 = agn_regrawgetinumber(L, 1, 1, &rc);
-      if (applyabs) {
-        for (i=2; i <= n; i++) {
-          x2 = agn_regrawgetinumber(L, 1, i, &rc);
-          agn_regsetinumber(L, -1, i - 1, fabs(x2 - x1));
-          x1 = x2;
-        }
-      } else {
-        for (i=2; i <= n; i++) {
-          x2 = agn_regrawgetinumber(L, 1, i, &rc);
-          agn_regsetinumber(L, -1, i - 1, x2 - x1);
-          x1 = x2;
-        }
-      }
+      DELTALIST_LOOP(agn_createreg(L, n - 1), agn_regrawgetinumber(L, 1, idx, &rc), agn_regsetinumber);
       break;
     }
     case LUA_TUSERDATA: {  /* 2.18.1 extension */
@@ -2183,6 +2010,22 @@ static int stats_scale (lua_State *L) {  /* optimised 2.2.0 RC 2, May 20, 2014, 
 
    Agena 1.8.2, 03.10.2012 */
 
+#define UPDATE_ABSMAX(VAL) do { \
+  if (!tools_isnan(VAL)) {  /* 2.10.1, changed to isnan instead of tools_isnan */ \
+    onlyundefs = 0; \
+    if (fabs(VAL) > fabs(s)) s = (VAL); \
+  } \
+} while (0)
+
+#define SCAN_ABSMAX(GET_EXPR) do { \
+  size_t i; \
+  for (i = 1; i <= n; i++) {  /* 2.18.1 improvement */ \
+    x = (GET_EXPR); \
+    UPDATE_ABSMAX(x); \
+  } \
+} while (0)
+
+
 static int stats_colnorm (lua_State *L) {
   int type, onlyundefs, isnumarraygiven;
   size_t n;
@@ -2208,37 +2051,19 @@ static int stats_colnorm (lua_State *L) {
       lua_pushnil(L);
       while (lua_next(L, 1)) {
         x = agn_checknumber(L, -1);
-        if (!tools_isnan(x)) {  /* 2.10.1, changed to isnan instead of tools_isnan */
-          onlyundefs = 0;
-          if (fabs(x) > fabs(s)) s = x;
-        }
+        UPDATE_ABSMAX(x);
         agn_poptop(L);  /* pop the number */
       }
       break;
     }
-    case LUA_TSEQ: {
-      size_t i;
-      for (i=1; i <= n; i++) {  /* 2.18.1 improvement */
-        x = lua_seqrawgetinumber(L, 1, i);
-        if (!tools_isnan(x)) {  /* 2.10.1, changed to isnan instead of tools_isnan */
-          onlyundefs = 0;
-          if (fabs(x) > fabs(s)) s = x;
-        }
-      }
+    case LUA_TSEQ:
+      SCAN_ABSMAX(lua_seqrawgetinumber(L, 1, i));
       break;
-    }
     case LUA_TREG: {  /* 3.18.8 */
       int rc;
-      size_t i;
-      for (i=1; i <= n; i++) {  /* 2.18.1 improvement */
-        x = agn_regrawgetinumber(L, 1, i, &rc);
-        if (!tools_isnan(x)) {  /* 2.10.1, changed to isnan instead of tools_isnan */
-          onlyundefs = 0;
-          if (fabs(x) > fabs(s)) s = x;
-        }
-      }
+      SCAN_ABSMAX(agn_regrawgetinumber(L, 1, i, &rc));
       break;
-    }
+    } 
     case LUA_TUSERDATA: {  /* 2.18.1 extension */
       size_t i;
       NumArray *ud = lua_touserdata(L, 1);
@@ -2273,10 +2098,25 @@ static int stats_colnorm (lua_State *L) {
 
    Agena 1.8.2, 04.10.2012 */
 
+#define UPDATE_ABSSUM(VAL) do { \
+  if (!tools_isnan(VAL)) {  /* 2.10.1, changed to isnan instead of tools_isnan */ \
+    onlyundefs = 0; \
+    s = tools_kbadd(s, fabs(VAL), &cs, &ccs);  /* 3.7.2 change to Kahan-Babuska summation */ \
+  } \
+} while (0)
+
+#define SCAN_ABSSUM(GET_EXPR) do { \
+  size_t i; \
+  for (i = 1; i <= n; i++) {  /* 2.18.1 improvement */ \
+    x = (GET_EXPR); \
+    UPDATE_ABSSUM(x); \
+  } \
+} while (0)
+
 static int stats_rownorm (lua_State *L) {
   int type, onlyundefs, isnumarraygiven;
   size_t n;
-  volatile double s, x, cs, ccs;
+  double s, x, cs, ccs;
   s = cs = ccs = 0;  /* largest magnitude */
   onlyundefs = 1;   /* structure contains `undefined` only */
   isnumarraygiven = isnumarray(L, 1);
@@ -2298,37 +2138,19 @@ static int stats_rownorm (lua_State *L) {
       lua_pushnil(L);
       while (lua_next(L, 1)) {
         x = agn_checknumber(L, -1);
-        if (!tools_isnan(x)) {  /* 2.10.1, changed to isnan instead of tools_isnan */
-          onlyundefs = 0;
-          s = tools_kbadd(s, fabs(x), &cs, &ccs);  /* 3.7.2 change to Kahan-Babuska summation */
-        }
+        UPDATE_ABSSUM(x);
         agn_poptop(L);  /* pop the number */
       }
       break;
     }
-    case LUA_TSEQ: {
-      size_t i;
-      for (i=1; i <= n; i++) {  /* 2.18.1 improvement */
-        x = lua_seqrawgetinumber(L, 1, i);
-        if (!tools_isnan(x)) {  /* 2.10.1, changed to isnan instead of tools_isnan */
-          onlyundefs = 0;
-          s = tools_kbadd(s, fabs(x), &cs, &ccs);  /* 3.7.2 change to Kahan-Babuska summation */
-        }
-      }
+    case LUA_TSEQ:
+      SCAN_ABSSUM(lua_seqrawgetinumber(L, 1, i));
       break;
-    }
     case LUA_TREG: {  /* 3.18.8 */
       int rc;
-      size_t i;
-      for (i=1; i <= n; i++) {
-        x = agn_regrawgetinumber(L, 1, i, &rc);
-        if (!tools_isnan(x)) {
-          onlyundefs = 0;
-          s = tools_kbadd(s, fabs(x), &cs, &ccs);
-        }
-      }
+      SCAN_ABSSUM(agn_regrawgetinumber(L, 1, i, &rc));
       break;
-    }
+    }    
     case LUA_TUSERDATA: {  /* 2.18.1 extension */
       size_t i;
       NumArray *ud = lua_touserdata(L, 1);
@@ -3310,7 +3132,7 @@ static int stats_gini (lua_State *L) {
   lua_Number *a;
   const char *option;
   lua_Number km;
-  volatile double r, cs, ccs;
+  double r, cs, ccs;
   luaL_checkany(L, 1);
   ii = r = cs = ccs = 0;
   a = agnL_tonumarray(L, 1, &ii, "stats.gini", 0, 0);  /* 2.18.1 extension; with numarrays, work in-place */
@@ -3807,6 +3629,16 @@ static void checkstdoptions (lua_State *L, int *nargs, int *sample, int *inplace
   }
 }
 
+#define STANDARDIZE_LOOP(GET_FN, CREATE_STMT, SET_FN) do { \
+  mean = Welford(L, GET_FN, n, 0, &var); \
+  sd = sqrt(var / (n - sample)); \
+  if (!inplace) CREATE_STMT; \
+  for (j = 1; j <= n; j++) { \
+    x = GET_FN(L, 1, j, &rc); \
+    SET_FN(L, idx, j, (x - mean) / sd); \
+  } \
+} while (0)
+
 static int stats_standardise (lua_State *L) {
   int j, n, sample, inplace, type, rc, nargs, idx;
   lua_Number mean, var, sd, x;
@@ -3822,36 +3654,15 @@ static int stats_standardise (lua_State *L) {
   idx = (inplace) ? 1 : -1;
   if (inplace) lua_settop(L, 1);  /* return modified input structure */
   switch (type) {
-    case LUA_TTABLE: {
-      mean = Welford(L, agn_rawgetinumber, n, 0, &var);
-      sd = sqrt(var/(n - sample));
-      if (!inplace) lua_createtable(L, n, 0);
-      for (j=1; j <= n; j++) {
-        x = agn_rawgetinumber(L, 1, j, &rc);
-        agn_setinumber(L, idx, j, (x - mean)/sd);
-      }
+    case LUA_TTABLE:
+      STANDARDIZE_LOOP(agn_rawgetinumber, lua_createtable(L, n, 0), agn_setinumber);
       break;
-    }
-    case LUA_TSEQ: {
-      mean = Welford(L, agn_seqrawgetinumber, n, 0, &var);
-      sd = sqrt(var/(n - sample));
-      if (!inplace) agn_createseq(L, n);
-      for (j=1; j <= n; j++) {
-        x = agn_seqrawgetinumber(L, 1, j, &rc);
-        agn_seqsetinumber(L, idx, j, (x - mean)/sd);
-      }
+    case LUA_TSEQ:
+      STANDARDIZE_LOOP(agn_seqrawgetinumber, agn_createseq(L, n), agn_seqsetinumber);
       break;
-    }
-    case LUA_TREG: {
-      mean = Welford(L, agn_regrawgetinumber, n, 0, &var);
-      sd = sqrt(var/(n - sample));
-      if (!inplace) agn_createreg(L, n);
-      for (j=1; j <= n; j++) {
-        x = agn_regrawgetinumber(L, 1, j, &rc);
-        agn_regsetinumber(L, idx, j, (x - mean)/sd);
-      }
+    case LUA_TREG:
+      STANDARDIZE_LOOP(agn_regrawgetinumber, agn_createreg(L, n), agn_regsetinumber);
       break;
-    }
     case LUA_TUSERDATA: {
       NumArray *a = checknumarray(L, 1);
       mean = WelfordNumArray(a->data.n, n, 0, &var);
@@ -4197,7 +4008,7 @@ static int stats_acf (lua_State *L) {
   size_t n, i, size;
   int option, lag;
   lua_Number *a, m, sum, udmean;
-  volatile double ac, cs, ccs;
+  double ac, cs, ccs;
   udmean = sum = HUGE_VAL;
   luaL_checkany(L, 1);  /* agnL_tonumarray throws errors if argument is not a table or sequence */
   size = lua_gettop(L);
@@ -4238,11 +4049,12 @@ import stats
 a := utils.readcsv('../../Downloads/lew.dat', header=true)
 stats.acv(a, 0):
 */
+
 static int stats_acv (lua_State *L) {
   size_t n, i, j;
   int option, lag, type;
   lua_Number *a, m, secondmoment;
-  volatile double s, cs, ccs;
+  double s, cs, ccs;
   type = lua_type(L, 1);
   luaL_typecheck(L, type == LUA_TTABLE || type == LUA_TSEQ || type == LUA_TREG || type == LUA_TUSERDATA, 1,
     "table, sequence, register or numarray expected", type);
@@ -5133,7 +4945,7 @@ static int stats_binompdf (lua_State *L) {
 /* stats.binomd(k, n, p) simplifies to the cumulative probability binomial distribution function defined as:
 	 Sum stats.binompdf(j, n, p), j=0 .. min(k, n)); 3.5.3 */
 static int stats_binomd (lua_State *L) {
-  volatile double s, cs, ccs;
+  double s, cs, ccs;
   lua_Number x, n, p, min;
   int j;
   x = agn_checknumber(L, 1);
@@ -5222,7 +5034,7 @@ static int stats_poisson (lua_State *L) {
 /* Simplifies to the cumulative probability Poisson distribution function defined as the sum of exp(-t)·t^j/j!
    from j=0 to k, using Kahan-Babuska summation to minimise round-off errors. 3.5.3 */
 static int stats_poissond (lua_State *L) {
-  volatile double x, s, t, cs, ccs;
+  double x, s, t, cs, ccs;
   int k, j;
   k = agn_checkinteger(L, 1);
   t = agn_checknumber(L, 2);

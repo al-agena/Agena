@@ -302,7 +302,7 @@ static int phones_phonetiQs (lua_State *L) {
   if (l == 0) {
     lua_pushliteral(L, "");
     return 1;
-  } else if (l > 1048576) {
+  } else if (l > 1048576 - 1) {  /* 7.14.1 fix */
     luaL_error(L, "Error in " LUA_QS ": string has more than 1,048,576 bytes.", "phones.phonetiQs");
   }
   novowels = agnL_optboolean(L, 2, 1);  /* delete vowels by default */

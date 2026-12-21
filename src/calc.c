@@ -4221,7 +4221,7 @@ static int calc_xpdiff (lua_State *L) {  /* 0.32.3 */
 
 static int calc_eps (lua_State *L) {  /* 2.9.8 */
   lua_Number eps, h, x, a[100], b[100];
-  volatile double q, cs, ccs;
+  double q, cs, ccs;
   long double epsilon, omega, delta, length;
   int nargs, i, j, n, adjust, adjusted, samples, iters, use64;
   (void)omega; (void)epsilon; (void)delta; (void)iters; (void)use64;
@@ -6142,8 +6142,7 @@ static int cheby64 (lua_State *L) {
 }
 
 static int calc_cheby64 (lua_State *L) {
-  double p, q, x, k, f, *y;
-  volatile double cs, ccs;
+  double p, q, x, k, f, *y, cs, ccs;
   int i, j, nops, nargs, deriv, sided, errorcode;
   lua_Number eps, delta, step;
   DoubleArray *a;
@@ -6732,10 +6731,10 @@ static int calc_gaussian (lua_State *L) {  /* 2.10.5 */
 /* Computes the Weierstraﬂ function (formula) and returns a number. The precision is given by its fourth argument, eps, which is `Eps` by default. */
 static int calc_weier (lua_State *L) {  /* 2.12.0 RC 4 */
 #ifndef __ARMCPU  /* 2.37.1 */
-  volatile long double a, b, x, r, eps, z, q;  /* changed 2.34.10 */
+  long double a, b, x, r, eps, z, q;  /* changed 2.34.10 */
 #else
-  volatile long double a, b, x, r, eps, z;
-  volatile double q;
+  long double a, b, x, r, eps, z;
+  double q;
 #endif
   int i;
   x = agn_checknumber(L, 1);
