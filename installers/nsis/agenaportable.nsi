@@ -3,7 +3,7 @@
 ;-----------------------------------------------------------------------------------------
 Unicode True
 !define APPNAME "Agena"
-!define VERSION "7.14.1"
+!define VERSION "7.14.3"
 !define NICKNAME "Miranda"
 !define COMPANYNAME "Alexander Walz"
 Name "${APPNAME} ${VERSION}"
