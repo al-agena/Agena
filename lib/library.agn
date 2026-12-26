@@ -6820,7 +6820,6 @@ long.undefined  := long.double(undefined);
 # for the origin of long.DoubleEps see https://stackoverflow.com/questions/34924598/why-cant-i-add-ldbl-epsilon-to-1
 long.DoubleEps  := long.double('1.084202172485504434E-19');
 
-
 ##############################################################################################
 # dd package functions                                                                       #
 ##############################################################################################
