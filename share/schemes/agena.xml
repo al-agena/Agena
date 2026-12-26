@@ -487,6 +487,7 @@
       <KEYWORD2>recurse</KEYWORD2>
       <KEYWORD2>reduce</KEYWORD2>
       <KEYWORD2>remove</KEYWORD2>
+      <KEYWORD2>reshape</KEYWORD2>
       <KEYWORD2>roll</KEYWORD2>
       <KEYWORD2>root</KEYWORD2>
       <KEYWORD2>round</KEYWORD2>
@@ -875,6 +876,7 @@
       <KEYWORD3>math.dms</KEYWORD3>
       <KEYWORD3>math.eps</KEYWORD3>
       <KEYWORD3>math.epsilon</KEYWORD3>
+      <KEYWORD3>math.examul</KEYWORD3>
       <KEYWORD3>math.expm1</KEYWORD3>
       <KEYWORD3>math.exponent</KEYWORD3>
       <KEYWORD3>math.fall</KEYWORD3>
@@ -903,6 +905,7 @@
       <KEYWORD3>math.isuint</KEYWORD3>
       <KEYWORD3>math.kbadd</KEYWORD3>
       <KEYWORD3>math.koadd</KEYWORD3>
+      <KEYWORD3>math.kdot2</KEYWORD3>
       <KEYWORD3>math.largest</KEYWORD3>
       <KEYWORD3>math.length</KEYWORD3>
       <KEYWORD3>math.lerp</KEYWORD3>
@@ -1209,6 +1212,7 @@
       <KEYWORD3>stats.obpart</KEYWORD3>
       <KEYWORD3>stats.pdf</KEYWORD3>
       <KEYWORD3>stats.peaks</KEYWORD3>
+      <KEYWORD3>stats.pearson</KEYWORD3>
       <KEYWORD3>stats.percentile</KEYWORD3>
       <KEYWORD3>stats.poissond</KEYWORD3>
       <KEYWORD3>stats.poisson</KEYWORD3>
@@ -2585,6 +2589,7 @@
       <KEYWORD3>long.erf</KEYWORD3>
       <KEYWORD3>long.erfc</KEYWORD3>
       <KEYWORD3>long.erfcx</KEYWORD3>
+      <KEYWORD3>long.examul</KEYWORD3>
       <KEYWORD3>long.expm1</KEYWORD3>
       <KEYWORD3>long.expx2</KEYWORD3>
       <KEYWORD3>long.fact</KEYWORD3>
@@ -2623,6 +2628,8 @@
       <KEYWORD3>long.issubnormal</KEYWORD3>
       <KEYWORD3>long.isundefined</KEYWORD3>
       <KEYWORD3>long.isunequal</KEYWORD3>
+      <KEYWORD3>long.kbadd</KEYWORD3>
+      <KEYWORD3>long.kdot2</KEYWORD3>
       <KEYWORD3>long.koadd</KEYWORD3>
       <KEYWORD3>ldblepsilon</KEYWORD3>
       <KEYWORD3>ldblmax</KEYWORD3>

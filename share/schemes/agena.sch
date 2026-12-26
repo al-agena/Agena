@@ -104,7 +104,7 @@ object TPersHolder
             'iquo,irem,isall,isboolean,iscomplex,isequal,isint,isnegint,isnegative,isnonneg,isnonnegint,isnonposint,isnonzeroint,isnumber,isnumeric,ispair,isposint,ispositive,' +
             'isrectangular,isset,isseq,isstring,isstructure,istable,iterate,ldexp,lines,load,loadfile,loadstring,log,log10,log2,map,mdf,member,modf,modp,move,mprint,multiple,nand,' +
             'nextone,nor,op,ops,optboolean,optcomplex,optint,optnonnegint,optnonnegative,optnonzeroint,optnumber,optposint,optpositive,optstring,pack,pairs,pcall,Phi,Pi,Pi2,' +
-            'PiO2,PiO4,pipeline,prepend,print,printf,proot,protect,psi,purge,put,pytha,pytha4,radians,rawget,rawgeti,rawset,rawseti,read,readlib,readlines,recurse,reduce,restart,roll,' +
+            'PiO2,PiO4,pipeline,prepend,print,printf,proot,protect,psi,purge,put,pytha,pytha4,radians,rawget,rawgeti,rawset,rawseti,read,readlib,readlines,recurse,reduce,reshape,restart,roll,' +
             'root,round,rsorted,run,satisfy,save,sec,sech,select,selectremove,setbit,setbits,setmetatable,setnbits,settype,shift,sort,sorted,split,subs,subsop,swap,tanc,time,' +
             'times,toboolean,tonumber,tonumberx,top,toseq,toset,tostring,tostringx,totable,trifact,undefined,unique,unpack,values,watch,whereis,write,writeline,xdf,xnor,zip'
         end
@@ -138,8 +138,8 @@ object TPersHolder
           Name = 'math'
           Keywords =
             'math,accu,agm,binet,bintodec,branch,ceillog2,ceilpow2,chi,chop,cld,clip,compose,convertbase,copysign,coscpi,cosd,cospi,cotd,cscd,dd,decompose,dirac,dms,' +
-            'eps,epsilon,eq,expm1,exponent,expx2,fall,fdim,fld,flipsign,floorpow2,fmod,fpclassify,fraction,gammasign,ge,gt,hamming,hextodec,hgm,invlerp,isexceptional,' +
-            'isfloat,isint,isminuszero,isnormal,isordered,ispow2,isqrt,issubnormal,isuint,kbadd,koadd,largest,lastcontint,le,leadzeros,length,lerp,lnabs,lnbeta,' +
+            'eps,epsilon,eq,examul,expm1,exponent,expx2,fall,fdim,fld,flipsign,floorpow2,fmod,fpclassify,fraction,gammasign,ge,gt,hamming,hextodec,hgm,invlerp,isexceptional,' +
+            'isfloat,isint,isminuszero,isnormal,isordered,ispow2,isqrt,issubnormal,isuint,kbadd,kdot2,koadd,largest,lastcontint,le,leadzeros,length,lerp,lnabs,lnbeta,' +
             'lnbinomial,lnfact,lnhypot,lnp1,logs,lpad,lrs,lt,mantissa,max,min,modulus,morton,mulsign,nearmod,nearbyint,neq,nextafter,nextmultiple,nextpow2,' +
             'nextpower,noise,norm,octtodec,onepinv,piecewise,pochhammer,pow32,pow52,pow72,powe,prevmultiple,prevpow2,prevpower,ramp,random,randoms,randomseed,' +
             'randomseeds,rectangular,rempio2,rint,redupi,rpad,secd,signbit,significand,sinpi,sincos,sincospi,sincpi,sind,sinhcosh,smallest,smallestnormal,splitdms,' +
@@ -214,7 +214,7 @@ object TPersHolder
             'F,Fc,fivenum,fprod,fratio,fraqd,freqd,fsum,gammad,gammadc,gammacdf,gammapdf,gaussian,gema,geometric,gini,gmean,gsma,gsmm,' +
             'herfindahl,hmean,hole,hypergeom,invbinomd,invF,invnormald,ios,iqr,isall,isany,issorted,kurtosis,laplace,linear,logistic,lognormald,' +
             'logseries,lse,mad,matern,max,md,mean,meanmed,meanqmdev,meanvar,median,min,minmax,mode,moment,nde,ndf,negbinompdf,neighbours,normald,' +
-            'obcount,obpart,pdf,peaks,penta,percentile,poisson,poissond,power,prange,probit,qcd,qmean,quartiles,ratquad,rownorm,scale,sd,sdko,' +
+            'obcount,obpart,pdf,peaks,penta,pearson,percentile,poisson,poissond,power,prange,probit,qcd,qmean,quartiles,ratquad,rownorm,scale,sd,sdko,' +
             'skewness,sma,smallest,smm,spherical,spread,ssd,standardise,studentst,sumdata,sumdataln,tovals,trimean,trimmean,var,weights,' +
             'white,winsor,zscore'
         end
@@ -682,10 +682,10 @@ object TPersHolder
           Keywords =
             'long,approx,arccos,arccosh,arccot,arccoth,arccsc,arccsch,arcsec,arcsech,arcsin,arcsinh,arctan,arctanh,arccosh,arccoth,arcsech,beta,' +
             'besselj,bessely,binomd,cas,cathet,cbrt,ceil,checklong,chop,copysign,cos,cosh,cot,coth,count,csc,csch,eight,eighth,eleven,eps,erf,' +
-            'erfc,erfcx,EulerGamma,expm1,exponent,expx2,fact,fifth,fifty,five,floor,fma,fmax,fmin,fmod,four,fpclassify,fraction,frexp,' +
+            'erfc,erfcx,EulerGamma,examul,expm1,exponent,expx2,fact,fifth,fifty,five,floor,fma,fmax,fmin,fmod,four,fpclassify,fraction,frexp,' +
             'gamma,gsolve,half,hundred,hundredth,hypot,hypot2,hypot3,infinity,invbinomd,inverf,inverfc,Invln2,InvlnPhi,InvPhi,' +
             'InvPhiSq,InvPi,InvPi2,InvPiO4,InvPiSqO4,Invsqrt2,isdual,isirregular,isequal,isfinite,isinfinite,isless,islessequal,isnegint,' +
-            'isnegative,isnonnegint,isnormal,isposint,issubnormal,isundefined,isunequal,koadd,ldblmax,ldblmin,ldblepsilon,ldexp,ln2,lnabs,' +
+            'isnegative,isnonnegint,isnormal,isposint,issubnormal,isundefined,isunequal,kbadd,kdot2,koadd,ldblmax,ldblmin,ldblepsilon,ldexp,ln2,lnabs,' +
             'lnfact,lnp1,lnPhi,log10,log2,long.ilog2,mantissa,modf,multiple,naught,nextafter,nine,norm,normalise,nought,one,overflow,' +
             'Phi,Pi,Pi2,PiO180,PiO2,PiO4,polygen,psi,pytha,pytha4,quarter,redupi,rempio2,root,round,scalb,sec,sech,seven,seventeenth,' +
             'signbit,significand,sin,sincos,sinh,sinhcosh,six,sixth,sixteenth,sqrt,sqrt2,sqrt3,tan,tanh,ten,tenth,third,thousand,' +

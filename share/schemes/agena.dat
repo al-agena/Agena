@@ -905,6 +905,7 @@ math.dirac
 math.dms
 math.eps
 math.epsilon
+math.examul
 math.expm1
 math.exponent
 math.factor
@@ -933,6 +934,7 @@ math.isqrt
 math.issubnormal
 math.isuint
 math.kbadd
+math.kdot2
 math.koadd
 math.lcm
 math.length
@@ -1409,6 +1411,7 @@ relaunch
 reminisce
 remove
 replace
+reshape
 return
 right
 roll
@@ -1599,6 +1602,7 @@ stats.obcount
 stats.obpart
 stats.pdf
 stats.peaks
+stats.pearson
 stats.percentile
 stats.poissond
 stats.poisson
@@ -2619,6 +2623,7 @@ long.erf
 long.erfc
 long.erfcx
 long.EulerGamma
+long.examul
 long.expm1
 long.expx2
 long.fact
@@ -2660,6 +2665,8 @@ long.ispositive
 long.issubnormal
 long.isundefined
 long.isunequal
+long.kbadd
+long.kdot2
 long.koadd
 long.ldblepsilon
 long.ldblmax
