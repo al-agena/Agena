@@ -1,9 +1,142 @@
+7.14.3 Miranda, December 26, 2026
+
+- `calc.polygen`: If you pass the new `horner = true` option as the last argument, the function produced will apply
+  Compensated Horner's Method to a list of coefficients, combining exact error-free multiplication with second-order
+  Kahan–Babuška summation.
+
+  > p := [1, -10, 45, -120, 210, -252, 210, -120, 45, -10, 1];
+  > fast := calc.polygen(p);  # will result in catastrophic cancellation
+  > comp := calc.polygen(p, horner=true);  # will not
+  > x := 1 + 2^(-10);
+
+  > fast(x), comp(x), 2^(-100):
+  0   7.8886090522101181e-031   7.8886090522101181e-031
+
+- New `long.kbadd` implements Kahan-Babuška summation for long doubles:
+
+  > s, cs, ccs -> long.double(0);
+  > x := long.double('0.1');
+  > while s < long.double(1) do
+  >   s, cs, ccs := long.kbadd(s, x, cs, ccs)
+  > od;
+
+  > s + (cs + ccs):
+  long.double(1)
+
+- New `long.examul` conducts error-free transformation for multiplication and computes the exact product of two 
+  long double values as an unevaluated sum of two long double values. In the next two examples, the correct 
+  answer is 3:
+
+  > c40 := long.new(2^40);  # a[1]*b[1] = 2^80
+  > c33 := long.new(2^33);  # (2^33 + 1)*(2^33 - 1) = 2^66 - 1 (67 bits > 64-bit mantissa!)
+
+  > a := [c40, c33 + long.one, long.one, -c40, -c33];
+  > b := [c40, c33 - long.one, long.one,  c40,  c33];
+
+  A naive implementation:
+
+  > s := long.three;
+  > for i to 5 do
+  >    s +:= a[i] * b[i];
+  > od;
+  
+  > s:
+  long.double(0)
+
+  For the correct compensated dot product:
+
+  > s := long.three;
+  > cs, ccs -> long.naught;
+  > for i to 5 do
+  >    local p, q := long.examul(a[i], b[i]);
+  >    s, cs, ccs := long.kbadd(s, p, cs, ccs);
+  >    s, cs, ccs := long.kbadd(s, q, cs, ccs);
+  > od;
+
+  > s + (cs + ccs):
+  long.double(3)
+
+- `linalg.nnorm` and thus `linalg.norm` have become around 4 % faster with the Euclidean 2-norm.
+
+- Added `stats.pearson` to compute the Pearson product-moment correlation coefficient.
+
+- Improved numerical accuracy and overflow resistance in `stats.covar` using long double Welford online 
+  updating with Kahan compensated summation.
+
+- New `reshape` creates a one- or multi-dimensional structure modeled after Maple V's array() constructor,
+  returning a native Agena structure indexed according to the specified bounds.
+
+  It covers most of array's use cases but lacks support for indexing functions:
+
+  > reshape(1:2, 1:3, [1, 2, 3, 4, 5, 6]):
+  [[1, 2, 3], [4, 5, 6]]
+
+  > reshape(1:6, [[1, 2, 3], [4, 5, 6]]):
+  [1, 2, 3, 4, 5, 6]
+
+  > reshape(3, 2, [[1, 2, 3], [4, 5, 6]]):
+  [[1, 2], [3, 4], [5, 6]]
+
+  > reshape(2:5, [2, 3, 4, 5]):
+  [2 ~ 2, 3 ~ 3, 4 ~ 4, 5 ~ 5]
+
+  A link of `array` to `reshape` has been added to the `maple` alias package.
+
+- `xbase.save` now determines the maximum required field length for strings, no longer wasting disk space.
+
+- In the Agena Reference, new Chapter 12.17 compares write and read times plus file sizes of various data file 
+  formats (CSV, Excel, dBASE, SPSS, Stata, SAS, NumPy, Agena prorietary) for a testset consisting of random 
+  integers, random floating-point numbers, random strings and Booleans.
+
+
+7.14.2 Miranda, December 24, 2026
+
+- New `math.kdot2` and `long.kdot2` compute a*b + c*d accurately to ~2x machine precision using Kahan's compensated 2-product
+  FMA algorithm.
+
+- `linalg.linsolve` and `long.gsolve`: Fixed negative pivot selection and upgraded the solver with scaled partial pivoting
+  and fused multiply-add operations for improved numerical stability and precision. The functions also no longer return
+  `fail` as they can now reliably discern between no solutions, one solution and infinite solutions.
+
+- Improved performance of `linalg.hilbert` a tiny bit by exploiting Hankel matrix symmetry to reduce floating-point divisions
+  from O(n^2) to O(n), enforced full long double precision, guarded against division by zero for integer x with 2 <= x <= 2n
+  and prevented potential integer overflow on large matrix dimensions.
+
+- Slightly improved accuracy of `linalg.addcol` and `linalg.addrow`.
+
+- Improved precision of `linalg.rotcol` and `linalg.rotrow` via Kahan's compensated FMA algorithm and added guards against
+  duplicate indices and integer overflow to the two functions.
+
+- Sped up `calc.zeroab` zero-root convergence by up to 37 %, switched to canonical single-call Anderson-Björck updates, and
+  tightened bracket and residual checks.
+
+- Added early bailout for same-sign intervals and exact upper-endpoint roots to `calc.chandrupatla`, fixed false-positive
+  stagnation checks, and hoisted loop-invariant constants.
+
+- Improved accuracy of `calc.intdei` and `calc.intcc` a bit.
+
+- `long` package: The pretty-printer now formats long doubles with a dot instead of just writing 'longdouble', making it
+  easier to copy, paste and re-use the output:
+
+  > long.double(1):
+  long.double(1)
+
+  Long doubles, however, are still of type 'longdouble' (without a dot), for example:
+
+  > long.double(1) :: 'longdouble':
+  true
+
+  so you do not need to change your code.
+
+- The sources now compile without warnings again on Raspberry Pi.
+
+
 7.14.1 Miranda, December 20, 2026
 
 - Optimised internal Kahan-Babuška and Kahan-Ozawa summation, benefitting the `sumup` and related operators as well
-  as `stats`, `linalg` and `calc` package functions. For example, `math.koadd` and `foreach` got 4 % faster, `calc.polyfit´ 
-  got 10 % faster, `mulup` 26 % faster, `stats.ad` 37 % faster and `stats.sd`, `stats.var` have become more than twice 
-  as fast.
+  as `stats`, `linalg` and `calc` package functions. For example, `math.koadd` and `foreach` got 4 % faster, `calc.polyfit´
+  got 10 % faster, `mulup` 26 % faster and `stats.ad` 37 % faster. `qmdev` has been tuned by a factor of 2.3, so `stats.sd`
+  and `stats.var` which internally call it have become more than twice as fast, too.
 
 - Enhanced `linalg.dotprod` and `*` vector multiplication to prevent catastrophic cancellation on ill-conditioned vectors
   (achieving ~106-bit internal product precision). Try:
@@ -33,6 +166,8 @@
   1.0000000149011612   5.5511151231257827e-17
 
 - The lib/library patchlevel, if set, is now properly printed on the new startup banner.
+
+- December 21, 2026 update: Applied some few minor fixes to the Windows *portable.exe one-click NSIS installers.
 
 
 7.14.0 Miranda, December 17, 2026
