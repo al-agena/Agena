@@ -727,7 +727,8 @@ static int calc_intdei (lua_State *L) {
     if (j >= NSLOTS - 5) break;  /* 2.34.10 invalid array access patch */
     fm = agnL_fncall(L, 1, a + aw[j], 3, nargs);  /* 3.11.5 change for multivariate support */
     fp = agnL_fncall(L, 1, a + aw[j + 1], 3, nargs);  /* 3.11.5 change for multivariate support */
-    ir = ir + fmal(fm, aw[j + 2], fp*aw[j + 3]);
+    /* ir = ir + fmal(fm, aw[j + 2], fp*aw[j + 3]); */
+    ir += tools_kdot2l(fm, aw[j + 2], fp, aw[j + 3]);  /* 7.14.2 tweak */
     fm *= aw[j + 4];
     fp *= aw[j + 5];
     r += fm + fp;
@@ -770,7 +771,8 @@ static int calc_intdei (lua_State *L) {
         fm = agnL_fncall(L, 1, a + aw[j], 3, nargs);  /* 3.11.5 change for multivariate support */
         fp = agnL_fncall(L, 1, a + aw[j + 1], 3, nargs);  /* 3.11.5 change for multivariate support */
         ir = fmal(fm, aw[j + 2], fmal(fp, aw[j + 3], ir));
-        r += fmal(fm, aw[j + 4], fp*aw[j + 5]);
+        /* r += fmal(fm, aw[j + 4], fp*aw[j + 5]); */
+        r += tools_kdot2l(fm, aw[j + 4], fp, aw[j + 5]);  /* 7.14.2 accuracy tweak */
       }
       k += nk;
       j = jtmp;
@@ -1688,28 +1690,39 @@ static FORCE_INLINE void cdft (int n, long double wr, long double wi, long doubl
       xi = a[j + 3] - a[i + 3];
       a[j + 2] += a[i + 2];
       a[j + 3] += a[i + 3];
-      a[i + 2] = fmal(wdr, xr, -wdi*xi);
-      a[i + 3] = fmal(wdr, xi, wdi*xr);
+      /* a[i + 2] = fmal(wdr, xr, -wdi*xi);
+      a[i + 3] = fmal(wdr, xi, wdi*xr); */
+      a[i + 2] = tools_kdot2l(wdr, xr, -wdi, xi);  /* 7.14.2 accuracy tweak */
+      a[i + 3] = tools_kdot2l(wdr, xi, wdi, xr);   /* dito */
     }
     for (k=4; k <= l - 4; k += 4) {
-      wkr -= ss*wdi;
-      wki += ss*wdr;
-      wdr -= ss*wki;
-      wdi += ss*wkr;
+      /* wkr = wkr - ss*wdi;
+      wki = wki + ss*wdr;
+      wdr = wdr - ss*wki;
+      wdi = wdi + ss*wkr; */
+      wkr = fmal(-ss, wdi, wkr);
+      wki = fmal(ss, wdr, wki);
+      wdr = fmal(-ss, wki, wdr);
+      wdi = fmal(ss, wkr, wdi);
       for (j=k; j <= n - m + k; j += m) {
         i = j + l;
         xr = a[j] - a[i];
         xi = a[j + 1] - a[i + 1];
         a[j] += a[i];
         a[j + 1] += a[i + 1];
-        a[i] = fmal(wkr, xr, -wki*xi);
-        a[i + 1] = fmal(wkr, xi, wki*xr);
+        /* a[i] = fmal(wkr, xr, -wki*xi); */
+        a[i] = tools_kdot2l(wkr, xr, -wki, xi);  /* 7.14.2 accuracy tweak */
+        /* a[i + 1] = fmal(wkr, xi, wki*xr); */
+        a[i + 1] = tools_kdot2l(wkr, xi, wki, xr);  /* dito */
         xr = a[j + 2] - a[i + 2];
         xi = a[j + 3] - a[i + 3];
         a[j + 2] += a[i + 2];
         a[j + 3] += a[i + 3];
-        a[i + 2] = fmal(wdr, xr, -wdi*xi);
-        a[i + 3] = fmal(wdr, xi, wdi*xr);
+        /* a[i + 2] = fmal(wdr, xr, -wdi*xi);
+        a[i + 3] = fmal(wdr, xi, wdi*xr); */
+        a[i + 2] = tools_kdot2l(wdr, xr, -wdi, xi);  /* 7.14.2 accuracy tweak */
+        a[i + 3] = tools_kdot2l(wdr, xi, wdi, xr);   /* dito */
+
       }
     }
     m = l;
@@ -1749,8 +1762,10 @@ static FORCE_INLINE void rdft (int n, long double wr, long double wi, long doubl
       j = n - k;
       xr = a[k + 2] - a[j - 2];
       xi = a[k + 3] + a[j - 1];
-      yr = fmal(wdr, xr, -wdi*xi);
-      yi = fmal(wdr, xi, wdi*xr);
+      /* yr = fmal(wdr, xr, -wdi*xi);
+      yi = fmal(wdr, xi, wdi*xr); */
+      yr = tools_kdot2l(wdr, xr, -wdi, xi);  /* 7.14.2 accuracy tweak */
+      yi = tools_kdot2l(wdr, xi, wdi, xr);   /* dito */
       a[k + 2] -= yr;
       a[k + 3] -= yi;
       a[j - 2] += yr;
@@ -1759,8 +1774,10 @@ static FORCE_INLINE void rdft (int n, long double wr, long double wi, long doubl
       wki = fmal(ss, 0.5L - wdr, wki);
       xr = a[k] - a[j];
       xi = a[k + 1] + a[j + 1];
-      yr = fmal(wkr, xr, -wki*xi);
-      yi = fmal(wkr, xi, wki*xr);
+      /* yr = fmal(wkr, xr, -wki*xi);
+      yi = fmal(wkr, xi, wki*xr); */
+      yr = tools_kdot2l(wkr, xr, -wki, xi);  /* 7.14.2 accuracy tweak */
+      yi = tools_kdot2l(wkr, xi, wki, xr);   /* dito */
       a[k] -= yr;
       a[k + 1] -= yi;
       a[j] += yr;
@@ -1771,8 +1788,10 @@ static FORCE_INLINE void rdft (int n, long double wr, long double wi, long doubl
     j = n - 2;
     xr = a[2] - a[j];
     xi = a[3] + a[j + 1];
-    yr = fmal(wdr, xr, -wdi*xi);
-    yi = fmal(wdr, xi, wdi*xr);
+    /* yr = fmal(wdr, xr, -wdi*xi);
+    yi = fmal(wdr, xi, wdi*xr); */
+    yr = tools_kdot2l(wdr, xr, -wdi, xi);  /* 7.14.2 accuracy tweak */
+    yi = tools_kdot2l(wdr, xi, wdi, xr);   /* dito */
     a[2] -= yr;
     a[3] -= yi;
     a[j] += yr;
@@ -1821,7 +1840,8 @@ static FORCE_INLINE void ddct (int n, long double wr, long double wi, long doubl
       }
       a[1] = 2.0L*xr;
       a[0] *= 2.0L;
-      rdft(n, 1 - ss*wi, ss*wr, a);
+      /* rdft(n, 1 - ss*wi, ss*wr, a); */
+      rdft(n, fmal(-ss, wi, 1), ss*wr, a);  /* 7.14.2 accuracy tweak */
       xr = wdr;
       wdr = wdi;
       wdi = xr;
@@ -1830,25 +1850,31 @@ static FORCE_INLINE void ddct (int n, long double wr, long double wi, long doubl
     m = n >> 1;
     for (k=1; k <= m - 3; k += 2) {
       j = n - k;
-      xr = fmal(wdi, a[k], -wdr*a[j]);
-      a[k] = fmal(wdr, a[k], wdi*a[j]);
+      /* xr = fmal(wdi, a[k], -wdr*a[j]);
+      a[k] = fmal(wdr, a[k], wdi*a[j]); */
+      xr = tools_kdot2l(wdi, a[k], -wdr, a[j]);  /* 7.14.2 accuracy tweak */
+      a[k] = tools_kdot2l(wdr, a[k], wdi, a[j]);  /* dito */
       a[j] = xr;
       wkr = fmal(-ss, wdi, wkr);
       wki = fmal(ss, wdr, wki);
-      xr = fmal(wki, a[k + 1], -wkr*a[j - 1]);
-      a[k + 1] = fmal(wkr, a[k + 1], wki*a[j - 1]);
+      /* xr = fmal(wki, a[k + 1], -wkr*a[j - 1]);
+      a[k + 1] = fmal(wkr, a[k + 1], wki*a[j - 1]); */
+      xr = tools_kdot2l(wki, a[k + 1], -wkr, a[j - 1]);  /* 7.14.2 accuracy tweak */
+      a[k + 1] = tools_kdot2l(wkr, a[k + 1], wki, a[j - 1]);  /* dito */
       a[j - 1] = xr;
       wdr = fmal(-ss, wki, wdr);
       wdi = fmal(ss, wkr, wdi);
     }
     k = m - 1;
     j = n - k;
-    xr = fmal(wdi, a[k], -wdr*a[j]);
-    a[k] = fmal(wdr, a[k], wdi*a[j]);
+    /* xr = fmal(wdi, a[k], -wdr*a[j]);
+    a[k] = fmal(wdr, a[k], wdi*a[j]); */
+    xr = tools_kdot2l(wdi, a[k], -wdr, a[j]);  /* 7.14.2 accuracy tweak */
+    a[k] = tools_kdot2l(wdr, a[k], wdi, a[j]);  /* dito */
     a[j] = xr;
     a[m] *= fmal(ss, wdr, wki);
     if (wi >= 0.0L) {
-      rdft(n, 1.0L - ss*wi, ss*wr, a);
+      rdft(n, fmal(-ss, wi, 1.0L), ss*wr, a);  /* 7.14.2 accuracy tweak */
       xr = a[1];
       for (k=2; k <= n - 2; k += 2) {
         a[k - 1] = a[k] - a[k + 1];
@@ -1968,7 +1994,9 @@ static void intcc (lua_State *L, long double a, long double b, long double eps,
   w[0] += w[3];
   w[2] += w[4];
   ir = w[0] + w[1] + w[2];
-  *i = w[0]*w[lenw - 1] + w[1]*w[lenw - 2] + w[2]*w[lenw - 3];
+  /* *i = w[0]*w[lenw - 1] + w[1]*w[lenw - 2] + w[2]*w[lenw - 3]; */
+  *i = (double)tools_fmal(w[2], w[lenw - 3],  /* 7.14.2 accuracy tweak */
+                          tools_kdot2l(w[0], w[lenw - 1], w[1], w[lenw - 2]));
   erefh = eref*sqrtl(eps);
   eref *= eps;
   hh = 0.25L;
@@ -1985,7 +2013,8 @@ static void intcc (lua_State *L, long double a, long double b, long double eps,
       y = fmal(ss, ba - x, y);
       fx = agnL_fncall(L, 1, a + x, 4, nargs) + agnL_fncall(L, 1, b - x, 4, nargs);  /* 3.11.5 change for multivariate support */
       ir += fx;
-      *i = fmal(w[j], w[k - j], fx*w[k - j - l] + *i);
+      /* *i = fmal(w[j], w[k - j], fx*w[k - j - l] + *i); */
+      *i = (double)(tools_kdot2l(w[j], w[k - j], fx, w[k - j - l]) + (long double)*i);  /* 7.14.2 accuracy tweak */
       w[j + l] = fx;
     }
     ss = 2.0L*w[k + 1];
@@ -2134,8 +2163,10 @@ static FORCE_INLINE void cdft64 (int n, double wr, double wi, double *a) {
       xi = a[j + 3] - a[i + 3];
       a[j + 2] += a[i + 2];
       a[j + 3] += a[i + 3];
-      a[i + 2] = fma(wdr, xr, -wdi*xi);
-      a[i + 3] = fma(wdr, xi, wdi*xr);
+      /* a[i + 2] = fma(wdr, xr, -wdi*xi);
+      a[i + 3] = fma(wdr, xi, wdi*xr); */
+      a[i + 2] = tools_kdot2(wdr, xr, -wdi, xi);  /* 7.14.2 accuracy tweak */
+      a[i + 3] = tools_kdot2(wdr, xi, wdi, xr);   /* dito */
     }
     for (k=4; k <= l - 4; k += 4) {
       wkr -= ss*wdi;
@@ -2148,14 +2179,18 @@ static FORCE_INLINE void cdft64 (int n, double wr, double wi, double *a) {
         xi = a[j + 1] - a[i + 1];
         a[j] += a[i];
         a[j + 1] += a[i + 1];
-        a[i] = fma(wkr, xr, -wki*xi);
-        a[i + 1] = fma(wkr, xi, wki*xr);
+        /* a[i] = fma(wkr, xr, -wki*xi);
+        a[i + 1] = fma(wkr, xi, wki*xr); */
+        a[i] = tools_kdot2(wkr, xr, -wki, xi);  /* 7.14.2 accuracy tweak */
+        a[i + 1] = tools_kdot2(wkr, xi, wki, xr);  /* dito */
         xr = a[j + 2] - a[i + 2];
         xi = a[j + 3] - a[i + 3];
         a[j + 2] += a[i + 2];
         a[j + 3] += a[i + 3];
-        a[i + 2] = fma(wdr, xr, -wdi*xi);
-        a[i + 3] = fma(wdr, xi, wdi*xr);
+        /* a[i + 2] = fma(wdr, xr, -wdi*xi);
+        a[i + 3] = fma(wdr, xi, wdi*xr); */
+        a[i + 2] = tools_kdot2(wdr, xr, -wdi, xi);  /* 7.14.2 accuracy tweak */
+        a[i + 3] = tools_kdot2(wdr, xi, wdi, xr);   /* dito */
       }
     }
     m = l;
@@ -2195,8 +2230,10 @@ static FORCE_INLINE void rdft64 (int n, double wr, double wi, double *a) {
       j = n - k;
       xr = a[k + 2] - a[j - 2];
       xi = a[k + 3] + a[j - 1];
-      yr = fma(wdr, xr, -wdi*xi);
-      yi = fma(wdr, xi, wdi*xr);
+      /* yr = fma(wdr, xr, -wdi*xi);
+      yi = fma(wdr, xi, wdi*xr); */
+      yr = tools_kdot2(wdr, xr, -wdi, xi);  /* 7.14.2 accuracy tweak */
+      yi = tools_kdot2(wdr, xi, wdi, xr);   /* dito */
       a[k + 2] -= yr;
       a[k + 3] -= yi;
       a[j - 2] += yr;
@@ -2205,8 +2242,10 @@ static FORCE_INLINE void rdft64 (int n, double wr, double wi, double *a) {
       wki = fma(ss, 0.5 - wdr, wki);
       xr = a[k] - a[j];
       xi = a[k + 1] + a[j + 1];
-      yr = fma(wkr, xr, -wki*xi);
-      yi = fma(wkr, xi, wki*xr);
+      /* yr = fma(wkr, xr, -wki*xi);
+      yi = fma(wkr, xi, wki*xr); */
+      yr = tools_kdot2(wkr, xr, -wki, xi);  /* 7.14.2 accuracy tweak */
+      yi = tools_kdot2(wkr, xi, wki, xr);   /* dito */
       a[k] -= yr;
       a[k + 1] -= yi;
       a[j] += yr;
@@ -2217,8 +2256,10 @@ static FORCE_INLINE void rdft64 (int n, double wr, double wi, double *a) {
     j = n - 2;
     xr = a[2] - a[j];
     xi = a[3] + a[j + 1];
-    yr = fma(wdr, xr, -wdi*xi);
-    yi = fma(wdr, xi, wdi*xr);
+    /* yr = fma(wdr, xr, -wdi*xi);
+    yi = fma(wdr, xi, wdi*xr); */
+    yr = tools_kdot2(wdr, xr, -wdi, xi);  /* 7.14.2 accuracy tweak */
+    yi = tools_kdot2(wdr, xi, wdi, xr);   /* dito */
     a[2] -= yr;
     a[3] -= yi;
     a[j] += yr;
@@ -2267,7 +2308,7 @@ static FORCE_INLINE void ddct64 (int n, double wr, double wi, double *a) {
       }
       a[1] = 2.0*xr;
       a[0] *= 2.0;
-      rdft64(n, 1 - ss*wi, ss*wr, a);
+      rdft64(n, fma(-ss, wi, 1.0), ss*wr, a);  /* 7.14.2 accuracy tweak */
       xr = wdr;
       wdr = wdi;
       wdi = xr;
@@ -2281,16 +2322,20 @@ static FORCE_INLINE void ddct64 (int n, double wr, double wi, double *a) {
       a[j] = xr;
       wkr = fma(-ss, wdi, wkr);
       wki = fma(ss, wdr, wki);
-      xr = fma(wki, a[k + 1], -wkr*a[j - 1]);
-      a[k + 1] = fma(wkr, a[k + 1], wki*a[j - 1]);
+      /* xr = fma(wki, a[k + 1], -wkr*a[j - 1]);
+      a[k + 1] = fma(wkr, a[k + 1], wki*a[j - 1]); */
+      xr = tools_kdot2(wki, a[k + 1], -wkr, a[j - 1]);  /* 7.14.2 accuracy tweak */
+      a[k + 1] = tools_kdot2(wkr, a[k + 1], wki, a[j - 1]);  /* dito */
       a[j - 1] = xr;
       wdr = fma(-ss, wki, wdr);
       wdi = fma(ss, wkr, wdi);
     }
     k = m - 1;
     j = n - k;
-    xr = fma(wdi, a[k], -wdr*a[j]);
-    a[k] = fma(wdr, a[k], wdi*a[j]);
+    /* xr = fma(wdi, a[k], -wdr*a[j]);
+    a[k] = fma(wdr, a[k], wdi*a[j]); */
+    xr = tools_kdot2(wdi, a[k], -wdr, a[j]);  /* 7.14.2 accuracy tweak */
+    a[k] = tools_kdot2(wdr, a[k], wdi, a[j]);  /* dito */
     a[j] = xr;
     a[m] *= fma(ss, wdr, wki);
     if (wi >= 0.0) {
@@ -2612,7 +2657,7 @@ static double riesum (lua_State *L, long double a, long double b, int n, int wha
   for (i=0; i < n; i++) {
     /* gets the x-coordinate of a point of a subinterval. xi is calculated by adding i * dx to the starting point a, which moves xi
        from a point in the subinterval to a point in the next subinterval as the loop progresses. */
-    x = a + offset + i*dx;
+    x = fmal(i, dx, a + offset);  /* 7.14.2 accuracy tweak */
     /* evaluates the height of a subinterval which is added to the running total sum. The loop repeats this process for each
        subinterval, evaluating the given function at a point for each rectangle and accumulating the results in sum. */
     f = agnL_fncall(L, 1, b - x, 4, nargs);
@@ -2783,12 +2828,10 @@ static FORCE_INLINE long double fi_rational_polynomial (long double x, long doub
   long double denominator = xx + b[n - 1];
   int i;
   for (i=n - 2; i >= 0; i--) {
-    numerator *= xx;
-    numerator += a[i];
-    denominator *= xx;
-    denominator += b[i];
+    numerator = tools_fmal(numerator, xx, a[i]);  /* 7.14.2 accuracy tweak */
+    denominator = tools_fmal(denominator, xx, b[i]);  /* dito */
   }
-  return (numerator/denominator)/x;
+  return numerator / (denominator * x);  /* 7.14.2 tweak */
 }
 
 static FORCE_INLINE long double gi_rational_polynomial (long double x, long double a[], long double b[], int n ) {
@@ -2797,12 +2840,10 @@ static FORCE_INLINE long double gi_rational_polynomial (long double x, long doub
   long double denominator = xx + b[n - 1];
   int i;
   for (i=n - 2; i >= 0; i--) {
-    numerator *= xx;
-    numerator += a[i];
-    denominator *= xx;
-    denominator += b[i];
+    numerator = tools_fmal(numerator, xx, a[i]);  /* 7.14.2 accuracy tweak */
+    denominator = tools_fmal(denominator, xx, b[i]);  /* dito */
   }
-  return (numerator/denominator)/xx;
+  return numerator / (denominator * xx);  /* 7.14.2 tweak */
 }
 
 static long double a_x_ge_1_le_4_fi[] = {
@@ -3328,22 +3369,24 @@ static int calc_expn (lua_State *L) {  /* 3.1.4 */
 
    Maple versions: 1997, 1998; tuned Agena version January 21, 2008;
    C Version of Agena version 29.05.2010, 0.32.3 */
-
 static int calc_sections (lua_State *L) {
-  double xleft, xright, step, eps, fl, fr, total;
-  volatile double s, t, c, i;
+  double xleft, xright, step, eps, dbleps, heps, fl, fr, total;
+  double s, c, i, next_i, left_val, right_val;
+  volatile double t;  /* prevent 80-bit x87 register promotion in Neumaier sum, 7.14.2 change: almost no increase in speed */
   size_t seqcounter, counter;
   int nargs, iters;
   (void)iters;
   luaL_checktype(L, 1, LUA_TFUNCTION);
   nargs = lua_gettop(L);
   xleft = agn_checknumber(L, 2);
-  xright = agn_checknumber(L, 3) + agn_gethepsilon(L);
-  eps = agn_gethepsilon(L);  /* `eps` option, 3.12.0 */
+  heps = agn_gethepsilon(L);
+  xright = agn_checknumber(L, 3) + heps;
+  eps = heps;  /* `eps` option, 3.12.0 */
   aux_checkepsandstep(L, 4, &nargs, &eps, &step, &iters, "calc.sections");
   if (step <= eps)
     luaL_error(L, "Error in " LUA_QS ": step size |%f| <= %f threshold.", "calc.sections", (lua_Number)step, (lua_Number)eps);
   luaL_checkstack(L, 1, "too many arguments");  /* 3.12.2 fix against stack corruption */
+  dbleps = agn_getdblepsilon(L);
   agn_createseq(L, 4);  /* result */
   fl = agnL_fncall(L, 1, xleft, 4, nargs);  /* 3.12.0 change for multivariate functions */
   i = s = xleft;
@@ -3351,26 +3394,24 @@ static int calc_sections (lua_State *L) {
   total = tools_numiters(xleft, xright, step);  /* total number of iterations, do not use floor, (int), etc ! */
   c = 0.0;
   while (i <= xright - step || total > counter) {  /* 3.19.3 fix to exclude ranges that are not in the bracketing interval */
-    fr = agnL_fncall(L, 1, i + step, 4, nargs);    /* 3.12.0 change for multivariate functions */
-    if ((fl*fr <= 0.0 ||
-        (tools_isnan(fl) && !tools_isnan(fr)) ||  /* 4.12.3 improvement */
-        (!tools_isnan(fl) && tools_isnan(fr)) ) && i + step <= xright) {      /* 3.19.3 fix to exclude ranges that are not in the bracketing interval */
-      if (fabs(i) < agn_getdblepsilon(L)) i = 0.0;
-      agn_createpairnumbers(L, i, fabs(i + step) < agn_getdblepsilon(L) ? 0.0 : i + step);  /* 2.34.1/4.12.3 optimisation */
+    next_i = i + step;
+    fr = agnL_fncall(L, 1, next_i, 4, nargs);  /* 3.12.0 change for multivariate functions */
+    if (next_i <= xright &&
+        (((fl <= 0.0 && fr >= 0.0) || (fl >= 0.0 && fr <= 0.0)) ||
+         (tools_isnan(fl) != tools_isnan(fr)))) {  /* 4.12.3 improvement */
+      left_val  = (fabs(i) < dbleps) ? 0.0 : i;
+      right_val = (fabs(next_i) < dbleps) ? 0.0 : next_i;
+      agn_createpairnumbers(L, left_val, right_val);  /* 2.34.1/4.12.3 optimisation */
       lua_seqrawseti(L, -2, ++seqcounter);
     }
     counter++;
-    /* since right border in the current iteration is equal to the left border in the next iteration, avoid calling f twice. */
     fl = fr;
-    /* apply Adapted Neumaier summation to avoid roundoff errors; in the context of a running iterator it is better than
-       Kahan-Babuška. 2.34.0 */
+    /* Adapted Neumaier summation to avoid roundoff errors in running iterator */
     t = s + step;
     c += (fabs(s) >= step) ? (s - t) + step : (step - t) + s;
     s = t;
     i = s + c;
-    /* Neumaier and Kx summation are inaccuarate over -step - 1 .. step + 1, so we have to adjust */
-    if (fabs(i) < L->hEps) i = 0.0;  /* 4.11.9/4.12.1 fixes, taken from lvm.c */
-    /* internal roundoff prevention variable c and uncorrected accumulator s will be updated with the next iteration. */
+    if (fabs(i) < heps) i = 0.0;  /* 4.11.9/4.12.1 fixes, taken from lvm.c */
   }
   return 1;  /* return result */
 }
@@ -3415,7 +3456,7 @@ static int calc_regulafalsi (lua_State *L) {  /* switched to long doubles 2.34.1
     v = agnL_fncall(L, 1, x2, 4, nargs);  /* 3.12.0 change for multivariate support */
   }
   if (c != iters && z >= a && z <= b)
-    lua_pushnumber(L, fabs(z) < agn_getdblepsilon(L) ? 0 : z);  /* 4.11.2 extension */
+    lua_pushnumber(L, tools_fabsl(z) < agn_getdblepsilon(L) ? 0 : z);  /* 4.11.2 extension, 7.14.2 fabsl fix */
   else
     lua_pushnil(L);
   return 1;
@@ -3439,10 +3480,12 @@ static int calc_regulafalsi (lua_State *L) {  /* switched to long doubles 2.34.1
 
    *) Try exp(x)*sin(x) over [20*Pi -2, 20*Pi + 2].
 
-   Source based upon http://www.bvds.be/bvds/mat350/zeroin.c. 2.24.3 */
+   Source based upon http://www.bvds.be/bvds/mat350/zeroin.c. 2.24.3
+   
+   7.14.2: Attempts to use fmal, tools_kdot2l just slowed down the function but did not make it more accurate. */
 
 /*
-f := << x -> exp(x)*sin(x) >>
+f := <: x -> exp(x)*sin(x) :>
 
 st := 2
 maxiter := 100k;
@@ -3556,8 +3599,9 @@ static int calc_zeroin (lua_State *L) {
 /* Implements the Anderson-Björck root-finding algorithm; it is a modification of the Illinois algorithm that weighs based
    on ordinate values when one side is not updating, and exhibits superlinear convergence. According to Galdino (2011), this
    is considered to be the state-of-the-art algorithm.
-   Taken from: https://tio.run/##7VpbbyI5Fn6vX3FE1BogQAOtfmjU9Gp2plfb0s7OaGb2YZXJIkO5gjeuy9pVoVCL3957fClXFRQQEpKWeoKigMv2ufl8n28lsvn6y8X0YZ8L7wJ@i0MKcyLZAkQcp/2ART6LbiCk6TL2JRBBIRHxHfOpD3PK49UAAFTPH3gsKaRkLmEdZ@DH0XcprEiUQhqDpFS12/2ong/7qJ5/p8SnAibwr4jdUSEJh0UcyRS1ysHBnvYzOV3nD7FPdc9PYcJpSKOUpAyVQhxAuqSNYRvUdX6Kkiw1sSRSZiGGEmM0p3BHOPMH57T2b2iNjtDvVKZHbDyXzp@zFP3Dnj8ymXCydlqpzPjegcGeD85bT6aYBwKmMBwMi88IZZbl0StQeeET4QM2jYWHpi2o1H3eVe0AuYxX8A5sPQlUAJX9Pl2wkHBP5/gUWn@kLejCuOxIwjjDfFfukvkcR1UmZKFCzCL1hFPphSSXKU1U//GwqhQrWJiFYGrnNIgxO1BzyCKdX54XwLT/AXL4nHe7b6APbze2a5BFC9UEVtQAjugBRjs8jAq7K/q9QWux73iDfXQFCr6jxeg4KagZ/klXKQJY2uTwct6DPFOx6sGbqtksYikzsPOZxkEPVkuKtgftnHe6@D/rwHsYevks0kKV59AkApM/o43aVU6hiTgKmMSwIJLKCT6sBmQ0xIgMB6ONd1HzGZ9rp99hRc0JLFYMqkr7iaTLAc2Tdt5BmbokWWRKb7flNzRexBJL99fXzvvjDlrZzi/fdLblj7s5XMLooLSRCtDHHPPVpAqGTUpyQz3NMi2DfBXXAvEqOzQXBMrsKeT/0fkEK5Yu68PRlh24@JzzDSB01K9sA@04UVoI79iHBnw4BMPNKwQ5N2mlQdb6MmeS6ryamcHUjgXoinanBwa2Fr@fPcAKZREfpPEswKJkN9FMuR1cae/zTNdcwwcYwl9ghDTTH2E7nwWBrkZPco4P8M/47yyYIAhvEdEq2wlOFxgiFYQ5gtY3AZI4n8EcuQtRSPy1ympsd0OjBe1BlvjoGYZvHmOYbC96RyO@blll7Y7TmvMWDpymikssiVopq5bQ8ZaxV5ug8Y@EMRoMCrLwFFCM2FcXnw0vbYI/0nsVWvAKrnS0OWpTYXo9rhR6JnKvMf3K@s5A2dYFHNJrrVz/Mw1V9rpHqs/UVLBADRG/VIVr7GsHTkHfNbdtrmE6tY8LvwpSVNmEvzatWq2ZOXQ15mJRJ2iaiciMNgDlsmrC6/HjtFghu8psRZPOM2jco89oi/wylHNBya0KaDF8yBTbA/heocsrOnqHbGqwxwnTDZw97rG3wTmJcElnSSzZKRAPuMFzBekqzYIGmFft1sqgUDaBTKrpGdeWCz3pJbguxTnUUOCcpitKI411C1VcYmkI08rDHk4p9TrbWDEBx5VLhH/6m2JC@8gCBSW4JsxMn41WMInmIqjbnGAX1Qanycrc2wGstAKsYr3Axj4oebHEFXWE8ZMJrjwIL5VlkbHW10bhjKhDoVXVDJBnIiYcG2HGRn0hU3QDzbNZN8BZAJNPF/F3hS1O4qt@yVJCJc11nTME8gmq@ODApdJKp4tqHogCjLSoRkE6yarVBQhqLDveZllB72bay1w8h@ONRC0Mbtpt1NovTFLq8H8jMzfGyDGElaMWYqWIghvuEc0dQXyvoL1xr00A4lFEKfZNAI30uD@Ij2JHUSNFUXLhyeud08gwMKkJJnyFrcP9NIlAriyANE@4slqp43q/3p5JtXF3i52C@c7EJKsl49Ta/X4KNezlYqaGSWWO@@FyqXcaCB0ijKgKLM4HT7vWNDm1jcticC7V@tw8sF91RskwPkbG@Ho3jZ/J2Ccg2icFvDgE@F1PS4qqjcm5gM84Z1HM5FdD/CdrwASWhN/ZHY5ecghY2331C9QfPxNbq/fMxPsR34ishqWF0YGu4gJeOyu0s1gqNFSgt90f@2WvxzZYwgZLP8CS628h80Qkc58wfVNcs9fhJ6acMMY9GKP@7Dm5xxn3k9UOJfHYvVi4XYNURFK0PaFqu4I7mCMMVXCQ2jpFcUlOT3HCMtxa@z8PKe0jA14erWzjPKtVvUD4eSF8LsySCFEocWMw/28sFrfPuVoYVR343toBf9V2HMPuirKbJfabE4l1sTlSsZiVzwLal4XEkYVEqIZYT/QoMMhqz4eDt6pb6A5iDx9qdMNqdLDUuPKoK@QPUdgNt4ZDP3AD8sJz38pSJaE3RGZfb3P0i9H/QnPfBM1pxlFeXaptzVkJzYrmR0W/UNefhLrMDftMkGQpdw509S0OjshskQnRdI@tK1Qg9Y/iPtvpNi859H81wh09pSS6oTsXSWkM@JSK4vYqonkKeeX2KiCcq2/HUZU3feB/GVvc8vX@y6tmpafcXqG8hALyqFOKvVHXGmSIpjVRpA5LjRhnyq0HXI2bji7UCoxX5uc1Jos2uCg/CI8GgnagjTINQ6O2b9XqxNSP9qPxyjR4FHi0hB0A6aeHQXTY3BJLNqYufa3kB6GqNLZuKKLL3Jhurwvs9LYXVoGZtDQlFz/Nj3JRUJheZEEdhLU7ZWPE4btkC6V0FetrJBZnEvLvZCMozwbJR98nH0FkTwEJlxyLpX6hCliKK441OqRefskWt6qaAI/jpBG7KhB17J6C5gpk20ZWNyigayR1A0f2bVdlnz3ujnkrwSwgq4lfbxAUC656KpVEEBQNr0pZx66Zv4L7u3zWFIg/Aa@dYXjPS4VfLLpMF/0etV@8lTvpn/xpeVaet30XfeU2XtfVFzAr98P2dJZFKRW49QFKkB@UUwMntPGVn23JF7D9sk4Tn8ltqUcM3pYKOxfaKhdVEyv32MvK1ctx87KzE51QgQgOpX0ZZ7BzzdcYTBRZnok3umx2m@Up@H0tLd/H3jo2R5dZaq/ykL31TZ59O2iw/6KgZv0FuBP9Q1bf11S3sZ7Arx9/@fj97x9//Me/dw/@vfu9UA4V1wufsyhlXLmNDsuKt/WzhuYRQonuSODACMlbutLT@OljNDHTvRbjx7S8ZKWDfafAO4leHNL2i0PaY6aemkfOVuPiIZMNL/2c0OgRrFTlpcZ91VV1T2Va6NQ0@6RJ8x5FOpm11eSekUdpv9n1XmM4rbAv/wc
-   and ported from Ruby to C and modified by a_walz; 3.19.3 */
+  
+   Originally taken from: https://tio.run/##7VpbbyI5Fn6vX3FE1BogQAOtfmjU9Gp2plfb0s7OaGb2YZXJIkO5gjeuy9pVoVCL3957fClXFRQQEpKWeoKigMv2ufl8n28lsvn6y8X0YZ8L7wJ@i0MKcyLZAkQcp/2ART6LbiCk6TL2JRBBIRHxHfOpD3PK49UAAFTPH3gsKaRkLmEdZ@DH0XcprEiUQhqDpFS12/2ong/7qJ5/p8SnAibwr4jdUSEJh0UcyRS1ysHBnvYzOV3nD7FPdc9PYcJpSKOUpAyVQhxAuqSNYRvUdX6Kkiw1sSRSZiGGEmM0p3BHOPMH57T2b2iNjtDvVKZHbDyXzp@zFP3Dnj8ymXCydlqpzPjegcGeD85bT6aYBwKmMBwMi88IZZbl0StQeeET4QM2jYWHpi2o1H3eVe0AuYxX8A5sPQlUAJX9Pl2wkHBP5/gUWn@kLejCuOxIwjjDfFfukvkcR1UmZKFCzCL1hFPphSSXKU1U//GwqhQrWJiFYGrnNIgxO1BzyCKdX54XwLT/AXL4nHe7b6APbze2a5BFC9UEVtQAjugBRjs8jAq7K/q9QWux73iDfXQFCr6jxeg4KagZ/klXKQJY2uTwct6DPFOx6sGbqtksYikzsPOZxkEPVkuKtgftnHe6@D/rwHsYevks0kKV59AkApM/o43aVU6hiTgKmMSwIJLKCT6sBmQ0xIgMB6ONd1HzGZ9rp99hRc0JLFYMqkr7iaTLAc2Tdt5BmbokWWRKb7flNzRexBJL99fXzvvjDlrZzi/fdLblj7s5XMLooLSRCtDHHPPVpAqGTUpyQz3NMi2DfBXXAvEqOzQXBMrsKeT/0fkEK5Yu68PRlh24@JzzDSB01K9sA@04UVoI79iHBnw4BMPNKwQ5N2mlQdb6MmeS6ryamcHUjgXoinanBwa2Fr@fPcAKZREfpPEswKJkN9FMuR1cae/zTNdcwwcYwl9ghDTTH2E7nwWBrkZPco4P8M/47yyYIAhvEdEq2wlOFxgiFYQ5gtY3AZI4n8EcuQtRSPy1ympsd0OjBe1BlvjoGYZvHmOYbC96RyO@blll7Y7TmvMWDpymikssiVopq5bQ8ZaxV5ug8Y@EMRoMCrLwFFCM2FcXnw0vbYI/0nsVWvAKrnS0OWpTYXo9rhR6JnKvMf3K@s5A2dYFHNJrrVz/Mw1V9rpHqs/UVLBADRG/VIVr7GsHTkHfNbdtrmE6tY8LvwpSVNmEvzatWq2ZOXQ15mJRJ2iaiciMNgDlsmrC6/HjtFghu8psRZPOM2jco89oi/wylHNBya0KaDF8yBTbA/heocsrOnqHbGqwxwnTDZw97rG3wTmJcElnSSzZKRAPuMFzBekqzYIGmFft1sqgUDaBTKrpGdeWCz3pJbguxTnUUOCcpitKI411C1VcYmkI08rDHk4p9TrbWDEBx5VLhH/6m2JC@8gCBSW4JsxMn41WMInmIqjbnGAX1Qanycrc2wGstAKsYr3Axj4oebHEFXWE8ZMJrjwIL5VlkbHW10bhjKhDoVXVDJBnIiYcG2HGRn0hU3QDzbNZN8BZAJNPF/F3hS1O4qt@yVJCJc11nTME8gmq@ODApdJKp4tqHogCjLSoRkE6yarVBQhqLDveZllB72bay1w8h@ONRC0Mbtpt1NovTFLq8H8jMzfGyDGElaMWYqWIghvuEc0dQXyvoL1xr00A4lFEKfZNAI30uD@Ij2JHUSNFUXLhyeud08gwMKkJJnyFrcP9NIlAriyANE@4slqp43q/3p5JtXF3i52C@c7EJKsl49Ta/X4KNezlYqaGSWWO@@FyqXcaCB0ijKgKLM4HT7vWNDm1jcticC7V@tw8sF91RskwPkbG@Ho3jZ/J2Ccg2icFvDgE@F1PS4qqjcm5gM84Z1HM5FdD/CdrwASWhN/ZHY5ecghY2331C9QfPxNbq/fMxPsR34ishqWF0YGu4gJeOyu0s1gqNFSgt90f@2WvxzZYwgZLP8CS628h80Qkc58wfVNcs9fhJ6acMMY9GKP@7Dm5xxn3k9UOJfHYvVi4XYNURFK0PaFqu4I7mCMMVXCQ2jpFcUlOT3HCMtxa@z8PKe0jA14erWzjPKtVvUD4eSF8LsySCFEocWMw/28sFrfPuVoYVR343toBf9V2HMPuirKbJfabE4l1sTlSsZiVzwLal4XEkYVEqIZYT/QoMMhqz4eDt6pb6A5iDx9qdMNqdLDUuPKoK@QPUdgNt4ZDP3AD8sJz38pSJaE3RGZfb3P0i9H/QnPfBM1pxlFeXaptzVkJzYrmR0W/UNefhLrMDftMkGQpdw509S0OjshskQnRdI@tK1Qg9Y/iPtvpNi859H81wh09pSS6oTsXSWkM@JSK4vYqonkKeeX2KiCcq2/HUZU3feB/GVvc8vX@y6tmpafcXqG8hALyqFOKvVHXGmSIpjVRpA5LjRhnyq0HXI2bji7UCoxX5uc1Jos2uCg/CI8GgnagjTINQ6O2b9XqxNSP9qPxyjR4FHi0hB0A6aeHQXTY3BJLNqYufa3kB6GqNLZuKKLL3Jhurwvs9LYXVoGZtDQlFz/Nj3JRUJheZEEdhLU7ZWPE4btkC6V0FetrJBZnEvLvZCMozwbJR98nH0FkTwEJlxyLpX6hCliKK441OqRefskWt6qaAI/jpBG7KhB17J6C5gpk20ZWNyigayR1A0f2bVdlnz3ujnkrwSwgq4lfbxAUC656KpVEEBQNr0pZx66Zv4L7u3zWFIg/Aa@dYXjPS4VfLLpMF/0etV@8lTvpn/xpeVaet30XfeU2XtfVFzAr98P2dJZFKRW49QFKkB@UUwMntPGVn23JF7D9sk4Tn8ltqUcM3pYKOxfaKhdVEyv32MvK1ctx87KzE51QgQgOpX0ZZ7BzzdcYTBRZnok3umx2m@Up@H0tLd/H3jo2R5dZaq/ykL31TZ59O2iw/6KgZv0FuBP9Q1bf11S3sZ7Arx9/@fj97x9//Me/dw/@vfu9UA4V1wufsyhlXLmNDsuKt/WzhuYRQonuSODACMlbutLT@OljNDHTvRbjx7S8ZKWDfafAO4leHNL2i0PaY6aemkfOVuPiIZMNL/2c0OgRrFTlpcZ91VV1T2Va6NQ0@6RJ8x5FOpm11eSekUdpv9n1XmM4rbAv/wc
+   and ported from Ruby to C and modified by a_walz; 3.19.3; 7.14.2 37 % max tune-up by Gemini AI */
 /*
 f := << x -> sin(x^3 - 5) >>;
 
@@ -3589,9 +3633,9 @@ x, y, z:
 */
 #define ABMAXITERS 40
 static int calc_zeroab (lua_State *L) {
-  int nargs, cnt;
+  int nargs, cnt, side;
   lua_Number epsd, step;
-  long double xl, xu, xr, xr_prev, fr_prev, fl, fr, fu, eps, m, d, dbleps, z, origxl, origxr, bailout;
+  long double xl, xu, xr, fl, fr, fu, eps, m, d, dbleps, z, origxl, origxr, bailout;
   (void)step;
   luaL_checktype(L, 1, LUA_TFUNCTION);
   nargs = lua_gettop(L);
@@ -3607,61 +3651,59 @@ static int calc_zeroab (lua_State *L) {
   fl = agnL_fncall(L, 1, xl, 4, nargs);
   fu = agnL_fncall(L, 1, xu, 4, nargs);
   if (tools_fabsl(fl) < eps) {  /* root at endpoints ? 3.19.4 */
-    lua_pushnumber(L, xl);
+    lua_pushnumber(L, tools_fabsl(xl) < dbleps ? 0.0L : xl);
     return 1;
   }
   if (tools_fabsl(fu) < eps) {
-    lua_pushnumber(L, xu);
+    lua_pushnumber(L, tools_fabsl(xu) < dbleps ? 0.0L : xu);
     return 1;
   }
-  fr = xr = 0.0L;
+  xr = xl;
+  fr = fl;
+  side = 0;
   bailout = 1.0L;
-  while (cnt-- && bailout > eps) {
-    xr_prev = xr;
-    fr_prev = fr;
+  while (cnt-- > 0 && (bailout > eps || tools_fabsl(fr) > eps)) {
     d = fu - fl;
     if (d == 0.0L) { xr = AGN_NAN; break; }
-    xr = (xl*fu - xu*fl)/d;
+    xr = xu - fu*(xu - xl)/d;
     fr = agnL_fncall(L, 1, xr, 4, nargs);
-    if (fr*fr_prev > 0.0L) {
-      cnt--;
-      if (fr*fu > 0.0L) {
-        m = 1 - fr/fu;
-        /* if (m < 0.0L) m = 0.5L; // this sometimes moves the alg. out of the bracketing interval */
-        d = fu - fl*m;
-        if (d == 0.0L) { xr = AGN_NAN; break; }
-        xr = (xl*fu - xu*fl*m)/d;
-      } else {
-        m = 1 - fr/fl;
-        /* if (m < 0.0L) m = 0.5L; // this sometimes moves the alg. out of the bracketing interval */
-        d = fu*m - fl;
-        if (d == 0.0L) { xr = AGN_NAN; break; }
-        xr = (xl*fu*m - xu*fl)/d;
+    if (tools_fabsl(fr) <= dbleps) {
+      break;
+    }
+    if ((fr > 0.0L && fu > 0.0L) || (fr < 0.0L && fu < 0.0L)) {
+      if (side == -1) {
+        m = 1.0L - fr/fu;
+        if (m <= 0.0L) m = 0.5L;
+        fl *= m;
       }
-      fr = agnL_fncall(L, 1, xr, 4, nargs);
-    }
-    if (fr*fu > 0.0L) {
       xu = xr; fu = fr;
+      side = -1;
     } else {
+      if (side == 1) {
+        m = 1.0L - fr / fl;
+        if (m <= 0.0L) m = 0.5L;
+        fu *= m;
+      }
       xl = xr; fl = fr;
+      side = 1;
     }
-    bailout = tools_fabsl((xr - xr_prev)/xr);
+    bailout = tools_fabsl(xu - xl)/(1.0L + tools_fabsl(xr));
   }
-  /* now refine the estimate using regula falsi */
+  /* Refine estimate using Secant if bracket is still wider than dbleps */
   cnt = ABMAXITERS;  /* 4.11.2 fix */
   z = AGN_NAN;
-  while (cnt-- && tools_fabsl(fl - fr) > dbleps) {  /* just comparing against eps produces inaccurate results */
+  while (cnt-- > 0 && tools_fabsl(fl - fr) > dbleps && tools_fabsl(fr) > dbleps) {
     z = xr - fr*(xr - xl)/(fr - fl);
     fl = fr;
     xl = xr;
     xr = z;
     fr = agnL_fncall(L, 1, xr, 4, nargs);
   }
-  if ((z != z && tools_approxl(agnL_fncall(L, 1, xr, 4, nargs), 0.0L, eps)) ||  /* regula falsi loop has not been run OR ... */
-    (z >= origxl && z <= origxr))
-    lua_pushnumber(L, fabs(xr) < agn_getdblepsilon(L) ? 0 : xr);  /* 4.11.2 extension */
-  else
+  if (tools_approxl(fr, 0.0L, eps) && xr >= origxl && xr <= origxr) {
+    lua_pushnumber(L, tools_fabsl(xr) < dbleps ? 0.0L : xr);  /* 4.11.2 extension */
+  } else {
     lua_pushnil(L);
+  }
   return 1;
 }
 
@@ -3680,12 +3722,15 @@ static int calc_zeroab (lua_State *L) {
      of a nonlinear function without using derivatives, Advances in Engineering Software,
      Volume 28, Number 3, pages 145-149, 1997
   Further Reading:
-     https://math.stackexchange.com/questions/1520077/explanation-of-chandrupatlas-algorithm-for-root-finding */
+     https://math.stackexchange.com/questions/1520077/explanation-of-chandrupatlas-algorithm-for-root-finding
+  Optimised:
+     7.14.2 by Gemini AI: Added early bailout for same-sign intervals and exact upper-endpoint roots, 
+     fixed false-positive stagnation checks, and hoisted loop-invariant constants. */
 static int calc_chandrupatla (lua_State *L) {
   int samples, adjust, nargs, count, iters, use64;
   long double al, a, b, c, d, f0, f1, f2, f3, fh, fl, ph, t, tl, tol, x0, x3, xi, x1, x2, xm, fm, eps,
-              xmold, omega, delta, length, xmdiff, xmdiffold;
-  (void)omega; (void)length; (void)samples; (void)adjust; (void)iters; (void)use64;
+              xmold, omega, delta, length, xmdiff, xmdiffold, two_eps, half_delta, dbleps;
+  (void)omega; (void)length; (void)samples; (void)adjust; (void)use64;
   luaL_checktype(L, 1, LUA_TFUNCTION);
   nargs = lua_gettop(L);
   x1 = agn_checknumber(L, 2);
@@ -3694,20 +3739,33 @@ static int calc_chandrupatla (lua_State *L) {
   delta = eps;  /* 0.00001L; is too coarse */
   iters = ZEROS_MAXITER;
   aux_fcheckoptionslong(L, 4, &nargs, &eps, &omega, &samples, &length, &adjust, &delta, &iters, &use64, "calc.chandrupatla");
+
+  dbleps = agn_getdblepsilon(L);
   f1 = agnL_fncall(L, 1, x1, 4, nargs);
   f2 = agnL_fncall(L, 1, x2, 4, nargs);
-  if (f1 == 0.0L) {  /* added; if b is a root, the algorithm below will return it. */
-    lua_pushnumber(L, x1);
+
+  if (f1 == 0.0L) {
+    lua_pushnumber(L, tools_fabsl(x1) < dbleps ? 0.0L : x1);
     return 1;
   }
+  if (f2 == 0.0L) {
+    lua_pushnumber(L, tools_fabsl(x2) < dbleps ? 0.0L : x2);
+    return 1;
+  }
+  if ((f1 > 0.0L && f2 > 0.0L) || (f1 < 0.0L && f2 < 0.0L)) {
+    lua_pushnil(L);
+    return 1;
+  }
+  two_eps = 2.0L * eps;
+  half_delta = 0.5L * delta;
   t = 0.5L;
   count = 0;
   xm = xmold = x1 - 1.0L;
   xmdiff = 1.0L;
   xmdiffold = 0.0L;
   fm = (tools_fabsl(f2) < tools_fabsl(f1)) ? f2 : f1;  /* to avoid GCC warning */
-  while (count++ < iters) {  /* added emergency break, may be obsolete */
-    x0 = x1 + t*(x2 - x1);
+  while (count++ < iters) {
+    x0 = x1 + t * (x2 - x1);
     f0 = agnL_fncall(L, 1, x0, 4, nargs);
     /* arrange 2-1-3: 2-1 Interval, 1 Middle, 3 Discarded point. */
     if ((f0 > 0.0L) == (f1 > 0.0L)) {
@@ -3724,21 +3782,21 @@ static int calc_chandrupatla (lua_State *L) {
     }
     xmdiffold = xmdiff;
     xmdiff = xm - xmold;
-    tol = 2.0L*eps*tools_fabsl(xm) + 0.5L*delta;
-    tl = tol/tools_fabsl(x2 - x1);
-    if (tl > 0.5L || fm == 0.0L || xmdiff == xmdiffold) break;  /* check for non-convergence added */
+    tol = two_eps * tools_fabsl(xm) + half_delta;
+    tl = tol / tools_fabsl(x2 - x1);
+    if (tl > 0.5L || fm == 0.0L || (xmdiff == 0.0L && xmdiffold == 0.0L)) break;
     /* if inverse quadratic interpolation holds, use it */
-    xi = (x1 - x2)/(x3 - x2);
-    ph = (f1 - f2)/(f3 - f2);
+    xi = (x1 - x2) / (x3 - x2);
+    ph = (f1 - f2) / (f3 - f2);
     fl = 1.0L - sqrtl(1.0L - xi);
     fh = sqrtl(xi);
     if (fl < ph && ph < fh) {
-      al = (x3 - x1)/( x2 - x1);
-      a = f1/(f2 - f1);
-      b = f3/(f2 - f3);
-      c = f1/(f3 - f1);
-      d = f2/(f3 - f2);
-      t = a*b + c*d*al;
+      al = (x3 - x1) / (x2 - x1);
+      a = f1 / (f2 - f1);
+      b = f3 / (f2 - f3);
+      c = f1 / (f3 - f1);
+      d = f2 / (f3 - f2);
+      t = a * b + c * d * al;
     } else {
       t = 0.5L;
     }
@@ -3746,8 +3804,8 @@ static int calc_chandrupatla (lua_State *L) {
     t = fMax(t, tl);
     t = fMin(t, 1.0L - tl);
   }
-  if (tools_approxl(fm, 0.0L, 2.0L*L->Eps))
-    lua_pushnumber(L, fabs(xm) < agn_getdblepsilon(L) ? 0 : xm);  /* 4.11.2 extension */
+  if (tools_approxl(fm, 0.0L, 2.0L * L->Eps))
+    lua_pushnumber(L, tools_fabsl(xm) < dbleps ? 0.0L : xm);  /* 4.11.2 extension */
   else if (count == iters + 1 || xm == xmold)
     lua_pushfail(L);
   else
@@ -4532,12 +4590,7 @@ static int calc_neville (lua_State *L) {
 static int calc_polyfit (lua_State *L) {  /* 2.1.3 */
   size_t n, c;
   int m, i, j, k;
-#ifndef __ARMCPU  /* 2.37.1 */
   long double *x, *y, *a, *b, sum, temp, q;  /* changed 2.34.10 */
-#else
-  long double *x, *y, *a, *b, sum, temp;  /* changed 2.34.10 */
-  double q;
-#endif
   luaL_argcheck(L, lua_type(L, 1) == LUA_TTABLE || lua_type(L, 1) == LUA_TSEQ, 1, "table or sequence of pairs expected");  /* 2.35.2 fix */
   n = agn_nops(L, 1);
   m = agn_checkinteger(L, 2);
@@ -6730,12 +6783,7 @@ static int calc_gaussian (lua_State *L) {  /* 2.10.5 */
 
 /* Computes the Weierstraß function (formula) and returns a number. The precision is given by its fourth argument, eps, which is `Eps` by default. */
 static int calc_weier (lua_State *L) {  /* 2.12.0 RC 4 */
-#ifndef __ARMCPU  /* 2.37.1 */
   long double a, b, x, r, eps, z, q;  /* changed 2.34.10 */
-#else
-  long double a, b, x, r, eps, z;
-  double q;
-#endif
   int i;
   x = agn_checknumber(L, 1);
   a = agn_checknumber(L, 2);

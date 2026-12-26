@@ -21101,7 +21101,6 @@ LUALIB_API uint64_t tools_lcmu64 (uint64_t a, uint64_t b) {
 }
 
 
-
 LUALIB_API int tools_anykey (void) {
   int i;
 #if defined(_WIN32)
@@ -21167,7 +21166,6 @@ LUALIB_API double tools_kbadd (double s, double x, double *cs, double *ccs) {
 }
 
 
-#ifndef __ARMCPU
 /* Kahan-Ozawa Summation for long double, 2.37.1, 2.34.10; tuned 7.14.1 */
 LUALIB_API long double tools_koaddl (long double s, long double x, long double *q) {
   long double q_val = *q, t;
@@ -21186,7 +21184,6 @@ LUALIB_API long double tools_koaddl (long double s, long double x, long double *
   *q = u + w;
   return s_new;
 }
-#endif
 
 
 /* The following algorithm has been taken from the presentation:
@@ -21216,6 +21213,27 @@ LUALIB_API double tools_examul (const double a, const double b, double *q) {
   eftsplit64(b, bh, bl, eftc);
   *q = ((-r + ah * bh) + ah * bl) + (al * bh + al * bl);
   return r;
+}
+
+
+/* Computes a*b + c*d accurately to ~2x machine precision (Kahan's algorithm). Kahan's algorithm 
+   (often also called kahan_dot2 or fma_dot2) computes a · b + c · d with near-double-working 
+   precision (roughly 128 bits of significand on 80-bit long double) using only 3 FMA calls and 
+   1 standard multiplication. 7.14.2 */
+LUALIB_API long double tools_kdot2l (long double a, long double b,
+                                     long double c, long double d) {
+  long double w = c * d;
+  long double e = tools_fmal(c, d, -w);
+  long double f = tools_fmal(a, b, w);
+  return f + e;
+}
+
+
+LUALIB_API double tools_kdot2 (double a, double b, double c, double d) {
+  double w = c * d;
+  double e = fma(c, d, -w);
+  double f = fma(a, b, w);
+  return f + e;
 }
 
 

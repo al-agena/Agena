@@ -50,7 +50,7 @@ typedef enum BinOpr {
   OPR_SPLIT,       /* added 0.6.0 */
   OPR_PAIR,        /* added 0.11.1 */
   OPR_COMPLEX,     /* added 0.12.0 */
-  OPR_CARTESIAN,   /* added 3.10.5 */
+  OPR_POLAR,       /* added 3.10.5 */
   OPR_TEEQ,        /* added 0.22.0 */
   OPR_TAEQ,        /* added 2.1.4 */
   OPR_NAEQ,        /* added 2.5.2 */
@@ -171,6 +171,7 @@ LUAI_FUNC void luaK_ifoperation (FuncState *fs, expdesc *e, int base);  /* added
 LUAI_FUNC int  codearithbypass (FuncState *fs, int flag, expdesc *e1, UnOpr fn);  /* 0.9.0/0.9.1 */
 LUAI_FUNC int  codearithbypassmularg (FuncState *fs, int nargs, expdesc *e, UnOpr fn);  /* 2.9.6 */
 LUAI_FUNC void agnK_codefnbin (FuncState *fs, expdesc *e1, expdesc *e2, int op);
+LUAI_FUNC int luaK_isnumeral (expdesc *e);  /* 7.14.2 */
 
 #endif
 

@@ -795,7 +795,7 @@ LUALIB_API double   tools_zeroin (double x, double eps);
 LUALIB_API long double tools_zeroinl (long double x, long double eps);
 LUALIB_API double   tools_redupi (double x);
 LUALIB_API long double tools_redupil (long double x);
-#ifndef __ARMCPU  /* 2.37.1 */
+#ifndef __ARMCPU  /* 2.37.1, for ARM see below */
 LUALIB_API long double tools_fabsl (long double x);
 LUALIB_API long double tools_fmal (long double x, long double y, long double z);
 #endif
@@ -1055,10 +1055,10 @@ LUALIB_API long int        tools_gcd (double x, double y);  /* 2.12.3 */
 LUALIB_API double          tools_koadd (double s, double x, double *q);
 LUALIB_API double          tools_kbadd (double s, double x, double *cs, double *ccs);
 
-#ifndef __ARMCPU  /* 2.37.1 */
 LUALIB_API long double     tools_koaddl (long double s, long double x, long double *q);
-#endif
 LUALIB_API double          tools_examul (const double a, const double b, double *q);
+LUALIB_API INLINE double   tools_kdot2 (double a, double b, double c, double d);
+LUALIB_API INLINE long double tools_kdot2l (long double a, long double b, long double c, long double d);
 LUALIB_API INLINE double   tools_polyeval (double x, double coef[], int n);  /* 2.13.0, with Kahan-Ozawa round-off error prevention */
 LUALIB_API INLINE double   tools_polyevals (double x, double *coeffs, int n);  /* 2.41.3, w/o any round-off error prevention */
 LUALIB_API INLINE double   tools_polyevalfmas (double x, LongDoubleArray *coeffs, int n);  /* 2.35.1 */
@@ -1144,7 +1144,7 @@ LUALIB_API INLINE int      tools_isevenorodd (double x);
 #define tools_roundfl      tools_roundf
 #define sun_ceill          sun_ceil
 #define sun_floorl         sun_floor
-#define tools_koaddl       tools_koadd
+/* #define tools_koaddl       tools_koadd */
 #define sun_atan2l         atan2
 #define tools_signuml      tools_signum
 #define sun_scalbnl        sun_scalbn

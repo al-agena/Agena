@@ -769,8 +769,8 @@ static lua_Number determinant_frac (lua_Number *a, int n) {
   if (wbytes > 1048576UL) return AGN_NAN;  /* 1 MB stack threshold, 7.14.1 */
   int piv[n];
   long double w[nn], d, x;
-  for (i = 0; i < n; i++) piv[i] = i;
-  for (i = 0; i < nn; i++) w[i] = (long double)a[i];
+  for (i=0; i < n; i++) piv[i] = i;
+  for (i=0; i < nn; i++) w[i] = (long double)a[i];
   d = 1.0L;
   for (k = 0; k < n - 1; k++) {
     for (i = k; i < n && w[piv[i]*n + k] == 0.0L; i++) { };  /* 7.14.1 fix: i < n instead of k < n */
@@ -791,7 +791,7 @@ static lua_Number determinant_frac (lua_Number *a, int n) {
       }
     }
   }
-  for (i = 0; i < n; i++) {
+  for (i=0; i < n; i++) {
     i1 = piv[i];
     d *= w[i1*n + i];
   }
@@ -803,7 +803,7 @@ static lua_Number determinant_frac (lua_Number *a, int n) {
   if ((size_t)n * sizeof(int) > 1048576UL) return AGN_NAN;  /* 1 MB stack threshold, 7.14.1 */
   int piv[n];
   lua_Number d, x, p, q, cs, ccs;
-  for (i = 0; i < n; i++) piv[i] = i;
+  for (i=0; i < n; i++) piv[i] = i;
   d = 1.0;
   for (k = 0; k < n - 1; k++) {
     for (i = k; i < n && a[piv[i]*n + k] == 0.0; i++) { };  /* 7.14.1 fix: i < n instead of k < n */
@@ -828,14 +828,14 @@ static lua_Number determinant_frac (lua_Number *a, int n) {
       }
     }
   }
-  for (i = 0; i < n; i++) {
+  for (i=0; i < n; i++) {
     i1 = piv[i];
     d *= a[i1*n + i];
   }
   return (d == -0.0) ? 0.0 : d;
 }
 #endif
-  
+
 /* Taken from: https://www.geeksforgeeks.org/determinant-of-a-matrix/
    C++ program to find Determinant of a matrix; changed to doubles
    The algorithm is very good by avoiding division that lead to round-off errors. KB destroys accuracy,
@@ -1505,55 +1505,99 @@ static int linalg_veeq (lua_State *L) {  /* 2.1.4, triggers mts correctly */
 }
 
 
-/* Gauß Elimination with Pivoting, 2.1.3, modified 2.1.5
+/* Gauß Elimination with Scaled Partial Pivoting
 
-   Merge of code taken from:
-   - http://www.dailyfreecode.com/code/basic-gauss-elimination-method-gauss-2949.aspx posted by Alexander Evans, and
-   - http://paulbourke.net/miscellaneous/gausselim published by Paul Bourke;
-   modified for Agena.
+   At completion, a will hold the upper triangular matrix, and x the solution vector.
+   Returns 0 on success, 1 if singular, or -1 on allocation failure. 7.14.2, contributed
+   by Gemini AI. */
+static void aux_mcopy (lua_State *L, int addrows, int addcols, lua_Number def,
+  int setattribs, int inplace, int dense, const char *procname);
 
-   At completion, a will hold the upper triangular matrix, and x the solution vector. */
-
-static void aux_mcopy (lua_State *L, int addrows, int addcols, lua_Number def, int setattribs, int inplace, int dense, const char *procname);
-
-static int gsolve (long double *a, int n, long double *x, long double eps) {
-  int i, j, k, maxrow, nn, issingular;
-  long double tmp, max;
+/* Return codes:
+ *  0 : Unique solution (stored in x)
+ *  1 : No solution (inconsistent system)
+ *  2 : Infinite solutions (underdetermined system)
+ * -1 : Memory allocation failure */
+int la_gsolve (long double *a, int n, long double *x, long double eps) {
+  int i, j, k, maxrow, nn;
+  int row = 0; /* Tracks the current pivot row */
+  long double tmp, max, ratio, *scale;
   nn = n + 1;
-  issingular = 0;
-  for (j=0; j < n; j++) {  /* modified, for (j=0; j < n-1; j++) { */
-    max = tools_fabsl(a[j*nn + j]);
-    maxrow = j;
-    for (i=j + 1; i < n; i++)  /* find the row with the largest first value */
-      if (tools_fabsl(a[i*nn + j]) > max) {
-        max = a[i*nn + j];
+  scale = (long double *)malloc((size_t)n * sizeof(long double));
+  if (scale == NULL) { x = NULL; return -1; }
+  /* 1. Compute row scale factors (allow zero rows without exiting early) */
+  for (i=0; i < n; i++) {
+    max = 0.0L;
+    for (j=0; j < n; j++) {
+      tmp = tools_fabsl(a[i * nn + j]);
+      if (tmp > max) {
+        max = tmp;
+      }
+    }
+    /* Prevent division by zero later if a row is all zeros */
+    scale[i] = (max > 0.0L) ? max : 1.0L;
+  }
+  /* 2. Forward elimination to Row Echelon Form */
+  for (j=0; j < n && row < n; j++) {
+    max = 0.0L;
+    maxrow = row;
+    for (i = row; i < n; i++) {
+      ratio = tools_fabsl(a[i * nn + j]) / scale[i];
+      if (ratio > max) {
+        max = ratio;
         maxrow = i;
       }
-    /* if (maxrow != j) { */
-    for (k=j; k < n + 1; k++) {  /* swap the maxrow and jth row */
-      tmp = a[j*nn + k];
-      a[j*nn + k] = a[maxrow*nn + k];
-      a[maxrow*nn + k] = tmp;
-     }
-    /* } */
-    if (issingular == 0 && tools_fabsl(a[j*nn + j]) < eps) issingular = 1;  /* statement added to detect singular matrices */
-    for (i=j + 1; i < n; i++) {  /* eliminate the ith element of the jth row */
-      tmp = a[i*nn + j]/a[j*nn + j];
-      for (k=n; k >= j; k--)
-        a[i*nn + k] -=  a[j*nn + k] * tmp;
+    }
+    /* If no valid pivot in this column, it is a free variable; move to next column */
+    if (max < eps) continue;
+    /* Swap pivot row into place */
+    if (maxrow != row) {
+      for (k = j; k <= n; k++) {
+        tmp = a[row * nn + k];
+        a[row * nn + k] = a[maxrow * nn + k];
+        a[maxrow * nn + k] = tmp;
+      }
+      tmp = scale[row];
+      scale[row] = scale[maxrow];
+      scale[maxrow] = tmp;
+    }
+    /* Eliminate entries below the pivot */
+    for (i = row + 1; i < n; i++) {
+      tmp = a[i * nn + j] / a[row * nn + j];
+      a[i * nn + j] = 0.0L;
+      for (k = j + 1; k <= n; k++) {
+        a[i * nn + k] = tools_fmal(-a[row * nn + k], tmp, a[i * nn + k]);
+      }
+    }
+    row++; /* Advance to the next pivot row */
+  }
+  /* 3. Check for inconsistency (0 = non-zero) in remaining zero rows */
+  for (i = row; i < n; i++) {
+    /* Compare RHS against eps (scaled by row scale factor) */
+    if (tools_fabsl(a[i * nn + n]) >= eps * scale[i]) {
+      free(scale);
+      return 1; /* No solution */
     }
   }
-  for (j=n - 1; j >= 0; j--) {  /* conduct back substitution */
-    tmp = 0;
-    for (k=j + 1; k < n; k++)
-      tmp += a[j*nn + k] * x[k];
-    x[j] = (a[j*nn + n] - tmp)/a[j*nn + j];
+  /* 4. Check for infinite solutions (rank < n) */
+  if (row < n) {
+    free(scale);
+    return 2; /* Infinite solutions */
   }
-  return issingular;
+  /* 5. Back substitution (only reached when row == n, i.e., unique solution) */
+  for (j = n - 1; j >= 0; j--) {
+    tmp = 0.0L;
+    for (k = j + 1; k < n; k++) {
+      tmp = tools_fmal(a[j * nn + k], x[k], tmp);
+    }
+    x[j] = (a[j * nn + n] - tmp) / a[j * nn + j];
+  }
+  free(scale);
+  return 0; /* Unique solution */
 }
 
 static int linalg_linsolve (lua_State *L) {  /* 2.1.3, 2.34.10 switch to long double */
-  int i, m, n, nargs, retut, iszero, isundefined;
+  int m, n, nargs, retut;
   long double *a, *x, eps;
   m = n = 0;  /* 2.34.11 to prevent compiler warnings, MinGW GCC 9.2.0 migration patch */
   nargs = lua_gettop(L);
@@ -1597,30 +1641,27 @@ static int linalg_linsolve (lua_State *L) {  /* 2.1.3, 2.34.10 switch to long do
     for (i=0; i < m; i++) a[i*n + m] = b[i];
     xfree(b);
   }
-  gsolve(a, m, x, eps);
-  iszero = 1; isundefined = 0;
-  /* now inspect augmented row reduced echelon matrix */
-  for (i=0; i < n - 1; i++) {
-    if (!tools_approxl(a[(m - 1)*n + i], 0, eps)) {
-      iszero = 0;
+  switch (la_gsolve(a, m, x, eps)) {  /* 7.14.2 improvement */
+    case 1: {  /* no solution (inconsistent system) */
+      retut = 0;
+      lua_pushundefined(L);
       break;
     }
-  }
-  for (i=0; i < n; i++) {
-    if (tools_fpisnanl(a[(m - 1)*n + i])) {  /* 2.10.1, changed to isnan instead of tools_isnan */
-      isundefined = 1;
+    case 2: {  /* infinite solutions (underdetermined system) */
+      retut = 0;
+      lua_pushnumber(L, HUGE_VAL);
       break;
     }
+    case -1: {  /* Memory allocation failure */
+      xfree(a);
+      luaL_error(L, "Error in " LUA_QS ": memory allocation failed.", "linalg.linsolve");
+      return 0;
+    }
+    default: {  /* 0 = Unique solution (stored in x, return upper triangular matrix, too.) */
+      createvectorld(L, x, m);
+      if (retut) creatematrixld(L, a, m, n);
+    }
   }
-  if (isundefined) {  /* example: m := matrix([1, 1, 1], [2, 2, 5], [4, 4, 8]), b := vector(-1, -8, -14) */
-    lua_pushfail(L);
-    retut = 0;  /* 7.5.1 change */
-  } else if (iszero) {
-    lua_pushnumber(L, tools_approxl(a[(m - 1)*n + (n - 1)], 0, eps) ? HUGE_VAL : AGN_NAN);  /* infinite number of solutions or no solution */
-    retut = 0;  /* 7.5.1 change */
-  } else
-    createvectorld(L, x, m);
-  if (retut) creatematrixld(L, a, m, n);  /* return upper triangular matrix, too. */
   xfreeall(a, x);
   return 1 + retut;
 }
@@ -1644,7 +1685,7 @@ static void aux_addrow (lua_State *L, int n, int k, int r1, int r2, long double 
     luaL_error(L, "Error in " LUA_QS ": row vector has wrong dimension.", procname);
   }
   for (j=0; j < k; j++) {
-    a[r2*k + j] += l*a[r1*k + j];
+    a[r2*k + j] = tools_fmal(l, a[r1*k + j], a[r2*k + j]);  /* 7.14.2 accuracy tweak */
   }
   creatematrixld(L, a, n, k);
   xfree(a);
@@ -1675,7 +1716,7 @@ static void aux_addcol (lua_State *L, int n, int k, int c1, int c2, long double 
     luaL_error(L, "Error in " LUA_QS ": row vector has wrong dimension.", procname);
   }
   for (i=0; i < n; i++) {
-    a[i*k + c2] += l*a[i*k + c1];
+    a[i*k + c2] = tools_fmal(l, a[i*k + c1], a[i*k + c2]);  /* 7.14.2 accuracy tweak */
   }
   creatematrixld(L, a, n, k);
   xfree(a);
@@ -1701,20 +1742,32 @@ static int linalg_addcol (lua_State *L) {  /* 3.18.2 */
    If x is not specified, then x is 1. Written 18.12.2008, improved 1.3.3, January 31, 2011. Ported to C 3.18.2 */
 static int linalg_hilbert (lua_State *L) {
   int i, j, n;
-  long double *a, x;
+  long double *a, x, val;
   n = agn_checkposint(L, 1);
-  x = agnL_optnumber(L, 2, 1);
-  createarrayld(a, n*n, "linalg.hilbert");
+  x = agnL_optnumber(L, 2, 1.0L);
+  /* Optional: guard against poles when x is an integer in [2, 2n] */
+  if (x >= 2.0L && x <= 2.0L * n && tools_isint(x)) {
+    luaL_error(L, "Error in " LUA_QS ": second parameter causes division by zero.", "linalg.hilbert");
+    return 0;
+  }
+  createarrayld(a, (size_t)n * (size_t)n, "linalg.hilbert");
+  /* Compute each anti-diagonal once (only 2n - 1 divisions instead of n^2) */
   for (i=0; i < n; i++) {
-    for (j=0; j < n; j++) {
-      a[i*n + j] = 1/(2 + i + j - x);
+    val = 1.0L/(2.0L + i - x);
+    for (j=0; j <= i; j++) {
+      a[(size_t)j * n + (i - j)] = val;
+    }
+  }
+  for (j=1; j < n; j++) {
+    val = 1.0L/(1.0L + n + j - x);
+    for (i=j; i < n; i++) {
+      a[(size_t)i * n + (n - 1 + j - i)] = val;
     }
   }
   creatematrixld(L, a, n, n);
   xfree(a);
   return 1;
 }
-
 
 /*
 Credit: Agena's `linalg.scale` is a port of the ALGOL 60 function REASCL, being part of the NUMAL package,
@@ -1936,19 +1989,21 @@ static int linalg_rotcol (lua_State *L) {
   s = agn_checknumber(L, 5);
   if (i > n || j > n)
     luaL_error(L, "Error in " LUA_QS ": column indices are out-of-bounds.", "linalg.rotcol");
+  if (i == j)
+    luaL_error(L, "Error in " LUA_QS ": column indices must be distinct.", "linalg.rotcol");
   /* process optional row positions l to u */
   aux_getbounds(L, 6, nargs, &l, &u, m, "row", "linalg.rotcol");
   l--; i--; j--;
-  createarrayld(a, m*n, "linalg.rotcol");
+  createarrayld(a, (size_t)m * (size_t)n, "linalg.rotcol");
   if (fillmatrixld(L, 1, a, m, n, 0, "linalg.rotcol")) {  /* 7.3.4 fix */
     xfree(a);
     luaL_error(L, "Error in " LUA_QS ": row vector has wrong dimension.", "linalg.rotcol");
   }
   for (; l < u; l++) {  /* iterate row vectors */
-    x = a[l*n + i];
-    y = a[l*n + j];
-    a[l*n + i] = x*c + y*s;
-    a[l*n + j] = y*c - x*s;
+    x = a[(size_t)l * n + i];
+    y = a[(size_t)l * n + j];
+    a[(size_t)l * n + i] = tools_kdot2l(x, c,  y, s);  /* 7.14.2 accuracy tweak */
+    a[(size_t)l * n + j] = tools_kdot2l(y, c, -x, s);  /* dito */
   }
   creatematrixld(L, a, m, n);
   xfree(a);
@@ -1975,6 +2030,8 @@ static int linalg_rotrow (lua_State *L) {
   s = agn_checknumber(L, 5);
   if (i > m || j > m)
     luaL_error(L, "Error in " LUA_QS ": row indices are out-of-bounds.", "linalg.rotrow");
+  if (i == j)
+    luaL_error(L, "Error in " LUA_QS ": row indices must be distinct.", "linalg.rotrow");
   /* process optional column positions l to u */
   aux_getbounds(L, 6, nargs, &l, &u, n, "column", "linalg.rotrow");
   l--; i--; j--;
@@ -1986,8 +2043,8 @@ static int linalg_rotrow (lua_State *L) {
   for (; l < u; l++) {  /* iterate column vectors */
     x = a[i*n + l];
     y = a[j*n + l];
-    a[i*n + l] = x*c + y*s;
-    a[j*n + l] = y*c - x*s;
+    a[(size_t)i * n + l] = tools_kdot2l(x, c,  y, s);  /* 7.14.2 accuracy tweak */
+    a[(size_t)j * n + l] = tools_kdot2l(y, c, -x, s);  /* dito */
   }
   creatematrixld(L, a, m, n);
   xfree(a);
@@ -4733,7 +4790,7 @@ static void rref (long double *a, int m, int n, long double eps) {
         }
       }
     }
-    for (j = 0; j < n; j++) {
+    for (j=0; j < n; j++) {
       temp = a[rowr + j];
       rowiplusj = rowi + j;
       a[rowr + j] = a[rowiplusj];
@@ -4741,9 +4798,9 @@ static void rref (long double *a, int m, int n, long double eps) {
     }
     div = a[r*n + lead];
     if (tools_fabsl(div) > eps) { /* modified */
-      for (j = 0; j < n; j++) a[rowr + j] /= div;
+      for (j=0; j < n; j++) a[rowr + j] /= div;
     }
-    for (j = 0; j < m; j++) {
+    for (j=0; j < m; j++) {
       rowj = j*n;
       if (j != r) {  /* modified */
         sub = a[rowj + lead];
@@ -5138,7 +5195,7 @@ static int balance       /* balance a matrix .........................*/
   do {
     iter = FALSE;
     for (j=k; j >= 0; j--) {
-      for (r=ZERO, i = 0; i <= k; i++)
+      for (r=ZERO, i=0; i <= k; i++)
         if (i != j)  r += ABS(mat[j][i]);
       if (r == ZERO) {
         scal[k] = (REAL) j;
@@ -5587,7 +5644,7 @@ static int hqrvec       /* compute eigenvectors ......................*/
   int  i, j, k, l, m, en, na;
   REAL p, q, r = ZERO, s = ZERO, t, w, x, y, z = ZERO,
        ra, sa, vr, vi, norm;
-  for (norm=ZERO, i = 0; i < n; i++) {      /* find norm of h         */
+  for (norm=ZERO, i=0; i < n; i++) {      /* find norm of h         */
     for (j=i; j < n; j++) norm += ABS(h[i][j]);
   }
   if (norm == ZERO) return 1;               /* zero matrix            */

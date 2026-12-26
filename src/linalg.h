@@ -15,5 +15,6 @@ void la_transpose (lua_Number *a, int n);
 void numal_ichcol (lua_State *L, lua_Number *a, int n, int l, int u, int i, int j);
 void numal_ichrow (lua_State *L, lua_Number *a, int n, int l, int u, int i, int j);
 int  fillmatrixld (lua_State *L, int idx, long double *a, int m, int n, int gaps, const char *procname);
+int la_gsolve (long double *a, int n, long double *x, long double eps);
 
 #endif

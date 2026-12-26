@@ -928,6 +928,32 @@ static int math_kbadd (lua_State *L) {  /* 3.7.2, Kahan-Babuska summation, gets 
 }
 
 
+/* Computes a*b + c*d accurately to ~2x machine precision using Kahan's compensated
+   2-product FMA algorithm (also known as kahan_dot2 or fma_dot2), achieving ~106 bits 
+   of significand precision on 64-bit double with only 2 FMA calls, 1 multiplication, 
+   and 1 addition. 7.14.2 */
+static int math_kdot2 (lua_State *L) {
+  if (agn_isnumber(L, 1) && agn_isnumber(L, 2) && agn_isnumber(L, 3) && agn_isnumber(L, 4)) {
+    lua_Number a, b, c, d;
+    a = agn_tonumber(L, 1);
+    b = agn_tonumber(L, 2);
+    c = agn_tonumber(L, 3);
+    d = agn_tonumber(L, 4);
+    lua_pushnumber(L, tools_kdot2(a, b, c, d));
+  } else {
+    lua_Number ar, ai, br, bi, cr, ci, dr, di, re, im;
+    if (!agn_getcmplxparts(L, 1, &ar, &ai)) luaL_typerror(L, 1, "complex or number");
+    if (!agn_getcmplxparts(L, 2, &br, &bi)) luaL_typerror(L, 2, "complex or number");
+    if (!agn_getcmplxparts(L, 3, &cr, &ci)) luaL_typerror(L, 3, "complex or number");
+    if (!agn_getcmplxparts(L, 4, &dr, &di)) luaL_typerror(L, 4, "complex or number");
+    re = tools_kdot2(ar, br, -ai, bi) + tools_kdot2(cr, dr, -ci, di);
+    im = tools_kdot2(ar, bi,  ai, br) + tools_kdot2(cr, di,  ci, dr);
+    agn_pushcomplex(L, re, im);
+  }
+  return 1;
+}
+
+
 /* Computes the exact error-free product of two real numbers a and b using Dekker–Veltkamp splitting
    (TwoProduct error-free transformation) and returns two numbers: the standard IEEE-754 rounded
    product r = fl(a * b) and the exact rounding error q such that a * b = r + q holds without any loss
@@ -942,7 +968,7 @@ static int math_kbadd (lua_State *L) {  /* 3.7.2, Kahan-Babuska summation, gets 
    linalg.dotprod), residual evaluations near zero, and double-double arithmetic (dd). Do not chain q
    directly into subsequent scalar multiplications in a loop; for products of many factors, use `mulup`
    or the `dd` package instead.
-   
+
    To the the benefit of `math.examul`, construct two nearly collinear vectors:
    # a * d = 1 - 2^(-54), while b * c = 1 (differing by just 1/2 ULP).
    a := 1 + 2^(-27);
@@ -962,7 +988,7 @@ static int math_kbadd (lua_State *L) {  /* 3.7.2, Kahan-Babuska summation, gets 
 
    printf("Standard: %.17g\n", det_standard);
    Standard: 0
-   
+
    printf("Exact:    %.17g\n", det_exact);
    Exact:    -5.5511151231257827e-017 */
 static int math_examul (lua_State *L) {  /* exact multiplication, 3.11.2, UNDOC */
@@ -5030,6 +5056,7 @@ static const luaL_Reg mathlib[] = {
   {"issubnormal", math_issubnormal},      /* added on January 31, 2017 */
   {"isuint", math_isuint},                /* added on November 28, 2026 */
   {"kbadd", math_kbadd},                  /* added on December 12, 2023 */
+  {"kdot2", math_kdot2},                  /* added on December 23, 2026 */
   {"koadd", math_koadd},                  /* added on February 01, 2015 */
   {"le", math_le},                        /* added on August 23, 2025 */
   {"length", math_length},                /* added on July 02, 2024 */

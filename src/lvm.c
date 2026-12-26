@@ -10998,7 +10998,7 @@ void luaV_execute (lua_State *L, int nexeccalls) {
             luaT_typenames[(int)ttype(rb)], luaT_typenames[(int)ttype(rc)]);  /* 3.7.8 improvement */
         DISPATCH();
       }
-      case OPR_CARTESIAN: {  /* added 3.10.5 */
+      case OPR_POLAR: {  /* added 3.10.5 */
         if (ttisnumber(rb) && ttisnumber(rc)) {
           lua_Number x, y, si, co;
           x = nvalue(rb);  /* magnitude */
@@ -11313,7 +11313,6 @@ void luaV_execute (lua_State *L, int nexeccalls) {
     }
   }
   LABEL_OP_FORLOOP: {  /* tweaked 1.4.0 */
-    //volatile lua_Number idx, limit, step;
     lua_Number idx;
     const lua_Number  limit = nvalue(ra + 1);
     const lua_Number step = nvalue(ra + 2);

@@ -12,7 +12,7 @@
     only 64 bits of mantissa and can store up to ~19.2 decimal digits. If it's 64-bit double precision IEEE-754 like the case of MSVC then
     it can only be precise to ~15.95 digits ñ phuclv, Oct 12, 2015.
 
-    This package does not work on 32-bit and 64-bit ARM processors as they do not support 80-bit flots. */
+    This package does not work on 32-bit and 64-bit ARM processors as they do not support 80-bit floats. */
 
 #include <math.h>
 #include <errno.h>
@@ -34,7 +34,7 @@
 #include "long.h"
 #include "sunpro.h"
 
-#define AGENA_LIBVERSION	"long 0.5.3 for Agena as of April 19, 2026\n"
+#define AGENA_LIBVERSION	"long 0.5.4 for Agena as of December 23, 2026\n"
 
 
 #define getdop(L,idx,a) { \
@@ -1998,12 +1998,12 @@ static int dlong_normalise (lua_State *L) {
    x and y plus the updated value of the correction variable. The correction variable q should be 0 at first invocation.
    A typical usage should look like:
 
-   x, q -> 0;
-   y := 0.1;
-   while x < 1 do
-      x, q := long.koadd(x, y, q)
+   s, q -> long.new(0);
+   y := long.new('0.1');
+   while s < long.new(1) do
+      s, q := long.koadd(s, y, q)
    od;
-   print(s, q);
+   print(s + q);
 */
 static int dlong_koadd (lua_State *L) {  /* 2.34.6, Kahan-Ozawa summation, gets argument x and correction value q, return new x and q */
   longdouble s, x, q;
@@ -2015,6 +2015,23 @@ static int dlong_koadd (lua_State *L) {  /* 2.34.6, Kahan-Ozawa summation, gets 
   createdlong(L, s);
   createdlong(L, q);
   return 2;
+}
+
+
+/* Computes a*b + c*d accurately to ~2x machine precision using Kahan's compensated
+   2-product FMA algorithm (also known as kahan_dot2 or fma_dot2), achieving ~128 bits
+   of significand precision on 80-bit long double with only 2 FMA calls, 1 multiplication, 
+   and 1 addition. The final rounded result is typically accurate to within 0.5 to 1 ULP 
+   of the exact mathematical value of a ∑ b + c ∑ d - even when a*b and c*d nearly cancel 
+   each other out. a, b, c, d, are long doubles. 7.14.2 */
+static int dlong_kdot2 (lua_State *L) {
+  longdouble a, b, c, d;
+  a = checkandgetdlongnum(L, 1);
+  b = checkandgetdlongnum(L, 2);
+  c = checkandgetdlongnum(L, 3);
+  d = checkandgetdlongnum(L, 4);
+  createdlong(L, tools_kdot2l(a, b, c, d));
+  return 1;
 }
 
 
@@ -2452,6 +2469,8 @@ static int dmt_gc (lua_State *L) {
 static int dmt_tostring (lua_State *L) {  /* at the console, the data is formatted as follows: */
   DLong *d = checkdlong(L, 1);
   if (agn_getutype(L, 1)) {  /* pushes the user-defined type onto the stack */
+    agn_poptop(L);
+    lua_pushstring(L, "long.double");  /* 7.14.2 change */
     if (tools_fpisinfl(d->value)) {
       lua_pushstring(L, signbit(d->value) ? "(-infinity)" : "(infinity)");
     } else if (tools_fpisnanl(d->value)) {
@@ -2757,56 +2776,12 @@ static void fillvectorld (lua_State *L, int idx, longdouble *a, int n, const cha
   }
 }
 
-/* Gauﬂ Elimination with Pivoting
+/* Gauﬂ Elimination with Scaled Partial Pivoting
 
-   Merge of code taken from:
-   - http://www.dailyfreecode.com/code/basic-gauss-elimination-method-gauss-2949.aspx posted by Alexander Evans, and
-   - http://paulbourke.net/miscellaneous/gausselim published by Paul Bourke;
-   modified for Agena.
-
-   At completion, a will hold the upper triangular matrix, and x the solution vector. */
-static int gsolve (longdouble *a, int n, longdouble *x, longdouble eps) {
-  int i, j, k, maxrow, nn, issingular;
-  longdouble tmp, max;
-  nn = n + 1;
-  issingular = 0;
-  for (j=0; j < n; j++) {  /* modified, for (j=0; j < n-1; j++) { */
-    max = FN_FABS(a[j*nn + j]);
-    maxrow = j;
-    for (i=j + 1; i < n; i++)  /* find the row with the largest first value */
-      if (FN_FABS(a[i*nn + j]) > max) {
-        max = a[i*nn + j];
-        maxrow = i;
-      }
-    /*  if (maxrow != j) { */
-    for (k=j; k < n + 1; k++) {  /* swap the maxrow and jth row */
-      tmp = a[j*nn + k];
-      a[j*nn + k] = a[maxrow*nn + k];
-      a[maxrow*nn + k] = tmp;
-    }
-    /* } */
-    if (issingular == 0 && FN_FABS(a[j*nn + j]) < eps) {  /* 7.5.1 improvement */
-      issingular = 1; /* statement added to detect singular matrices */
-    }
-    for (i=j + 1; i < n; i++) {  /* eliminate the ith element of the jth row */
-      tmp = a[i*nn + j] / a[j*nn + j];
-      for (k=n; k >= j; k--) {
-        a[i*nn + k] -=  a[j*nn + k]*tmp;
-      }
-    }
-  }
-  for (j=n - 1; j >= 0; j--) {  /* conduct back substitution */
-    tmp = 0;
-    for (k=j + 1; k < n; k++) {
-      tmp += a[j*nn + k] * x[k];
-    }
-    x[j] = (a[j*nn + n] - tmp)/a[j*nn + j];
-  }
-  return issingular;
-}
-
+   At completion, a will hold the upper triangular matrix, and x the solution vector.
+   Returns 0 on success, 1 if singular, or -1 on allocation failure. 7.14.2, contributed by Gemini AI. */
 static int dlong_gsolve (lua_State *L) {  /* taken from long.gsolve, 2.34.10 */
-  int i, m, n, nargs, iszero, isundefined;
+  int m, n, nargs;
   longdouble *a, *x, eps;
   nargs = lua_gettop(L);
   m = n = 0;
@@ -2843,30 +2818,23 @@ static int dlong_gsolve (lua_State *L) {  /* taken from long.gsolve, 2.34.10 */
     for (i=0; i < m; i++) a[i*n + m] = b[i];
     xfree(b);
   }
-  if (gsolve(a, m, x, eps)) {  /* singular matrix found */
-    lua_pushfail(L);
-    return 1;
-  }
-  iszero = 1; isundefined = 0;
-  /* now inspect augmented row reduced echelon matrix */
-  for (i=0; i < n - 1; i++) {
-    if (!tools_approxl(a[(m - 1)*n + i], 0, eps)) {
-      iszero = 0;
+  switch (la_gsolve(a, m, x, eps)) {  /* 7.14.2 improvement */
+    case 1: {  /* no solution (inconsistent system) */
+      lua_pushundefined(L);
       break;
     }
-  }
-  for (i=0; i < n; i++) {
-    if (tools_fpisnanl(a[(m - 1)*n + i])) {
-      isundefined = 1;
+    case 2: {  /* infinite solutions (underdetermined system) */
+      lua_pushnumber(L, HUGE_VAL);
       break;
     }
-  }
-  if (isundefined) {  /* example: m := matrix([1, 1, 1], [2, 2, 5], [4, 4, 8]), b := vector(-1, -8, -14) */
-    lua_pushfail(L);
-  } else if (iszero) {  /* infinite number of solutions or no solution */
-    lua_pushnumber(L, tools_approxl(a[(m - 1)*n + (n - 1)], 0, eps) ? HUGE_VAL : AGN_NAN);
-  } else {
-    createvector(L, x, m);
+    case -1: {  /* Memory allocation failure */
+      xfree(a);
+      luaL_error(L, "Error in " LUA_QS ": memory allocation failed.", "long.gsolve");
+      return 0;
+    }
+    default: {  /* 0 = Unique solution (stored in x, return upper triangular matrix, too.) */
+      createvector(L, x, m);
+    }
   }
   xfreeall(a, x);
   return 1;
@@ -3015,6 +2983,7 @@ static const luaL_Reg dlonglib[] = {
   {"isposint",     dlong_isposint},
   {"ispositive",   dlong_ispositive},
   {"isunequal",    dlong_isunequal},
+  {"kdot2",        dlong_kdot2},
   {"koadd",        dlong_koadd},
   {"ldexp",        dlong_ldexp},
   {"lnabs",        dlong_lnabs},

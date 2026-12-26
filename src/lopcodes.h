@@ -217,7 +217,7 @@ OP_TFORPREP, /*   A sBx   if type(R(A)) == table then R(A+1):=R(A), R(A):=next; 
 OP_SETVECTOR,/*   A B C   R(A)[(C-1)*FPF+i] := R(A+i), 1 <= i <= B   */
 } OpCode;
 
-/* 60 assigned opcodes */
+/* 61 assigned opcodes */
 
 #define NUM_OPCODES   (cast(int, OP_SETVECTOR) + 1)  /* 7.0.1 fix, always use the last entry in the table above. */
 
@@ -282,7 +282,8 @@ OP_SETVECTOR,/*   A B C   R(A)[(C-1)*FPF+i] := R(A+i), 1 <= i <= B   */
   &&LABEL_OP_CLOSURE, \
   &&LABEL_OP_DOTTED, \
   &&LABEL_OP_TFORPREP, \
-  &&LABEL_OP_SETVECTOR
+  &&LABEL_OP_SETVECTOR,
+  
 
 /*===========================================================================
   Notes:

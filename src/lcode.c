@@ -1124,7 +1124,7 @@ void luaK_infix (FuncState *fs, BinOpr op, expdesc *v) {
     case OPR_DIVIDE:
     case OPR_INTDIVIDE:
     case OPR_MODULUS:
-    case OPR_CARTESIAN:
+    case OPR_POLAR:
     case OPR_OVER: {
       luaK_exp2nextreg(fs, v);  /* operand must be on the `stack' */
       break;
@@ -1204,7 +1204,7 @@ void luaK_posfix (FuncState *fs, BinOpr op, expdesc *e1, expdesc *e2) {
     case OPR_GE: codecomp(fs, OP_LE, 0, e1, e2); break;
     case OPR_PAIR: codepair(fs, OP_PAIR, e1, e2); break;                         /* added 0.11.1 */
     case OPR_COMPLEX: codepair(fs, OP_COMPLEX, e1, e2); break;                   /* added 0.11.1 */
-    case OPR_CARTESIAN: agnK_codefnbin(fs, e1, e2, OPR_CARTESIAN); break;        /* added 3.10.5 */
+    case OPR_POLAR: agnK_codefnbin(fs, e1, e2, OPR_POLAR); break;                /* added 3.10.5 */
     case OPR_SPLIT: { posfixmacro(fs, e1, e2, OP_SPLIT); }                       /* added 0.6.0 */
     case OPR_IN: { posfixmacro(fs, e1, e2, OP_IN); }                             /* added 0.7.1 */
     case OPR_TSUBSET: { posfixmacro(fs, e1, e2, OP_TSUBSET); }                   /* added 0.6.0 */

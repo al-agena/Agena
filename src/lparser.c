@@ -80,6 +80,8 @@ static void   changevalueop (LexState *ls, expdesc *v, int mode, int op, unsigne
 static void   changevaluefn (LexState *ls, int op);
 static void   plusplus (LexState *ls, expdesc *v, int op, int base, int expression, int fix);
 static int    block_follow (int token, int isop);
+static UnOpr  getunopr (int op);
+static BinOpr getbinopr (int op);
 
 static void anchor_token (LexState *ls) {
   if (ls->t.token == TK_NAME || ls->t.token == TK_STRING) {
@@ -2093,7 +2095,7 @@ static int simpleexp (LexState *ls, expdesc *v, int expression) {
       multiargop(ls, v, ls->linenumber, TK_MULUP, OPR_MULUP);
       return -1;
     }
-    default: {
+    default: {  /* changed 7.14.2 */
       return primaryexp(ls, v, 0, expression);
     }
   }
@@ -2235,7 +2237,7 @@ static BinOpr getbinopr (int op) {
     case TK_IPOW: return OPR_IPOW;             /* added 0.9.2 */
     case ':': return OPR_PAIR;                 /* added 0.11.1 */
     case TK_EXCLMARK: return OPR_COMPLEX;      /* added 3.10.5 */
-    case TK_CARTESIAN: return OPR_CARTESIAN;   /* added 3.10.5 */
+    case TK_POLAR: return OPR_POLAR;           /* added 3.10.5 */
     case TK_DCOLON: return OPR_TOFTYPE;        /* added 1.3.0, Jan 01, 2011 */
     case TK_NOTOFTYPE: return OPR_TNOTOFTYPE;  /* added 1.3.0, Jan 01, 2011 */
     case TK_EEQ: return OPR_TEEQ;              /* added 0.22.0 */
