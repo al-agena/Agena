@@ -45,3 +45,4 @@ Si := calc.Si
 Ssi := calc.Ssi
 surd := root
 trunc := math.trunc
+array := reshape

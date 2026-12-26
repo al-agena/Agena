@@ -568,7 +568,6 @@ end;
 # Algorithm for binary comparison taken from Niklaus Wirth,
 # `Algorithmen und Datenstrukturen mit Modula-2`, 4th ed., 1986, p. 58
 # 0.9.1, 14.01.2008; extended 0.12.2, 14.12.2008; patched 0.24.2, 05.07.2009; tuned 12.07.2009; tuned 27/07/2018
-
 bminus := proc(u :: listing, v :: listing, option) is
    local n, y, result, c;
    y := if assigned(option) then v else copy(v) fi;  # if unsorted, prevent modification of original arguments
@@ -600,7 +599,6 @@ end;
 # `Algorithmen und Datenstrukturen mit Modula-2`, 4th ed., 1986, p. 58
 # 0.12.2, 10.11.2008; changed 0.12.2, 14.12.2008; patched 0.24.2, 05.07.2009; tuned 12.07.2009
 # modified 0.32.2b, 29.05.2010; fixed and tuned 2.12.5, 26.07.2018
-
 bisequal := proc(u :: listing, v :: listing, option) is
    local x, y, nx, ny;
    nx, ny := size u, size v;
@@ -899,6 +897,115 @@ tables.auto := proc(depth) is
       error ('Error in `tables.auto`: optional argument must be a non-negative integer.')
    fi;
    return setmetatable([], [ __index = auto_index, depth = depth ])
+end;
+
+
+/* reshape([obj] [, bounds, ...])
+Creates a one- or multi-dimensional structure modeled after Maple V's array constructor, returning a
+native Agena structure indexed according to the specified bounds. The type of return is determined
+by the type of obj which may be a table, sequence or register.
+
+Arguments may be supplied in any order (provided multiple dimension bounds appear in their intended
+axis order):
+
+bounds (optional): One or more index bounds specifying the dimensions of the array:
+   Index pairs (lo:hi): Sets explicit lower and upper integer bounds for that dimension (including
+      zero or negative indices, e.g., -1:1, 0:2).
+   Positive integers (n): Shorthand for 1:n. If no bounds are supplied, dimensions are deduced
+      automatically from the nesting structure of init (starting at 1).
+
+obj (optional): A flat or nested table, sequence or register of initial values. Elements are flattened
+in row-major order and reshaped automatically to match bounds. If init has fewer entries than the
+structure capacity, remaining slots are left unassigned (null).
+
+Examples:
+
+> M := reshape(1:2, 1:3, [[1, 2, 3], [4, 5, 6]]):
+[[1, 2, 3], [4, 5, 6]]
+
+> M := reshape(1:2, 1:3, [1, 2, 3, 4, 5, 6]):
+[[1, 2, 3], [4, 5, 6]]
+
+> M := reshape(2, 3, [1, 2, 3, 4, 5, 6]):
+[[1, 2, 3], [4, 5, 6]]
+
+> M := reshape(1:6, [[1, 2, 3], [4, 5, 6]]):
+[1, 2, 3, 4, 5, 6]
+
+> M := reshape(1:6, [1, 2, 3, 4, 5, 6]):
+[1, 2, 3, 4, 5, 6]
+
+> M := reshape(2:5, [ 2, 3, 4, 5]):
+[2 ~ 2, 3 ~ 3, 4 ~ 4, 5 ~ 5]
+
+Written by Gemini AI, 7.14.3, covers most use cases or Maple V's array() function, but does
+not support indexing functions. */
+reshape := proc(?) is
+   local bounds, init, data, pos, i, arg;
+   bounds := [];
+   init   := null;
+   # 1. Separate index pairs (lo:hi), integer dimensions (1:n), and initializer table
+   for i to size(?) do
+      arg := ?[i];
+      if arg :: pair then
+         insert arg into bounds
+      elif arg :: integer then
+         insert 1:arg into bounds
+      elif arg :: listing then
+         init := arg
+      fi
+   od;
+   # 2. Deduce bounds from initializer if no bounds were given
+   if empty(bounds) and assigned(init) then
+      arg := init;
+      while arg :: listing and filled(arg) do
+         insert 1:size(arg) into bounds;
+         arg := arg[1]
+      od
+   fi;
+   if empty(bounds) then return bounds fi;
+   # 3. Flatten any initializer (1D flat list or nested tables) into `data`
+   if init :: table then
+      data := []
+   elif init :: sequence then
+      data := seq()
+   elif init :: register then
+      data := reg()
+   else
+      data := []
+   fi;
+   if init <> null then
+      local procedure flatten(x) is
+         local j;
+         if x :: listing then for j to size(x) do flatten(x[j]) od;
+         else insert x into data fi
+      end;
+      flatten(init)
+   fi;
+   # 4. Build nested tables with exact lo:hi bounds from `data`
+   pos := 1;
+   local procedure build(dim) is
+      local t, idx, lo, hi, n;
+      lo := left(bounds[dim]);
+      hi := right(bounds[dim]);
+      n := hi - lo + 1;
+      if data :: table then
+         create table t(n)
+      elif data :: sequence then
+         create sequence t(n)
+      else
+         create register t(n)
+      fi;
+      for idx from lo to hi do
+         if dim < size(bounds) then
+            t[idx] := build(dim + 1)
+         elif pos <= size(data) then
+            t[idx] := data[pos++]
+         fi
+      od;
+      return t
+   end;
+   return build(1)
 end;
 
 
@@ -6985,7 +7092,9 @@ xbase.save := proc(o :: listing, fn :: string, ?) is  # 7.13.9
             options.compliant ? error('Error in `xbase.save`: type ' & type(value) & ' not supported.');
             addtofieldinfo(i, 'Complex', 'c', xbase.writecomplex)
          of string then
-            addtofieldinfo(i, 'String', 'C', xbase.writestring)
+            local strlengths := <: x -> size x :> @ tables.col(o, i);  # 7.14.3 improvement
+            local len := min(254, max(strlengths));  # 254 is the maximum eligible maximum
+            addtofieldinfo(i, 'String', 'C':len, xbase.writestring)
          of boolean then
             addtofieldinfo(i, 'Logical', 'L', xbase.writeboolean)
          of 'null' then
@@ -7319,7 +7428,7 @@ procedure readstat.save(obj :: table, ?) is
                   format := 'F12.6'
                of string then
                   spsstype := 'string';
-                  format := 'A' & max(1, right coldata)
+                  format := 'A' & max(25/12/20261, right coldata)
                of boolean then
                   spsstype := 'boolean';
                   format := 'F1.0'
