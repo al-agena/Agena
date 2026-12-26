@@ -1052,17 +1052,23 @@ LUALIB_API int             tools_ismultiplel (long double x, long double y, int 
 #endif
 LUALIB_API unsigned int    tools_modulo (unsigned int num, unsigned int div);  /* 2.12.0 RC 4 */
 LUALIB_API long int        tools_gcd (double x, double y);  /* 2.12.3 */
-LUALIB_API double          tools_koadd (double s, double x, double *q);
-LUALIB_API double          tools_kbadd (double s, double x, double *cs, double *ccs);
 
+LUALIB_API double          tools_kbadd (double s, double x, double *cs, double *ccs);
+LUALIB_API long double     tools_kbaddl(long double s, long double x, long double *cs, long double *ccs);
+LUALIB_API double          tools_koadd (double s, double x, double *q);
 LUALIB_API long double     tools_koaddl (long double s, long double x, long double *q);
 LUALIB_API double          tools_examul (const double a, const double b, double *q);
+LUALIB_API long double     tools_examull (const long double a, const long double b, long double *q);
 LUALIB_API INLINE double   tools_kdot2 (double a, double b, double c, double d);
 LUALIB_API INLINE long double tools_kdot2l (long double a, long double b, long double c, long double d);
+LUALIB_API long double     tools_exanorml (const long double *x, size_t n);
+
 LUALIB_API INLINE double   tools_polyeval (double x, double coef[], int n);  /* 2.13.0, with Kahan-Ozawa round-off error prevention */
 LUALIB_API INLINE double   tools_polyevals (double x, double *coeffs, int n);  /* 2.41.3, w/o any round-off error prevention */
 LUALIB_API INLINE double   tools_polyevalfmas (double x, LongDoubleArray *coeffs, int n);  /* 2.35.1 */
 LUALIB_API INLINE double   tools_polyevalfma (double x, LongDoubleArray *coeffs, int n);  /* 3.1.2 */
+LUALIB_API long double     tools_exadotl (const long double *a, const long double *b, size_t n);  /* 7.14.3 */
+LUALIB_API long double     tools_exahornerl (long double x, const LongDoubleArray *coeffs, int n);  /* 7.14.3 */
 
 LUALIB_API INLINE int      tools_isint (double x);
 LUALIB_API INLINE int      tools_isfrac (double x);

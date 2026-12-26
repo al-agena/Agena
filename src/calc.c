@@ -3481,7 +3481,7 @@ static int calc_regulafalsi (lua_State *L) {  /* switched to long doubles 2.34.1
    *) Try exp(x)*sin(x) over [20*Pi -2, 20*Pi + 2].
 
    Source based upon http://www.bvds.be/bvds/mat350/zeroin.c. 2.24.3
-   
+
    7.14.2: Attempts to use fmal, tools_kdot2l just slowed down the function but did not make it more accurate. */
 
 /*
@@ -3599,7 +3599,7 @@ static int calc_zeroin (lua_State *L) {
 /* Implements the Anderson-Björck root-finding algorithm; it is a modification of the Illinois algorithm that weighs based
    on ordinate values when one side is not updating, and exhibits superlinear convergence. According to Galdino (2011), this
    is considered to be the state-of-the-art algorithm.
-  
+
    Originally taken from: https://tio.run/##7VpbbyI5Fn6vX3FE1BogQAOtfmjU9Gp2plfb0s7OaGb2YZXJIkO5gjeuy9pVoVCL3957fClXFRQQEpKWeoKigMv2ufl8n28lsvn6y8X0YZ8L7wJ@i0MKcyLZAkQcp/2ART6LbiCk6TL2JRBBIRHxHfOpD3PK49UAAFTPH3gsKaRkLmEdZ@DH0XcprEiUQhqDpFS12/2ong/7qJ5/p8SnAibwr4jdUSEJh0UcyRS1ysHBnvYzOV3nD7FPdc9PYcJpSKOUpAyVQhxAuqSNYRvUdX6Kkiw1sSRSZiGGEmM0p3BHOPMH57T2b2iNjtDvVKZHbDyXzp@zFP3Dnj8ymXCydlqpzPjegcGeD85bT6aYBwKmMBwMi88IZZbl0StQeeET4QM2jYWHpi2o1H3eVe0AuYxX8A5sPQlUAJX9Pl2wkHBP5/gUWn@kLejCuOxIwjjDfFfukvkcR1UmZKFCzCL1hFPphSSXKU1U//GwqhQrWJiFYGrnNIgxO1BzyCKdX54XwLT/AXL4nHe7b6APbze2a5BFC9UEVtQAjugBRjs8jAq7K/q9QWux73iDfXQFCr6jxeg4KagZ/klXKQJY2uTwct6DPFOx6sGbqtksYikzsPOZxkEPVkuKtgftnHe6@D/rwHsYevks0kKV59AkApM/o43aVU6hiTgKmMSwIJLKCT6sBmQ0xIgMB6ONd1HzGZ9rp99hRc0JLFYMqkr7iaTLAc2Tdt5BmbokWWRKb7flNzRexBJL99fXzvvjDlrZzi/fdLblj7s5XMLooLSRCtDHHPPVpAqGTUpyQz3NMi2DfBXXAvEqOzQXBMrsKeT/0fkEK5Yu68PRlh24@JzzDSB01K9sA@04UVoI79iHBnw4BMPNKwQ5N2mlQdb6MmeS6ryamcHUjgXoinanBwa2Fr@fPcAKZREfpPEswKJkN9FMuR1cae/zTNdcwwcYwl9ghDTTH2E7nwWBrkZPco4P8M/47yyYIAhvEdEq2wlOFxgiFYQ5gtY3AZI4n8EcuQtRSPy1ympsd0OjBe1BlvjoGYZvHmOYbC96RyO@blll7Y7TmvMWDpymikssiVopq5bQ8ZaxV5ug8Y@EMRoMCrLwFFCM2FcXnw0vbYI/0nsVWvAKrnS0OWpTYXo9rhR6JnKvMf3K@s5A2dYFHNJrrVz/Mw1V9rpHqs/UVLBADRG/VIVr7GsHTkHfNbdtrmE6tY8LvwpSVNmEvzatWq2ZOXQ15mJRJ2iaiciMNgDlsmrC6/HjtFghu8psRZPOM2jco89oi/wylHNBya0KaDF8yBTbA/heocsrOnqHbGqwxwnTDZw97rG3wTmJcElnSSzZKRAPuMFzBekqzYIGmFft1sqgUDaBTKrpGdeWCz3pJbguxTnUUOCcpitKI411C1VcYmkI08rDHk4p9TrbWDEBx5VLhH/6m2JC@8gCBSW4JsxMn41WMInmIqjbnGAX1Qanycrc2wGstAKsYr3Axj4oebHEFXWE8ZMJrjwIL5VlkbHW10bhjKhDoVXVDJBnIiYcG2HGRn0hU3QDzbNZN8BZAJNPF/F3hS1O4qt@yVJCJc11nTME8gmq@ODApdJKp4tqHogCjLSoRkE6yarVBQhqLDveZllB72bay1w8h@ONRC0Mbtpt1NovTFLq8H8jMzfGyDGElaMWYqWIghvuEc0dQXyvoL1xr00A4lFEKfZNAI30uD@Ij2JHUSNFUXLhyeud08gwMKkJJnyFrcP9NIlAriyANE@4slqp43q/3p5JtXF3i52C@c7EJKsl49Ta/X4KNezlYqaGSWWO@@FyqXcaCB0ijKgKLM4HT7vWNDm1jcticC7V@tw8sF91RskwPkbG@Ho3jZ/J2Ccg2icFvDgE@F1PS4qqjcm5gM84Z1HM5FdD/CdrwASWhN/ZHY5ecghY2331C9QfPxNbq/fMxPsR34ishqWF0YGu4gJeOyu0s1gqNFSgt90f@2WvxzZYwgZLP8CS628h80Qkc58wfVNcs9fhJ6acMMY9GKP@7Dm5xxn3k9UOJfHYvVi4XYNURFK0PaFqu4I7mCMMVXCQ2jpFcUlOT3HCMtxa@z8PKe0jA14erWzjPKtVvUD4eSF8LsySCFEocWMw/28sFrfPuVoYVR343toBf9V2HMPuirKbJfabE4l1sTlSsZiVzwLal4XEkYVEqIZYT/QoMMhqz4eDt6pb6A5iDx9qdMNqdLDUuPKoK@QPUdgNt4ZDP3AD8sJz38pSJaE3RGZfb3P0i9H/QnPfBM1pxlFeXaptzVkJzYrmR0W/UNefhLrMDftMkGQpdw509S0OjshskQnRdI@tK1Qg9Y/iPtvpNi859H81wh09pSS6oTsXSWkM@JSK4vYqonkKeeX2KiCcq2/HUZU3feB/GVvc8vX@y6tmpafcXqG8hALyqFOKvVHXGmSIpjVRpA5LjRhnyq0HXI2bji7UCoxX5uc1Jos2uCg/CI8GgnagjTINQ6O2b9XqxNSP9qPxyjR4FHi0hB0A6aeHQXTY3BJLNqYufa3kB6GqNLZuKKLL3Jhurwvs9LYXVoGZtDQlFz/Nj3JRUJheZEEdhLU7ZWPE4btkC6V0FetrJBZnEvLvZCMozwbJR98nH0FkTwEJlxyLpX6hCliKK441OqRefskWt6qaAI/jpBG7KhB17J6C5gpk20ZWNyigayR1A0f2bVdlnz3ujnkrwSwgq4lfbxAUC656KpVEEBQNr0pZx66Zv4L7u3zWFIg/Aa@dYXjPS4VfLLpMF/0etV@8lTvpn/xpeVaet30XfeU2XtfVFzAr98P2dJZFKRW49QFKkB@UUwMntPGVn23JF7D9sk4Tn8ltqUcM3pYKOxfaKhdVEyv32MvK1ctx87KzE51QgQgOpX0ZZ7BzzdcYTBRZnok3umx2m@Up@H0tLd/H3jo2R5dZaq/ykL31TZ59O2iw/6KgZv0FuBP9Q1bf11S3sZ7Arx9/@fj97x9//Me/dw/@vfu9UA4V1wufsyhlXLmNDsuKt/WzhuYRQonuSODACMlbutLT@OljNDHTvRbjx7S8ZKWDfafAO4leHNL2i0PaY6aemkfOVuPiIZMNL/2c0OgRrFTlpcZ91VV1T2Va6NQ0@6RJ8x5FOpm11eSekUdpv9n1XmM4rbAv/wc
    and ported from Ruby to C and modified by a_walz; 3.19.3; 7.14.2 37 % max tune-up by Gemini AI */
 /*
@@ -3724,7 +3724,7 @@ static int calc_zeroab (lua_State *L) {
   Further Reading:
      https://math.stackexchange.com/questions/1520077/explanation-of-chandrupatlas-algorithm-for-root-finding
   Optimised:
-     7.14.2 by Gemini AI: Added early bailout for same-sign intervals and exact upper-endpoint roots, 
+     7.14.2 by Gemini AI: Added early bailout for same-sign intervals and exact upper-endpoint roots,
      fixed false-positive stagnation checks, and hoisted loop-invariant constants. */
 static int calc_chandrupatla (lua_State *L) {
   int samples, adjust, nargs, count, iters, use64;
@@ -5048,6 +5048,15 @@ static int polygenfma_generator (lua_State *L) {
   return 1;
 }
 
+static int polygenhorner_generator (lua_State *L) {
+  long double x;  /* changed 2.34.10 */
+  LongDoubleArray *a = NULL;
+  x = agn_checknumber(L, 1);  /* get argument */
+  a = (LongDoubleArray *)lua_touserdata(L, lua_upvalueindex(1));
+  lua_pushnumber(L, tools_exahornerl(x, a, a->size));
+  return 1;
+}
+
 static int polygencfma_generator (lua_State *L) {
   long double re, im, nextre, nextim, tmp, xre, xim;
   double xre_d, xim_d;
@@ -5084,21 +5093,56 @@ static int polygencfma_generator (lua_State *L) {
   return 1;
 }
 
+static void aux_checkgenoption (lua_State *L, int pos, int *nargs, 
+    int *horner, const char *procname) {
+  int checkoptions;
+  *horner = 0;
+  checkoptions = 1;  /* check n options; CHANGE THIS if you add/delete options */
+  /* check for properly allocated slots will be done by agn_pairgetiall() */
+  while (checkoptions-- && *nargs >= pos && lua_ispair(L, *nargs)) {
+    agn_pairgetiall(L, *nargs);  /* get left, right value, set to stack index -2, -1, 7.7.8 */
+    if (agn_isstring(L, -2)) {
+      const char *option = agn_tostring(L, -2);
+      if (tools_streq(option, "horner")) {  /* use tools_exahornerl */
+        *horner = agn_checkboolean(L, -1);
+      } else {
+        agn_poptoptwo(L);
+        luaL_error(L, "Error in " LUA_QS ": unknown option " LUA_QS ".", procname, option);
+      }
+    }
+    /* do not call lua_settop as it would corrupt the argument stack since we have already pushed values */
+    (*nargs)--;
+    agn_poptoptwo(L);
+  }
+  return;
+}
+
 static int calc_polygen (lua_State *L) {
   size_t nops;
-  int rc;
+  int rc, nargs, horner;
   LongDoubleArray *a, *b;
   a = b = NULL;  /* changed 2.34.10 */
   nops = agnL_gettop(L, "expected at least one argument", "calc.polygen");
+  nargs = (int)nops;
+  aux_checkgenoption(L, 2, &nargs, &horner, "calc.polygen");
   luaL_checkstack(L, 1, "too many arguments");
   /* the following pushes a long double array a along with an attached __gc mt onto the stack */
   if ( (rc = aux_pushcoeffs(L, a, b, nops, "calc.polygen", 0, 0)) ) {  /* complex number found in input,
     push second long double array b with imaginary parts */
+    if (horner) {
+      agn_poptop(L);  /* remove long double ud */
+      luaL_error(L, "Error in " LUA_QS ": cannot use complex numbers with " LUA_QS " option.", 
+        "calc.polygen", "horner");
+    }
     luaL_checkstack(L, 1, "not enough stack space");
     aux_pushcoeffs(L, a, b, nops, "calc.polygen", 1, 0);
   }
   /* register userdata in C closure; 2.35.0 speed-up by at least 100 % */
-  lua_pushcclosure(L, (rc == 0) ? &polygenfma_generator : &polygencfma_generator, 1 + rc);
+  if (horner) {
+    lua_pushcclosure(L, &polygenhorner_generator, 1);
+  } else {
+    lua_pushcclosure(L, (rc == 0) ? &polygenfma_generator : &polygencfma_generator, 1 + rc);
+  }
   return 1;
 }
 

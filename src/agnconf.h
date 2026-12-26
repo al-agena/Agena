@@ -19,9 +19,11 @@
 #include <complex.h>
 #else
 #include <complex>
+#undef complex
 using std::complex;
 #endif
 #endif
+
 
 #ifdef __cplusplus
 extern "C"

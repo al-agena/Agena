@@ -2005,7 +2005,8 @@ static int dlong_normalise (lua_State *L) {
    od;
    print(s + q);
 */
-static int dlong_koadd (lua_State *L) {  /* 2.34.6, Kahan-Ozawa summation, gets argument x and correction value q, return new x and q */
+static int dlong_koadd (lua_State *L) {  /* 2.34.6, Kahan-Ozawa summation, gets s, 
+  x and correction value q which defaults to 0, returns new s + x and q */
   longdouble s, x, q;
   s = checkandgetdlongnum(L, 1);     /* cumulative sum */
   x = checkandgetdlongnum(L, 2);     /* value to be added to sum */
@@ -2018,11 +2019,28 @@ static int dlong_koadd (lua_State *L) {  /* 2.34.6, Kahan-Ozawa summation, gets 
 }
 
 
+/* Kahan-Babuska summation, gets s, x and correction values cs and ccs which default to 0, 
+   returns new s + x, cs and ccs. 7.14.3 */
+static int dlong_kbadd (lua_State *L) {  
+  longdouble s, x, cs, ccs;
+  s   = checkandgetdlongnum(L, 1);     /* cumulative sum */
+  x   = checkandgetdlongnum(L, 2);     /* value to be added to sum */
+  cs  = dlongL_optnumber(L, 3, 0.0L);  /* correction value cs */
+  ccs = dlongL_optnumber(L, 4, 0.0L);  /* correction value cs */
+  s = tools_kbaddl(s, x, &cs, &ccs);
+  luaL_checkstack(L, 3, "not enough stack space");
+  createdlong(L, s);
+  createdlong(L, cs);
+  createdlong(L, ccs);
+  return 3;
+}
+
+
 /* Computes a*b + c*d accurately to ~2x machine precision using Kahan's compensated
    2-product FMA algorithm (also known as kahan_dot2 or fma_dot2), achieving ~128 bits
-   of significand precision on 80-bit long double with only 2 FMA calls, 1 multiplication, 
-   and 1 addition. The final rounded result is typically accurate to within 0.5 to 1 ULP 
-   of the exact mathematical value of a · b + c · d - even when a*b and c*d nearly cancel 
+   of significand precision on 80-bit long double with only 2 FMA calls, 1 multiplication,
+   and 1 addition. The final rounded result is typically accurate to within 0.5 to 1 ULP
+   of the exact mathematical value of a · b + c · d - even when a*b and c*d nearly cancel
    each other out. a, b, c, d, are long doubles. 7.14.2 */
 static int dlong_kdot2 (lua_State *L) {
   longdouble a, b, c, d;
@@ -2032,6 +2050,18 @@ static int dlong_kdot2 (lua_State *L) {
   d = checkandgetdlongnum(L, 4);
   createdlong(L, tools_kdot2l(a, b, c, d));
   return 1;
+}
+
+
+static int dlong_examul (lua_State *L) {  
+  const long double x = checkandgetdlongnum(L, 1);
+  const long double y = checkandgetdlongnum(L, 2);
+  long double q;
+  long double p = tools_examull(x, y, &q);
+  luaL_checkstack(L, 2, "not enough stack space");
+  createdlong(L, p);
+  createdlong(L, q);
+  return 2;
 }
 
 
@@ -2951,6 +2981,7 @@ static const luaL_Reg dlonglib[] = {
   {"erf",          dlong_erf},
   {"erfc",         dlong_erfc},
   {"erfcx",        dlong_erfcx},
+  {"examul",       dlong_examul},
   {"expx2",        dlong_expx2},
   {"expm1",        dlong_expm1},
   {"exponent",     dlong_exponent},
@@ -2983,6 +3014,7 @@ static const luaL_Reg dlonglib[] = {
   {"isposint",     dlong_isposint},
   {"ispositive",   dlong_ispositive},
   {"isunequal",    dlong_isunequal},
+  {"kbadd",        dlong_kbadd},
   {"kdot2",        dlong_kdot2},
   {"koadd",        dlong_koadd},
   {"ldexp",        dlong_ldexp},

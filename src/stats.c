@@ -1496,7 +1496,7 @@ static int stats_cumsum (lua_State *L) {
       int rc;
       CUMSUM_LOOP(agn_createreg(L, n), agn_regrawgetinumber(L, 1, i, &rc), agn_regsetinumber);
       break;
-    } 
+    }
     case LUA_TUSERDATA: {  /* 2.18.1 extension */
       NumArray *ud = lua_touserdata(L, 1);
       lua_Number *arr = ud->data.n;
@@ -1560,7 +1560,7 @@ static int stats_cumsum (lua_State *L) {
     lua_pushtrue(L); \
   } \
 } while (0)
-    
+
 static int stats_issorted (lua_State *L) {
   size_t i, n, nargs;
   int type, isf, isnumarraygiven;
@@ -2063,7 +2063,7 @@ static int stats_colnorm (lua_State *L) {
       int rc;
       SCAN_ABSMAX(agn_regrawgetinumber(L, 1, i, &rc));
       break;
-    } 
+    }
     case LUA_TUSERDATA: {  /* 2.18.1 extension */
       size_t i;
       NumArray *ud = lua_touserdata(L, 1);
@@ -2150,7 +2150,7 @@ static int stats_rownorm (lua_State *L) {
       int rc;
       SCAN_ABSSUM(agn_regrawgetinumber(L, 1, i, &rc));
       break;
-    }    
+    }
     case LUA_TUSERDATA: {  /* 2.18.1 extension */
       size_t i;
       NumArray *ud = lua_touserdata(L, 1);
@@ -4474,11 +4474,11 @@ static int stats_durbinwatson (lua_State *L) {
 
    This is a port of the Java function `covariance` written by Peter Gedeck and Wolfgang Hoschek in 1999,
    included in the COLT package published by CERN Geneva, see file /Colt-master/src/cern/jet/stat/Descriptive.java.
-   The algorithm used is faster than the formula above. 2.5.3 */
+   The algorithm used is faster than the formula above. 2.5.3, improved 7.14.3 */
 static int stats_covar (lua_State *L) {
   size_t i, ii, jj;
   int sample;
-  lua_Number *a, *b, x, y, sx, sy, sxy;
+  lua_Number *a, *b;
   luaL_checkany(L, 2);
   ii = jj = 0;
   a = agnL_tonumarray(L, 1, &ii, "stats.covar", 0, 0);  /* 2.18.1 extension */
@@ -4486,17 +4486,31 @@ static int stats_covar (lua_State *L) {
   b = agnL_tonumarray(L, 2, &jj, "stats.covar", 0, 0);  /* 2.18.1 extension */
   if (b == NULL) return 1;  /* issue the error */
   sample = !lua_isnoneornil(L, 3);
-  if (ii != jj || ii < 2)  /* in this order */
+  if (ii != jj || ii < 2) {  /* in this order */
     lua_pushfail(L);
-  else {
-    sx = a[0]; sy = b[0]; sxy = 0;
+  } else {
+    /* Single-pass Welford online covariance in 80-bit long double with Kahan summation, improved 7.14.3 */
+    long double mx = (long double)a[0];
+    long double my = (long double)b[0];
+    long double sxy = 0.0L;
+    long double cxy = 0.0L;  /* Classical Kahan error compensator for sxy */
     for (i=1; i < ii; i++) {
-      x = a[i]; y = b[i];
-      sx += x;
-      sxy += (x - sx/(i + 1)) * (y - sy/i);
-      sy += y;
+      const long double x  = (long double)a[i];
+      const long double y  = (long double)b[i];
+      const long double dx = x - mx;
+      const long double dy = y - my;
+      mx += dx/(long double)(i + 1);
+      my += dy/(long double)(i + 1);
+      /* Notice: one deviation uses the pre-update mean (dx) and the other uses
+       * the post-update mean (y - my), which equals (i / (i + 1)) * dx * dy */
+      const long double term = dx*(y - my);
+      const long double corr = term - cxy;
+      volatile long double next_sxy = sxy + corr;
+      const long double nsv = *(volatile const long double *)&next_sxy;
+      cxy = (nsv - sxy) - corr;
+      sxy = nsv;
     }
-    lua_pushnumber(L, sxy/(ii - sample));
+    lua_pushnumber(L, (lua_Number)((sxy - cxy) / (long double)(ii - sample)));
   }
   if (!lua_isuserdata(L, 1)) { xfree(a); }
   if (!lua_isuserdata(L, 2)) { xfree(b); }
@@ -6027,6 +6041,98 @@ static int stats_white (lua_State *L) {
 }
 
 
+/* Computes the Pearson product-moment correlation coefficient r in [-1, 1]
+ * between two equal-length distributions x and y using single-pass Welford
+ * updating in 80-bit long double precision with Kahan compensated summation.
+ 
+ * It measures the strength and direction of a linear relationship between 
+ * two continuous variables:
+ 
+ * r = +1: Perfect positive linear relationship (as one goes up, the other 
+   goes up in lockstep).
+ * r = -1: Perfect negative linear relationship (as one goes up, the other 
+   goes down in lockstep).
+ * r = 0: No linear relationship (variables may still have a curved/nonlinear 
+   relationship).
+  * Strength guidelines (context-dependent): Roughly |r| >= 0.7 is strong,
+    0.3–0.7 moderate, and < 0.3 weak.
+ 
+ * Returns fail if lengths differ, n < 2, or either distribution is constant.
+ * Proposed by Gemini AI; 7.14.3 */
+static int stats_pearson (lua_State *L) {
+  size_t i, ii, jj;
+  lua_Number *a, *b;
+  luaL_checkany(L, 2);
+  ii = jj = 0;
+  a = agnL_tonumarray(L, 1, &ii, "stats.pearson", 0, 0);
+  if (a == NULL) return 1;
+  b = agnL_tonumarray(L, 2, &jj, "stats.pearson", 0, 0);
+  if (b == NULL) return 1;
+  if (ii != jj || ii < 2) {
+    lua_pushfail(L);
+  } else {
+    long double mx  = (long double)a[0];
+    long double my  = (long double)b[0];
+    long double sxx = 0.0L, cxx = 0.0L;
+    long double syy = 0.0L, cyy = 0.0L;
+    long double sxy = 0.0L, cxy = 0.0L;
+    for (i = 1; i < ii; i++) {
+      const long double x  = (long double)a[i];
+      const long double y  = (long double)b[i];
+      const long double dx = x - mx;
+      const long double dy = y - my;
+      const long double inv_n = 1.0L / (long double)(i + 1);
+      mx += dx * inv_n;
+      my += dy * inv_n;
+      const long double dx2 = x - mx;
+      const long double dy2 = y - my;
+      /* Kahan-compensated update for sxx = sum((x_i - mean_x)^2) */
+      {
+        const long double term = dx * dx2;
+        const long double corr = term - cxx;
+        volatile long double next = sxx + corr;
+        const long double nv = *(volatile const long double *)&next;
+        cxx = (nv - sxx) - corr;
+        sxx = nv;
+      }
+      /* Kahan-compensated update for syy = sum((y_i - mean_y)^2) */
+      {
+        const long double term = dy * dy2;
+        const long double corr = term - cyy;
+        volatile long double next = syy + corr;
+        const long double nv = *(volatile const long double *)&next;
+        cyy = (nv - syy) - corr;
+        syy = nv;
+      }
+      /* Kahan-compensated update for sxy = sum((x_i - mean_x)*(y_i - mean_y)) */
+      {
+        const long double term = dx * dy2;
+        const long double corr = term - cxy;
+        volatile long double next = sxy + corr;
+        const long double nv = *(volatile const long double *)&next;
+        cxy = (nv - sxy) - corr;
+        sxy = nv;
+      }
+    }
+    const long double tot_xx = sxx - cxx;
+    const long double tot_yy = syy - cyy;
+    const long double tot_xy = sxy - cxy;
+    if (tot_xx <= 0.0L || tot_yy <= 0.0L) {
+      lua_pushfail(L); /* Undefined correlation when variance is zero */
+    } else {
+      /* Separate sqrtl calls prevent intermediate product overflow */
+      long double r = tot_xy/(sqrtl(tot_xx) * sqrtl(tot_yy));
+      if (r >  1.0L) r =  1.0L;
+      if (r < -1.0L) r = -1.0L;
+      lua_pushnumber(L, (lua_Number)r);
+    }
+  }
+  if (!lua_isuserdata(L, 1)) { xfree(a); }
+  if (!lua_isuserdata(L, 2)) { xfree(b); }
+  return 1;
+}
+
+
 static const luaL_Reg statslib[] = {
   {"acf", stats_acf},                       /* added on November 04, 2014 */
   {"acv", stats_acv},                       /* added on November 04, 2014 */
@@ -6095,6 +6201,7 @@ static const luaL_Reg statslib[] = {
   {"nearby", stats_nearby},                 /* added on January 15, 2015 */
   {"normald", stats_normald},               /* added on March 29, 2015 */
   {"pdf", stats_pdf},                       /* added on April 11, 2013 */
+  {"pearson", stats_pearson},               /* added on December 25, 2026 */
   {"percentile", stats_percentile},         /* added on November 21, 2023 */
   {"poissond", stats_poissond},             /* added on December 05, 2023 */
   {"poisson", stats_poisson},               /* added on December 05, 2023 */

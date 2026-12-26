@@ -14,6 +14,7 @@
 #include <ctype.h>
 #include <errno.h>      /* for my_ioerror */
 #include <fcntl.h>
+#include <float.h>      /* for sincos, rem_pio2, DBL_MAX_EXP, examul */
 #include <limits.h>     /* for PATH_MAX length, cast_num */
 #include <locale.h>     /* for localeconv */
 #include <math.h>       /* for pow, floor, fabs, etc. */
@@ -26,6 +27,7 @@
 #include <strings.h>    /* for str[n]casecmp in C99 */
 #include <sys/stat.h>
 #include <sys/time.h>   /* for gettimeofday() */
+#include <sys/timeb.h>  /* ftime, for milliseconds */
 #include <time.h>
 
 #ifdef __APPLE__
@@ -33,8 +35,6 @@
 #include <mach-o/dyld.h>  /* for _NSGetExecutablePath */
 #include <libproc.h>      /* for proc_pidpath */
 #endif
-#include <float.h>      /* for sincos, rem_pio2, DBL_MAX_EXP */
-#include <sys/timeb.h>  /* ftime, for milliseconds */
 
 #ifndef __DJGPP__
 #include <pthread.h>    /* for tools_getthreadseed, tools_getthreadid */
@@ -21151,21 +21151,6 @@ LUALIB_API double tools_koadd (double s, double x, double *q) {
 }
 
 
-/* Kahan-Babuska Summation, 3.7.2; tuned 7.13.3 / 7.14.1 */
-LUALIB_API double tools_kbadd (double s, double x, double *cs, double *ccs) {
-  volatile lua_Number t1 = s + x;
-  const lua_Number tv1 = *(volatile const lua_Number *)&t1;
-  const lua_Number c = (fabs(s) >= fabs(x)) ? ((s - tv1) + x) : ((x - tv1) + s);
-  const lua_Number cs_val = *cs;
-  volatile lua_Number t2 = cs_val + c;
-  const lua_Number tv2 = *(volatile const lua_Number *)&t2;
-  const lua_Number cc = (fabs(cs_val) >= fabs(c)) ? ((cs_val - tv2) + c) : ((c - tv2) + cs_val);
-  *cs = tv2;
-  *ccs += cc;
-  return tv1;
-}
-
-
 /* Kahan-Ozawa Summation for long double, 2.37.1, 2.34.10; tuned 7.14.1 */
 LUALIB_API long double tools_koaddl (long double s, long double x, long double *q) {
   long double q_val = *q, t;
@@ -21183,6 +21168,36 @@ LUALIB_API long double tools_koaddl (long double s, long double x, long double *
   const long double w = (s_new - s) - v;
   *q = u + w;
   return s_new;
+}
+
+
+/* Kahan-Babuska Summation, 3.7.2; tuned 7.13.3 / 7.14.1 */
+LUALIB_API double tools_kbadd (double s, double x, double *cs, double *ccs) {
+  volatile lua_Number t1 = s + x;
+  const lua_Number tv1 = *(volatile const lua_Number *)&t1;
+  const lua_Number c = (fabs(s) >= fabs(x)) ? ((s - tv1) + x) : ((x - tv1) + s);
+  const lua_Number cs_val = *cs;
+  volatile lua_Number t2 = cs_val + c;
+  const lua_Number tv2 = *(volatile const lua_Number *)&t2;
+  const lua_Number cc = (fabs(cs_val) >= fabs(c)) ? ((cs_val - tv2) + c) : ((c - tv2) + cs_val);
+  *cs = tv2;
+  *ccs += cc;
+  return tv1;
+}
+
+
+/* Kahan-Babuška-Klein Summation for C long double, 7.14.3 */
+LUALIB_API long double tools_kbaddl (long double s, long double x, long double *cs, long double *ccs) {
+  volatile long double t1 = s + x;
+  const long double tv1 = *(volatile const long double *)&t1;
+  const long double c = (fabsl(s) >= fabsl(x)) ? ((s - tv1) + x) : ((x - tv1) + s);
+  const long double cs_val = *cs;
+  volatile long double t2 = cs_val + c;
+  const long double tv2 = *(volatile const long double *)&t2;
+  const long double cc = (fabsl(cs_val) >= fabsl(c)) ? ((cs_val - tv2) + c) : ((c - tv2) + cs_val);
+  *cs = tv2;
+  *ccs += cc;
+  return tv1;
 }
 
 
@@ -21216,10 +21231,98 @@ LUALIB_API double tools_examul (const double a, const double b, double *q) {
 }
 
 
-/* Computes a*b + c*d accurately to ~2x machine precision (Kahan's algorithm). Kahan's algorithm 
-   (often also called kahan_dot2 or fma_dot2) computes a · b + c · d with near-double-working 
-   precision (roughly 128 bits of significand on 80-bit long double) using only 3 FMA calls and 
+/* Dekker–Veltkamp splitting (TwoProduct error-free transformation) for long doubles, provided by Gemini AI, 7.14.3 */
+/* Veltkamp splitting requires a binary floating-point format (base 2) */
+#if FLT_RADIX != 2
+  #error "tools_examull requires binary floating-point arithmetic (FLT_RADIX == 2)"
+#endif
+
+/* Reject non-IEEE IBM double-double (pair of IEEE binary64s, where LDBL_MANT_DIG == 106).
+ * In double-double arithmetic, precision is non-uniform across the exponent range and
+ * Veltkamp splitting does not produce an exact error-free transformation. */
+#if LDBL_MANT_DIG == 106
+  #error "tools_examull does not support IBM double-double long double (LDBL_MANT_DIG == 106)"
+#endif
+
+/* Compute ceil(LDBL_MANT_DIG / 2) portably across 64-bit (53), 80-bit (64), and 128-bit (113) */
+#define EFTDELTA_L ((LDBL_MANT_DIG + 1) / 2)
+
+/* Construct (2^EFTDELTA_L + 1) safely without 32-bit/64-bit integer shift overflow */
+#if EFTDELTA_L <= 60
+  #define EFTC_L ((long double)((1ULL << EFTDELTA_L) + 1ULL))
+#else
+  #define EFTC_L ((long double)(1ULL << 30) * (long double)(1ULL << (EFTDELTA_L - 30)) + 1.0L)
+#endif
+
+/* Precise Splitting EFT (error-free transformation) for C long double */
+#define eftsplitl(x, xh, xl, c) do { \
+  volatile long double _t = (c) * (x); \
+  const long double _tv = *(volatile const long double *)&_t; \
+  volatile long double _xh = _tv + ((x) - _tv); \
+  (xh) = *(volatile const long double *)&_xh; \
+  (xl) = (x) - (xh); \
+} while (0)
+
+/* ============================================================================
+ * tools_examull — Error-Free Transformation for Multiplication (TwoProduct)
+ *
+ * What it does:
+ *   Computes the exact product of two C `long double` values `a` and `b` as
+ *   an unevaluated sum of two `long double` values:
+ *
+ *       a * b  ==  r + (*q)   (exact mathematical identity)
+ *
+ * Parameters:
+ *   a, b : Input multiplicands (`long double`).
+ *   q    : Pointer receiving the exact rounding error (residual) of `a * b`.
+ *
+ * Returns:
+ *   r = fl(a * b), the standard hardware-rounded `long double` product.
+ *
+ * Accuracy & Precision:
+ *   - Error-free (0 ulp total error across the pair `r + *q`): captures all
+ *     2 * LDBL_MANT_DIG bits of the exact product without precision loss.
+ *   - Effective significand width:
+ *       * 80-bit x87 extended (LDBL_MANT_DIG = 64) : 128 bits (~38.5 decimal digits)
+ *       * 64-bit IEEE binary64 (LDBL_MANT_DIG = 53) : 106 bits (~31.9 decimal digits)
+ *       * 128-bit IEEE quad    (LDBL_MANT_DIG = 113): 226 bits (~68.0 decimal digits)
+ *   - Uses Dekker's TwoProduct via Veltkamp splitting (`eftsplitl`) with
+ *     `volatile` barriers to prevent compiler reassociation or FMA contraction.
+ *
+ * Domain Caveats & Usage Warning:
+ *   - Exactness holds provided no intermediate overflow occurs during splitting
+ *     (|a|, |b| <= LDBL_MAX / (2^ceil(p/2) + 1)) and the product does not
+ *     underflow into subnormal territory (|a * b| >= LDBL_MIN * 2^p).
+ *   - Chained multiplications: Do NOT simply add `*q` into an input of the
+ *     next `tools_examull` call or sum `*q` independently across products;
+ *     both `r` and `*q` must be propagated together (e.g., via `tools_kbaddl`).
+ *
+ * Based on: Dekker (1971) / Veltkamp splitting; Jeff Arnold, "Techniques for
+ * Floating-Point Arithmetic" (2014). Adapted for long double, 7.14.3.
+ * ============================================================================ */
+LUALIB_API long double tools_examull (const long double a, const long double b, long double *q) {
+  long double ah, al, bh, bl;
+  volatile long double r_mem = a * b;
+  const long double r = *(volatile const long double *)&r_mem;
+  eftsplitl(a, ah, al, EFTC_L);
+  eftsplitl(b, bh, bl, EFTC_L);
+  *q = ((-r + ah * bh) + ah * bl) + (al * bh + al * bl);
+  return r;
+}
+
+
+/* Computes a*b + c*d accurately to ~2x machine precision (Kahan's algorithm). Kahan's algorithm
+   (often also called kahan_dot2 or fma_dot2) computes a · b + c · d with near-double-working
+   precision (roughly 128 bits of significand on 80-bit long double) using only 3 FMA calls and
    1 standard multiplication. 7.14.2 */
+LUALIB_API double tools_kdot2 (double a, double b, double c, double d) {
+  double w = c * d;
+  double e = fma(c, d, -w);
+  double f = fma(a, b, w);
+  return f + e;
+}
+
+
 LUALIB_API long double tools_kdot2l (long double a, long double b,
                                      long double c, long double d) {
   long double w = c * d;
@@ -21229,13 +21332,58 @@ LUALIB_API long double tools_kdot2l (long double a, long double b,
 }
 
 
-LUALIB_API double tools_kdot2 (double a, double b, double c, double d) {
-  double w = c * d;
-  double e = fma(c, d, -w);
-  double f = fma(a, b, w);
-  return f + e;
+/* ============================================================================
+ * tools_exanorml — Compensated Euclidean Norm (2-Norm) for C long double
+ *
+ * Computes ||x||_2 = sqrt(x[0]^2 + x[1]^2 + ... + x[n-1]^2) with ~2x-3x
+ * long double working precision (~128-192 significand bits on x86/x86-64)
+ * while preventing intermediate overflow/underflow via max-element scaling.
+ *
+ * Accuracy:
+ *   Faithfully rounded to within ~0.5-1.0 ulp of the exact mathematical norm,
+ *   even for very large vectors (n = 10^6+) where naive sum-of-squares drifts.
+ *
+ * Origin:
+ *   Written by Gemini AI and successfully tested, 7.14.3.
+ * ============================================================================ */
+LUALIB_API long double tools_exanorml (const long double *x, size_t n) {
+  size_t i;
+  if (n == 0 || x == NULL) return 0.0L;
+  if (n == 1) return fabsl(x[0]);
+  /* Pass 1: Find the maximum absolute element to scale safely and prevent
+   * overflow/underflow during squaring (note: scaling by a general float is
+   * fine, or scale by a power of 2 via frexpl/ldexpl for 0-ulp scaling error). */
+  long double max_abs = 0.0L;
+  for (i=0; i < n; ++i) {
+    const long double ax = fabsl(x[i]);
+    if (ax > max_abs) {
+      max_abs = ax;
+    } else if (tools_isnan(ax)) {
+      return ax; /* Propagate NaN immediately */
+    }
+  }
+  /* Handle all-zero vector or infinite component */
+  if (max_abs == 0.0L) return 0.0L;
+  if (tools_isinf(max_abs)) return max_abs;
+  /* Extract exact base-2 exponent of max_abs so scaling by 2^(-exp) is
+   * completely exact (only adjusts exponents, introducing zero rounding error!) */
+  int exp2;
+  (void)sun_frexpl(max_abs, &exp2);
+  const long double scale_down = ldexpl(1.0L, -exp2);
+  const long double scale_up   = ldexpl(1.0L,  exp2);
+  /* Pass 2: Compensated sum of squares of scaled elements */
+  long double s = 0.0L;
+  long double cs = 0.0L;
+  long double ccs = 0.0L;
+  for (i=0; i < n; ++i) {
+    const long double xi = x[i] * scale_down; /* Exact power-of-2 shift */
+    long double q;
+    const long double p = tools_examull(xi, xi, &q);
+    s = tools_kbaddl(s, p, &cs, &ccs);
+    s = tools_kbaddl(s, q, &cs, &ccs);
+  }
+  return scale_up * sqrtl(s + (cs + ccs));
 }
-
 
 /* Evaluate polynomial
  *
@@ -21390,8 +21538,9 @@ od;
 35      -0.84138946390519
 */
 LUALIB_API double tools_polyevalfma (double x, LongDoubleArray *coeffs, int n) {  /* 2.35.1 */
-  long double r, *p;
-  p = coeffs->v;
+  if (n <= 0) return 0.0;
+  long double r;
+  const long double *p = coeffs->v;
   n--;
   switch (n) {  /* 3.1.2 speed upgrade from foggy +3.5 % (degree 0) to real +133 % (degree 30)
        We will split apart a polynomial into one of even degree and into one of odd degree, then simply summing the results up,
@@ -21669,6 +21818,58 @@ LUALIB_API double tools_polyevalfmas (double x, LongDoubleArray *coeffs, int n) 
     r = fmal(r, x, *p++);
   }
   return r;
+}
+
+
+/* Compensated Dot Product: sum(a[i] * b[i]) for i = 0 .. n-1
+ * Achieves ~2x-3x long double working precision by accumulating both
+ * the rounded products and the exact rounding residuals via Kahan-Babuška-Klein.
+ * Proposed by Gemini AI; 7.14.3 */
+LUALIB_API long double tools_exadotl (const long double *a, const long double *b, size_t n) {
+  size_t i;
+  long double s = 0.0L;
+  long double cs = 0.0L;
+  long double ccs = 0.0L;
+  for (i=0; i < n; ++i) {
+    long double q;
+    const long double p = tools_examull(a[i], b[i], &q);
+    s = tools_kbaddl(s, p, &cs, &ccs);
+    s = tools_kbaddl(s, q, &cs, &ccs);
+  }
+  return s + (cs + ccs);
+}
+
+
+/* Compensated Horner's Method: evaluates P(x) = c[0] + c[1]*x + ... + c[deg]*x^deg
+ * Note: c[0] is the constant term; c[deg] is the highest-degree coefficient.
+ * Propagates exact multiplication and addition errors down the recurrence.
+ * Compensated Horner's Method combines exact error-free multiplication (tools_examull)
+ * with second-order Kahan–Babuška–Klein summation (tools_kbaddl).
+ * Proposed by Gemini AI; 7.14.3 */
+
+/* Compensated Horner's Method: evaluates P(x) = p[0]*x^(n-1) + p[1]*x^(n-2) + ... + p[n-1]
+ * Matches tools_polyevalfma convention: n = number of coefficients (degree + 1),
+ * p[0] = highest-degree coefficient, p[n-1] = constant term. */
+LUALIB_API long double tools_exahornerl (long double x, const LongDoubleArray *coeffs, int n) {
+  int i;
+  if (n <= 0) return 0.0L;
+  const long double *p = coeffs->v;
+  long double s = p[0];
+  long double cs = 0.0L;
+  long double ccs = 0.0L;
+  for (i=1; i < n; ++i) {
+    long double q;
+    const long double prod = tools_examull(s, x, &q);
+    /* Propagate previous compensation error multiplied by x: (cs + ccs) * x */
+    const long double err_prop = (cs + ccs) * x;
+    cs = 0.0L;
+    ccs = 0.0L;
+    /* Add next coefficient p[i] to prod */
+    s = tools_kbaddl(prod, p[i], &cs, &ccs);
+    /* Fold both the multiplication residual q and propagated error into (s, cs, ccs) */
+    s = tools_kbaddl(s, q + err_prop, &cs, &ccs);
+  }
+  return s + (cs + ccs);
 }
 
 
