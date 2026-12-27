@@ -1,4 +1,70 @@
-7.14.3 Miranda, December 26, 2026
+7.14.4 Miranda, December 27, 2026
+
+- Added full single-byte international case-mapping support via `strings.setcasetable` and `strings.getcasetable`:
+
+  Users in Central, Eastern, and Southeastern Europe - including Bulgaria, Czechia, Romania, Russia and Serbia -
+  can now switch Agena's internal upper/lower-case mapping tables on the fly for any single-byte encoding supported
+  by iconv (such as 'CP852', 'WINDOWS-1250', 'ISO-8859-2', 'CP855', 'CP866', 'WINDOWS-1251', 'ISO-8859-16', or
+  'WINDOWS-1253'), completely independent of the operating system's active locale or console codepage.
+
+  On Windows and OS/2, Agena also detects the active console codepage automatically at startup.
+
+  For example, to support Central and Eastern European Latin scripts (such as Czech, Romanian, Serbian Latin) in
+  the Windows console, enter:
+
+  > strings.setcasetable('CP852')
+
+  Or, for Windows GUI/ANSI text files in Czechia, Romania, Serbia:
+
+  > strings.setcasetable('WINDOWS-1250')
+
+  For Cyrillic scripts (such as Bulgarian, Russian or Serbian Cyrillic), enter 'CP866'/'CP855' in the Windows
+  console or 'WINDOWS-1251' for Windows GUI/ANSI files:
+
+  > strings.setcasetable('WINDOWS-1251')
+
+  To restore Agena's built-in Western European CP850 preset at any time, enter:
+
+  > strings.setcasetable('default'):
+
+  The Agena Reference includes a regional codepage lookup table so you can quickly find the right setting for
+  your country: search for "strings.setcasetable(".
+
+  You can also inspect or fine-tune individual mappings at any time with the two new functions using either
+  byte codes (0 .. 255) or single-character strings.
+
+- Optimized `strings.lower` and `strings.upper` with a stack-allocated fast path for strings up to 512 characters, 
+  improving performance by roughly 13%.
+
+- If you pass any second argument to `strings.ismagic`, it returns `true` as soon as a string contains 
+  _at least one_ magic character and `false` otherwise. (By default all characters must be magic in order for 
+  the function to return `true`.)
+  
+- `strings.isalphaspec` only checked the first character of the input string and ignored all remaining characters.
+  This has been fixed.
+
+- New `combinat.composition(n, k)` generates all ordered k-tuples of positive integers summing to n. It mimics
+  Maple V's function of the same name. Examples:
+
+  > combinat.composition(4, 3):
+  {[1, 1, 2], [2, 1, 1], [1, 2, 1]}
+
+  > combinat.composition(3, 3):
+  {[1, 1, 1]}
+
+  > combinat.composition(5, 2):
+  {[1, 4], [2, 3], [4, 1], [3, 2]}
+
+- New `combinat.partition(n)` partitions an integer n into all possible sums without regard to order.
+
+  > p := combinat.partition(5):
+  {[5], [1, 1, 1, 1, 1], [4, 1], [3, 2], [3, 1, 1], [2, 2, 1], [2, 1, 1, 1]}
+
+  > sort(totable(p), <: x, y -> size x > size y :>):
+  [[1, 1, 1, 1, 1], [2, 1, 1, 1], [3, 1, 1], [2, 2, 1], [3, 2], [4, 1], [5]]
+
+
+7.14.3 Miranda, December 25, 2026
 
 - `calc.polygen`: If you pass the new `horner = true` option as the last argument, the function produced will apply
   Compensated Horner's Method to a list of coefficients, combining exact error-free multiplication with second-order
@@ -23,8 +89,8 @@
   > s + (cs + ccs):
   long.double(1)
 
-- New `long.examul` conducts error-free transformation for multiplication and computes the exact product of two 
-  long double values as an unevaluated sum of two long double values. In the next two examples, the correct 
+- New `long.examul` conducts error-free transformation for multiplication and computes the exact product of two
+  long double values as an unevaluated sum of two long double values. In the next two examples, the correct
   answer is 3:
 
   > c40 := long.new(2^40);  # a[1]*b[1] = 2^80
@@ -39,7 +105,7 @@
   > for i to 5 do
   >    s +:= a[i] * b[i];
   > od;
-  
+
   > s:
   long.double(0)
 
@@ -60,7 +126,7 @@
 
 - Added `stats.pearson` to compute the Pearson product-moment correlation coefficient.
 
-- Improved numerical accuracy and overflow resistance in `stats.covar` using long double Welford online 
+- Improved numerical accuracy and overflow resistance in `stats.covar` using long double Welford online
   updating with Kahan compensated summation.
 
 - New `reshape` creates a one- or multi-dimensional structure modeled after Maple V's array() constructor,
@@ -84,8 +150,8 @@
 
 - `xbase.save` now determines the maximum required field length for strings, no longer wasting disk space.
 
-- In the Agena Reference, new Chapter 12.17 compares write and read times plus file sizes of various data file 
-  formats (CSV, Excel, dBASE, SPSS, Stata, SAS, NumPy, Agena prorietary) for a testset consisting of random 
+- In the Agena Reference, new Chapter 12.17 compares write and read times plus file sizes of various data file
+  formats (CSV, Excel, dBASE, SPSS, Stata, SAS, NumPy, Agena prorietary) for a testset consisting of random
   integers, random floating-point numbers, random strings and Booleans.
 
 
