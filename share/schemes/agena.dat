@@ -1513,11 +1513,13 @@ combinat.bernoulli
 combinat.cartprod
 combinat.catalan
 combinat.choose
+combinat.composition
 combinat.euler
 combinat.fib
 combinat.numbcomb
 combinat.numbpart
 combinat.numbperm
+combinat.partition
 combinat.permute
 combinat.stirling1
 combinat.stirling2
@@ -1679,6 +1681,7 @@ strings.find
 strings.format
 strings.fuzzy
 strings.ge
+strings.getcasetable
 strings.gfind
 strings.glob
 strings.gmatch
@@ -1764,6 +1767,7 @@ strings.rotateright
 strings.rpad
 strings.rtrim
 strings.separate
+strings.setcasetable
 strings.shannon
 strings.strcmp
 strings.strcoll

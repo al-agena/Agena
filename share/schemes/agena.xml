@@ -637,6 +637,7 @@
       <KEYWORD3>strings.format</KEYWORD3>
       <KEYWORD3>strings.fuzzy</KEYWORD3>
       <KEYWORD3>strings.ge</KEYWORD3>
+      <KEYWORD3>strings.getcasetable</KEYWORD3>
       <KEYWORD3>strings.glob</KEYWORD3>
       <KEYWORD3>strings.gmatch</KEYWORD3>
       <KEYWORD3>strings.gmatches</KEYWORD3>
@@ -721,6 +722,7 @@
       <KEYWORD3>strings.rpad</KEYWORD3>
       <KEYWORD3>strings.rtrim</KEYWORD3>
       <KEYWORD3>strings.separate</KEYWORD3>
+      <KEYWORD3>strings.setcasetable</KEYWORD3>
       <KEYWORD3>strings.shannon</KEYWORD3>
       <KEYWORD3>strings.strcmp</KEYWORD3>
       <KEYWORD3>strings.strcoll</KEYWORD3>
@@ -1264,11 +1266,13 @@
       <KEYWORD3>combinat.cartprod</KEYWORD3>
       <KEYWORD3>combinat.catalan</KEYWORD3>
       <KEYWORD3>combinat.choose</KEYWORD3>
+      <KEYWORD3>combinat.composition</KEYWORD3>
       <KEYWORD3>combinat.euler</KEYWORD3>
       <KEYWORD3>combinat.fib</KEYWORD3>
       <KEYWORD3>combinat.numbcomb</KEYWORD3>
       <KEYWORD3>combinat.numbpart</KEYWORD3>
       <KEYWORD3>combinat.numbperm</KEYWORD3>
+      <KEYWORD3>combinat.partition</KEYWORD3>
       <KEYWORD3>combinat.permute</KEYWORD3>
       <KEYWORD3>combinat.stirling1</KEYWORD3>
       <KEYWORD3>combinat.stirling2</KEYWORD3>
