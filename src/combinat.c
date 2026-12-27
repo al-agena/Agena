@@ -662,14 +662,144 @@ static int combinat_numbperm (lua_State *L) {
 }
 
 
+/* combinat.composition(n, k)
+   Computes and returns a set containing all distinct ordered k-tuples of positive integers whose
+   elements sum to n. These are known as the compositions of n. In the set of k-tuples returned,
+   each k-tuple is a table representing a particular composition of n.
+   See also: combinat.numbcomp.
+   Based on an implementation by Gemini AI, 7.14.4 */
+
+/* Returns exact count, or -1 if the result exceeds max_val */
+
+static int est_numbcomp (lua_Integer n, lua_Integer k, int max_hint) {
+  lua_Integer N, K, i;
+  double res;
+  if (n == 0 && k == 0) return 1;
+  if (k == 0 || n < k) return 0;
+  N = n - 1;
+  K = k - 1;
+  if (K > N - K) K = N - K;
+  res = 1.0;
+  for (i = 1; i <= K; i++) {
+    res = res * (double)(N - K + i) / (double)i;
+    if (res > (double)max_hint) return max_hint;
+  }
+  return (int)(res + 0.5);
+}
+
+static void generate_compositions (lua_State *L, int n, int k, int depth, int *current) {
+  int i, max_val;
+  if (depth == k - 1) {
+    current[depth] = n;
+    luaL_checkstack(L, 2, "not enough stack space");
+    lua_createtable(L, k, 0);
+    for (i=0; i < k; i++) {
+      lua_pushinteger(L, current[i]);
+      lua_rawseti(L, -2, i + 1);
+    }
+    lua_srawset(L, -2);
+    return;
+  }
+  max_val = n - (k - 1 - depth);
+  for (i=1; i <= max_val; i++) {
+    current[depth] = i;
+    generate_compositions(L, n - i, k, depth + 1, current);
+  }
+}
+
+static int combinat_composition (lua_State *L) {
+  lua_Integer n = agn_checknonnegint(L, 1);
+  lua_Integer k = agn_checknonnegint(L, 2);
+  int hint = est_numbcomp(n, k, 1048576);
+  int *current;
+  luaL_checkstack(L, 1, "not enough stack space");
+  agn_createset(L, hint);
+  if (n == 0 && k == 0) {
+    luaL_checkstack(L, 1, "not enough stack space");
+    lua_newtable(L);
+    lua_srawset(L, -2);
+    return 1;
+  }
+  if (k == 0 || n < k) return 1;
+  current = (int *)agn_malloc(L, (size_t)k * sizeof(int), "combinat.composition", NULL);  /* issues an error on memalloc error */
+  generate_compositions(L, (int)n, (int)k, 0, current);
+  xfree(current);
+  return 1;
+}
+
+
+/* combinat.partition(n)
+   The procedure partitions an integer n into all possible sums without regard to order.
+   The output is a set of tables of integers where the sum of the elements in each list is n.
+
+   > p := combinat.partition(5):
+   {[5], [1, 1, 1, 1, 1], [4, 1], [3, 2], [3, 1, 1], [2, 2, 1], [2, 1, 1, 1]}
+
+   > sort(totable(p), <: x, y -> size x > size y :>):
+   [[1, 1, 1, 1, 1], [2, 1, 1, 1], [3, 1, 1], [2, 2, 1], [3, 2], [4, 1], [5]]
+
+   See also: combinat.numbpart.
+
+   Written by Gemini AI, 7.14.4 */
+
+static int est_numbpart (lua_Integer n, int max_hint) {
+  double dn, est;
+  if (n <= 0) return (n == 0) ? 1 : 0;
+  if (n > 200) return max_hint;
+  dn = (double)n;
+  est = sun_exp(3.14159265358979323846 * sqrt(2.0 * dn / 3.0)) / (4.0 * dn * 1.73205080756887729352);
+  if (est > (double)max_hint) return max_hint;
+  return (int)(est + 0.5);
+}
+
+static void generate_partitions (lua_State *L, int n, int max_part, int depth, int *current) {
+  int i, limit;
+  if (n == 0) {
+    luaL_checkstack(L, 2, "not enough stack space");
+    lua_createtable(L, depth, 0);
+    for (i = 0; i < depth; i++) {
+      lua_pushinteger(L, current[i]);
+      lua_rawseti(L, -2, i + 1);
+    }
+    lua_srawset(L, -2);
+    return;
+  }
+  limit = (n < max_part) ? n : max_part;
+  for (i=1; i <= limit; i++) {
+    current[depth] = i;
+    generate_partitions(L, n - i, i, depth + 1, current);
+  }
+}
+
+static int combinat_partition (lua_State *L) {
+  lua_Integer n = agn_checknonnegint(L, 1);
+  int hint = est_numbpart(n, 1048576);
+  int *current;
+  luaL_checkstack(L, 1, "not enough stack space");
+  agn_createset(L, hint);
+  if (n == 0) {
+    luaL_checkstack(L, 1, "not enough stack space");
+    lua_newtable(L);
+    lua_srawset(L, -2);
+    return 1;
+  }
+  current = (int *)agn_malloc(L, (size_t)n * sizeof(int), "combinat.partition", NULL);
+  generate_partitions(L, (int)n, (int)n, 0, current);
+  xfree(current);
+  return 1;
+}
+
+
 static const luaL_Reg combinatlib[] = {
   {"bell",      combinat_bell},             /* from stats, added on October 22, 2020 */
   {"bernoulli", combinat_bernoulli},        /* from calc, added on May 17, 2020 */
   {"catalan",   combinat_catalan},          /* added on December 06, 2023 */
+  {"composition", combinat_composition},    /* added on December 26, 2026 */
   {"euler",     combinat_euler},            /* from calc, added on May 17, 2020 */
   {"numbcomb",  combinat_numbcomb},         /* from stats, added on December 05, 2023 */
   {"numbpart",  combinat_numbpart},         /* from stats, added on October 22, 2020 */
   {"numbperm",  combinat_numbperm},         /* from stats, added on December 05, 2023 */
+  {"partition", combinat_partition},        /* added on December 26, 2026 */
   {"stirling1", combinat_stirling1},        /* from math.stirnum, added on August 13, 2018 */
   {"stirling2", combinat_stirling2},        /* from math.stirnum, added on August 13, 2018 */
   {NULL, NULL}

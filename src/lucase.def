@@ -1,3 +1,5 @@
+#ifdef agnxlib_c
+
 /* lower and upper case substitution tables. Codepage 850 Latin-I. Initiated 2.4.1a, extended 2.8.0
 
    Putting these arrays into agnhlps.c sometimes provoked compilation errors. Also, according to a
@@ -6,7 +8,7 @@
    See StackOverflow article `A tutorial on lookup tables in C` by Nigel Jones. */
 
 /* upper to lower case */
-static const unsigned char tools_lowercase[256] = {
+static const unsigned char cp850_lowercase[256] = {
    0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07,  /* 0 .. 7 */
 /* 0NUL  1SOH  2STX  3ETX  4EOT  5ENQ  6ACK  7BEL */
    0x08, 0x09, 0x0a, 0x0b, 0x0c, 0x0d, 0x0e, 0x0f,  /* 8 .. 15 */
@@ -75,7 +77,7 @@ static const unsigned char tools_lowercase[256] = {
 
 
 /* lower to upper case */
-static const unsigned char tools_uppercase[256] = {
+static const unsigned char cp850_uppercase[256] = {
    0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07,  /* 0 .. 7 */
 /* 0NUL  1SOH  2STX  3ETX  4EOT  5ENQ  6ACK  7BEL */
    0x08, 0x09, 0x0a, 0x0b, 0x0c, 0x0d, 0x0e, 0x0f,  /* 8 .. 15 */
@@ -142,9 +144,8 @@ static const unsigned char tools_uppercase[256] = {
 /* 248°  249¨  250·  251¹  252³  253²  254¦  255 */
 };
 
-
 /* character classifications */
-static const unsigned char tools_alphadia[257] = {
+static const unsigned char cp850_alphadia[257] = {
 /* Dec, HX, Chr      __ALPHA|__DIACR|__VOWEL|__UNKNO */
 /*  -1, -1, EOF */   __0____|__0____|__0____|__0____,
 /* 000, 00, NUL */   __0____|__0____|__0____|__0____,
@@ -403,3 +404,16 @@ static const unsigned char tools_alphadia[257] = {
 /* 253, fd, ²   */   __0____|__0____|__0____|__0____,
 /* 254, fe, ¦   */   __0____|__0____|__0____|__0____,
 /* 255, ff,     */   __0____|__0____|__0____|__0____};
+
+unsigned char tools_lowercase[256];
+unsigned char tools_uppercase[256];
+unsigned char tools_alphadia[257];
+
+#else
+
+extern unsigned char tools_lowercase[256];
+extern unsigned char tools_uppercase[256];
+extern unsigned char tools_alphadia[257];
+
+#endif
+

@@ -302,7 +302,7 @@ static void print_memorystatus (void) {
     "\n" \
     "  \033[31m\\\\\033[00m    \033[36m\\\\\033[00m    Agena " AGENA_EDITION " %s %s for " AGENA_OS AGENA_BITS " %s\n" \
     "   \033[31m\\\\\033[00m    \033[36m\\\\\033[00m   Copyright " AGENA_LICENCE \
-    "    AGENA \033[0;36m" AGENA_LOGO "\033[00m  " AGENA_BUILDDATE " build. All rights reserved.\n" \
+    "    agena \033[0;36m" AGENA_LOGO "\033[00m  " AGENA_BUILDDATE " build. All rights reserved.\n" \
     "   \033[31m//\033[00m    \033[36m//\033[00m   Procedural programming for science & scripting.\n" \
     "  \033[31m//\033[00m    \033[36m//\033[00m    End expressions with : to print; type bye to quit.\n", \
     AGENA_MOTTO, pl, leg) \
@@ -315,7 +315,7 @@ static void print_memorystatus (void) {
     "\n" \
     "  \\\\    \\\\    Agena " AGENA_EDITION " %s %s for " AGENA_OS AGENA_BITS " %s\n" \
     "   \\\\    \\\\   Copyright " AGENA_LICENCE \
-    "    AGENA " AGENA_LOGO "  " AGENA_BUILDDATE " build. All rights reserved.\n" \
+    "    agena " AGENA_LOGO "  " AGENA_BUILDDATE " build. All rights reserved.\n" \
     "   //    //   Procedural programming for science & scripting.\n" \
     "  //    //    End expressions with : to print; type bye to quit.\n", \
     AGENA_MOTTO, pl, leg) \

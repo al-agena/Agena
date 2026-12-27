@@ -1770,19 +1770,32 @@ static int str_isending (lua_State *L) {
 
 static int str_ismagic (lua_State *L) {  /* October 12, 2006; tuned December 16, 2007; changed November 01, 2008,
   optimised January 15, 2011; changed December 27, 2014 */
+  int rc;
   size_t n;
   const char *s = agn_checklstring(L, 1, &n);  /* 2.39.12 embedded zero fix */
+  int any = (lua_gettop(L) > 1);
   if (n == 0) {  /* 2.3.4 fix */
     lua_pushfalse(L);
     return 1;
   }
-  for ( ; n--; s++) {
-    if (*s && (tools_alphadia[uchar(*s) + 1] & (__ALPHA | __DIACR)) ) {
-      lua_pushfalse(L);
-      return 1;
+  if (any) {  /* Return true as soon as at least one non-letter (magic) character is found; 7.14.4 */
+    rc = 0;
+    for ( ; n--; s++) {
+      if (!(tools_alphadia[uchar(*s) + 1] & (__ALPHA | __DIACR))) {
+        rc = 1;
+        break;
+      }
+    }
+  } else {
+    rc = 1;
+    for ( ; n--; s++) {
+      if (*s && (tools_alphadia[uchar(*s) + 1] & (__ALPHA | __DIACR)) ) {
+        rc = 0;
+        break;
+      }
     }
   }
-  lua_pushtrue(L);  /* 4.11.4 fix */
+  lua_pushboolean(L, rc);  /* 4.11.4 fix */
   return 1;
 }
 
@@ -2202,12 +2215,12 @@ static int str_isprintable (lua_State *L ) {  /* 2.3.4, 27.12.2014 */
 
 static int str_isalphaspec (lua_State *L) {  /* 1.10.6, 11.04.2013; 2.3.4, 26.12.2014 */
   const char *s = agn_checkstring(L, 1);
-  unsigned short int token = uchar(*s) + 1;
   if (*s == '\0') {
     lua_pushfalse(L);
     return 1;
   }
   for ( ; *s != '\0'; s++) {
+    unsigned short int token = uchar(*s) + 1;
     if (!( (tools_charmap[token] & __PUNCT) ||
            (tools_alphadia[token] & (__ALPHA | __DIACR)) ) ) {
       lua_pushfalse(L);
@@ -2792,7 +2805,7 @@ static int str_isoupper (lua_State *L) {  /* 31.12.2012 */
 }
 
 
-static int str_tolower (lua_State *L) {  /* 2.26.1 */
+static int str_tolower (lua_State *L) {  /* 2.26.1, UNDOC */
   luaL_Buffer b;
   size_t l;
   const char *s = luaL_checklstring(L, 1, &l);  /* 2.39.12 embedded zero fix */
@@ -2808,7 +2821,7 @@ static int str_tolower (lua_State *L) {  /* 2.26.1 */
 }
 
 
-static int str_toupper (lua_State *L) {  /* 2.26.1 */
+static int str_toupper (lua_State *L) {  /* 2.26.1, UNDOC */
   luaL_Buffer b;
   size_t l;
   const char *s = luaL_checklstring(L, 1, &l);  /* 2.39.12 embedded zero fix */
@@ -5990,6 +6003,154 @@ static int str_upper (lua_State *L) {  /* 4.3.3 */
 }
 
 
+/* strings.getcasetable(mode [, idx])
+
+   If the first argument mode is 'lower', reads the contents of the Agena internal table that maps
+   upper-case letters to lower-case letters, or lower-case letters to upper-case letters if mode
+   is 'upper'.
+
+   If no second argument idx is given, the entire 0-based table of 256 byte values in 0 .. 255 is
+   returned. Otherwise, idx may be an integer byte code in 0 .. 255 (returning the mapped byte code
+   in 0 .. 255) or a single-character string (returning the mapped single-character string).
+
+   Examples:
+
+   Query with a single-character string (returns a string):
+   strings.getcasetable('upper', 'ä'):
+   Ä
+
+   Query with a byte code (returns a number):
+   strings.getcasetable('upper', 132):
+   142
+
+   Retrieve the entire lower-case mapping table:
+   strings.getcasetable('lower'):
+   [0 ~ 0, 1 ~ 1, 2 ~ 2, 3 ~ 3, 4 ~ 4, etc.]
+
+   See also: strings.setcasetable.
+
+   Written by Gemini AI 7.14.4. */
+static unsigned char aux_checkbyte (lua_State *L, int arg) {
+  int t = lua_type(L, arg);
+  if (t == LUA_TNUMBER) {
+    lua_Integer v = lua_tointeger(L, arg);
+    luaL_argcheck(L, v >= 0 && v <= 255, arg, "byte value out of range 0 .. 255");
+    return (unsigned char)v;
+  } else if (t == LUA_TSTRING) {
+    size_t len;
+    const char *s = lua_tolstring(L, arg, &len);
+    luaL_argcheck(L, len == 1, arg, "single-character string or byte 0 .. 255 expected");
+    return (unsigned char)s[0];
+  } else {
+    return (unsigned char)luaL_typerror(L, arg, "number or 1-character string");
+  }
+}
+
+static int str_getcasetable (lua_State *L) {
+  static const char *const opts[] = {"lower", "upper", NULL};
+  int which = luaL_checkoption(L, 1, NULL, opts);
+  const unsigned char *tbl = (which == 0) ? tools_lowercase : tools_uppercase;
+  if (lua_isnoneornil(L, 2)) {
+    int i;
+    lua_createtable(L, 256, 0);
+    for (i = 0; i < 256; i++) {
+      lua_pushinteger(L, tbl[i]);
+      lua_rawseti(L, -2, i);  /* 0-based keys: 0..255 */
+    }
+    return 1;
+  } else {
+    unsigned char idx = aux_checkbyte(L, 2);
+    if (lua_type(L, 2) == LUA_TSTRING) {
+      char ch = (char)tbl[idx];
+      lua_pushlstring(L, &ch, 1);  /* return a 1-char string if queried with a string */
+    } else {
+      lua_pushinteger(L, tbl[idx]);  /* return a byte number if queried with a number */
+    }
+    return 1;
+  }
+}
+
+
+/* strings.setcasetable(mode, idx, val) / strings.setcasetable(mode, map)
+
+   Modifies entries in the Agena internal case-mapping table selected by mode ('lower'
+   for upper-to-lower-case mapping, or 'upper' for lower-to-upper-case mapping).
+
+   In the three-argument form, sets the mapping at idx to val. Both idx and val may be
+   specified either as integer byte codes in 0 .. 255 or as single-character strings.
+
+   In the two-argument form, map is a table of idx = val pairs allowing multiple entries
+   to be updated at once, where each key and value may again be a byte code in 0 .. 255
+
+   or a single-character string.
+
+   Note: Any subsequent call to `os.setlocale` will reinitialize the mapping tables from
+   the active locale, if determinable, otherwise falling back to the built-in CP850 preset.
+
+   Examples:
+
+   Map a single character using strings:
+   strings.setcasetable('upper', 'ÿ', 'Y')
+
+   Map a single entry using byte codes (or mixed types):
+   strings.setcasetable('upper', 152, 'Y')
+
+   Update multiple entries at once via a table:
+   strings.setcasetable('upper', ['ä' = 'Ä', 'ö' = 'Ö', 152 = 'Y'])
+
+   Written by Gemini AI 7.14.4. */
+static int str_setcasetable (lua_State *L) {
+  static const char *const opts[] = {"lower", "upper", NULL};
+  int which;
+  unsigned char *tbl;
+  /* 1-argument form: strings.setcasetable(codepage_name_or_number) */
+  if (lua_gettop(L) == 1) {
+    switch (lua_type(L, 1)) {
+      case LUA_TSTRING: {
+        const char *cp = lua_tostring(L, 1);
+        if (!agnL_updatecasetables_iconv(L, cp, 0)) {
+          luaL_error(L, "Error in " LUA_QS ": unsupported or multi-byte codepage %s.",
+                     "strings.setcasetable", cp);
+        }
+        return 0;
+      }
+      case LUA_TNUMBER: {
+        lua_Integer cpnum = lua_tointeger(L, 1);
+        char cpbuf[32];
+        if (cpnum <= 0 || cpnum > 999999) {
+          luaL_error(L, "Error in " LUA_QS ": invalid numeric codepage.", "strings.setcasetable");
+        }
+        sprintf(cpbuf, "CP%ld", (long)cpnum);
+        if (!agnL_updatecasetables_iconv(L, cpbuf, 0)) {
+          luaL_error(L, "Error in " LUA_QS ": unsupported or multi-byte codepage %s.",
+                     "strings.setcasetable", cpbuf);
+        }
+        return 0;
+      }
+      default:
+        luaL_error(L, "Error in " LUA_QS ": invalid arguments given.", "strings.setcasetable");
+    }
+  }
+  /* 2- or 3-argument form: strings.setcasetable('lower' | 'upper', ...) */
+  which = luaL_checkoption(L, 1, NULL, opts);
+  tbl = (which == 0) ? tools_lowercase : tools_uppercase;
+  if (lua_istable(L, 2)) {
+    lua_pushnil(L);
+    while (lua_next(L, 2) != 0) {
+      unsigned char idx = aux_checkbyte(L, -2);
+      unsigned char val = aux_checkbyte(L, -1);
+      tbl[idx] = val;
+      lua_pop(L, 1);  /* pop value, keep key for next iteration */
+    }
+  } else {
+    unsigned char idx = aux_checkbyte(L, 2);
+    unsigned char val = aux_checkbyte(L, 3);
+    tbl[idx] = val;
+  }
+  return 0;
+}
+
+
 static int str_trim (lua_State *L) {  /* 4.3.3 */
   agn_trim(L, 1, lua_gettop(L));
   return 1;
@@ -6827,6 +6988,7 @@ static const luaL_Reg strlib[] = {
   {"format", str_format},
   {"fuzzy", str_fuzzy},                   /* added on October 10, 2024 */
   {"ge", str_ge},                         /* added on August 23, 2025 */
+  {"getcasetable", str_getcasetable},     /* added on December 26, 2026 */
   {"glob", _str_glob},                    /* added on February 20, 2013 */
   {"gmatch", gmatch},
   {"gseparate", str_gseparate},           /* added on January 04, 2017 */
@@ -6916,6 +7078,7 @@ static const luaL_Reg strlib[] = {
   {"rpad", str_ljustify},                 /* added on July 20, 2026, alias */
   {"rtrim", str_rtrim},                   /* added on June 24, 2008 */
   {"separate", str_separate},             /* added on June 24, 2013 */
+  {"setcasetable", str_setcasetable},     /* added on December 26, 2026 */
   {"shannon", str_shannon},               /* added on May 06, 2018 */
   {"strchr", str_strchr},                 /* added on March 04, 2022 */
   {"strcoll", str_strcoll},               /* added on March 14, 2023 */

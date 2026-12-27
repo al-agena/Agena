@@ -124,6 +124,10 @@ LUALIB_API void tag_error (lua_State *L, int narg, int tag);
 LUALIB_API void (agnL_setLibname) (lua_State *L, int warning, int debug, int skipagenapath);
 LUALIB_API void (agnL_initialise) (lua_State *L, int skipinis, int debug, int skipmainlib, int skipagenapath);
 
+/* fill tables for lower/upper-case mapping */
+LUALIB_API void agnL_updatecasetables (lua_State *L, int debug);  /* 7.14.4 */
+LUALIB_API int  agnL_updatecasetables_iconv (lua_State *L, const char *codepage, int debug);  /* 7.14.4 */
+
 /* initialise the cache stack, new 2.37.0, fix 5.3.4; will be closed by agnL_onexit at exit and reset by `restart` */
 LUALIB_API void agnL_initvaluecache (lua_State *L, const char *procname);
 

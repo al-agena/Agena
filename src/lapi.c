@@ -2552,16 +2552,22 @@ LUA_API void agn_instr (lua_State *L, int idx, int nargs) {  /* 2.34.5 */
 }
 
 
+#define LUSTACKBUFSIZE   512
+
 LUA_API void agn_upper (lua_State *L, int idx, int nargs) {  /* 4.3.3 */
   StkId base = index2adr(L, idx);
+  (void)nargs;
   lua_lock(L);
   luaC_checkGC(L);  /* collect garbage _before_ calling "VM", see lua_concat */
   if (ttisstring(base)) {
     size_t i, len;
     const char *s = svalue(base);
+    char stackbuf[LUSTACKBUFSIZE];
     char *str;
     len = tsvalue(base)->len;
-    str = (char *)tools_malloc(len*CHARSIZE, 0);  /* 1.9.1, 2.27.0 change */
+    str = (len < sizeof(stackbuf))
+          ? stackbuf
+          : (char *)tools_malloc((len + 1) * CHARSIZE, 0);  /* 1.9.1, 2.27.0 change */
     if (str == NULL)
       luaL_error(L, "Error in " LUA_QS ": memory allocation failed.", "strings.upper");  /* Agena 1.0.4 */
     if (nargs == 1) {
@@ -2575,7 +2581,8 @@ LUA_API void agn_upper (lua_State *L, int idx, int nargs) {  /* 4.3.3 */
     }
     str[len] = '\0';
     setsvalue(L, base, luaS_newlstr(L, str, len));
-    xfree(str);  /* 1.10.4 */
+    if (str != stackbuf)
+      xfree(str);  /* 1.10.4 */
   } else {
     luaL_error(L, "Error in " LUA_QS ": string expected, got %s.", "strings.upper", luaL_typename(L, idx));
   }
@@ -2586,14 +2593,18 @@ LUA_API void agn_upper (lua_State *L, int idx, int nargs) {  /* 4.3.3 */
 
 LUA_API void agn_lower (lua_State *L, int idx, int nargs) {  /* 4.3.3 */
   StkId base = index2adr(L, idx);
+  (void)nargs;
   lua_lock(L);
   luaC_checkGC(L);  /* collect garbage _before_ calling "VM", see lua_concat */
   if (ttisstring(base)) {
     size_t i, len;
     const char *s = svalue(base);
+    char stackbuf[LUSTACKBUFSIZE];
     char *str;
     len = tsvalue(base)->len;
-    str = (char *)tools_malloc(len*CHARSIZE, 0);  /* 1.9.1, 2.27.0 change */
+    str = (len < sizeof(stackbuf))
+          ? stackbuf
+          : (char *)tools_malloc((len + 1) * CHARSIZE, 0);  /* 1.9.1, 2.27.0 change */
     if (str == NULL)
       luaL_error(L, "Error in " LUA_QS ": memory allocation failed.", "strings.lower");  /* Agena 1.0.4 */
     if (nargs == 1) {
@@ -2607,7 +2618,8 @@ LUA_API void agn_lower (lua_State *L, int idx, int nargs) {  /* 4.3.3 */
     }
     str[len] = '\0';
     setsvalue(L, base, luaS_newlstr(L, str, len));
-    xfree(str);  /* 1.10.4 */
+    if (str != stackbuf)
+      xfree(str);  /* 1.10.4 */
   } else {
     luaL_error(L, "Error in " LUA_QS ": string expected, got %s.", "strings.lower", luaL_typename(L, idx));
   }
