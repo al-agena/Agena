@@ -163,6 +163,7 @@ int GetTrimFlag (HANDLE hDevice);
 #endif
 
 #ifdef __APPLE__
+  #include <langinfo.h>
   #include <mach/mach.h>
   #include <mach/mach_time.h>
   #include <crt_externs.h>  /* for os.environ */
@@ -185,6 +186,7 @@ int GetTrimFlag (HANDLE hDevice);
 
 #ifdef __linux__  /* for uptime and CD-ROM function(s) */
   #include <fcntl.h>
+  #include <langinfo.h>
   #include <linux/cdrom.h>
   #include <sys/ioctl.h>
   #include <sys/types.h>
@@ -204,6 +206,7 @@ int GetTrimFlag (HANDLE hDevice);
 #endif
 
 #ifdef __SOLARIS  /* for os.vga */
+  #include <langinfo.h>
   #include <sys/ioctl.h>
   #include <sys/termios.h> /* Required on Solaris for terminal ioctl definitions */
   #include <sys/swap.h>    /* for os.drivestat */
@@ -8948,11 +8951,10 @@ static int os_strerror (lua_State *L) {
 }
 
 
-#if defined(_WIN32) || defined(__OS2__) || defined(__DJGPP__)
 /* See: https://msdn.microsoft.com/en-us/library/windows/desktop/ms682064%28v=vs.85%29.aspx */
 
 /* Reads and changes the code page for both input and output. See also: os.getlocale, os.setlocale.
-   OS/2 & DOS support added with 2.17.3.
+   OS/2 & DOS support added with 2.17.3; Unix/POSIX query support added with 7.14.5.
 
    Linux has no codepages, and uses the locale to control associated functionality, see:
    https://stackoverflow.com/questions/45808888/how-to-get-local-codepage-in-linux */
@@ -8971,7 +8973,7 @@ static int os_codepage (lua_State *L) {
     output = GetConsoleOutputCP();
     lua_pushnumber(L, (input != 0) ? input : AGN_NAN);  /* get the input code page used by the console */
     lua_pushnumber(L, (output != 0) ? output : AGN_NAN);  /* retrieves the output code page used by the console */
-    if (GetCPInfoEx(input, 0, &lpCPInfoEx) != 0)   /* returns a nonzero value if successful, or 0 otherwise.  */
+    if (GetCPInfoEx(input, 0, &lpCPInfoEx) != 0)   /* returns a nonzero value if successful, or 0 otherwise. */
       lua_pushstring(L, lpCPInfoEx.CodePageName);
     else
       lua_pushfail(L);
@@ -8981,8 +8983,8 @@ static int os_codepage (lua_State *L) {
       lua_pushfail(L);
     return 4;
 #elif defined(__DJGPP__)
-    (void)input; (void)output; (void)value; (void)i;
-    /* See: https://groups.google.com/forum/#!topic/comp.os.msdos.djgpp/BgKJ9zGbdp0 */
+    (void)input; (void)output; (void)value; (void)i; (void)option;
+    /* See: https://google.com */
     __dpmi_regs regs;
     short param_block[2] = {0, 437};
     regs.d.eax = 0x440C;                /* GENERIC IO FOR HANDLES */
@@ -9001,11 +9003,11 @@ static int os_codepage (lua_State *L) {
       __dpmi_int(0x2F, &regs);
       if ((!(regs.x.flags & 1)) && (regs.x.bx < 0xFFFE))
         param_block[1] = regs.x.bx;
-   }
-   lua_pushinteger(L, param_block[1]);
-   return 1;
-#else
-    (void)input; (void)output; (void)value; (void)i;
+    }
+    lua_pushinteger(L, param_block[1]);
+    return 1;
+#elif defined(__OS2__)
+    (void)input; (void)output; (void)value; (void)i; (void)option;
     /* input code page */
     ULONG  aulCpList[8]  = {0},                /* Code page list        */
            ulBufSize     = 8 * sizeof(ULONG),  /* Size of output list   */
@@ -9020,22 +9022,34 @@ static int os_codepage (lua_State *L) {
                     &ulListSize);   /* Length of list returned          */
     lua_pushnumber(L, (rc == NO_ERROR) ? aulCpList[0] : AGN_NAN);  /* current output code page */
     return 2;
+#else  /* Unix / Linux / macOS / BSD / Solaris */
+    const char *cs = nl_langinfo(CODESET);
+    (void)input; (void)output; (void)value; (void)i; (void)option;
+    if (cs == NULL || *cs == '\0')
+      cs = setlocale(LC_CTYPE, NULL);
+    if (cs != NULL && *cs != '\0')
+      lua_pushstring(L, cs);
+    else
+      lua_pushfail(L);
+    return 1;
 #endif
   } else {
 #if defined(__DJGPP__)
     luaL_error(L, "Error in " LUA_QS ": codepage cannot be set in DOS.", "os.codepage");
     return 1;
-  }
-#elif defined(_WIN32)
+#elif !defined(_WIN32) && !defined(__OS2__)
+    luaL_error(L, "Error in " LUA_QS ": codepage cannot be set on UNIX; use os.setlocale instead.", "os.codepage");
+    return 1;
+#else  /* _WIN32 or __OS2__ */
+#ifdef _WIN32
     int rc;
 #else
     APIRET rc;
 #endif
-#if defined(_WIN32) || defined(__OS2__)
     luaL_checkstack(L, nargs, "not enough stack space");  /* 4.7.1 fix */
     input = rc = value = 0;
     option = NULL;
-    for (i=0; i < nargs; i++) {
+    for (i = 0; i < nargs; i++) {
       if (lua_ispair(L, i + 1)) {
         agn_pairgeti(L, i + 1, 1);  /* get lhs */
         if (lua_isstring(L, -1))
@@ -9055,27 +9069,27 @@ static int os_codepage (lua_State *L) {
         else
           luaL_error(L, "Error in " LUA_QS ": right-hand side must be a number, got %s.", "os.codepage", luaL_typename(L, -1));
         agn_poptop(L);
-        if (input)
+        if (input) {
 #ifdef _WIN32
           rc = SetConsoleCP(value);
 #else
           rc = KbdSetCp(0, (USHORT)value, 0) == NO_ERROR;
 #endif
-        else
+        } else {
 #ifdef _WIN32
           rc = SetConsoleOutputCP(value);
 #else
           rc = VioSetCp(0, (USHORT)value, 0) == NO_ERROR;
 #endif
+        }
         lua_pushboolean(L, rc != 0);
       } else
-        luaL_error(L, "Error in " LUA_QS ": argument #%d must be a pair, got %s.", "os.codepage", i + 1, luaL_typename(L, i + 1));
+        luaL_error(L, "Error in " LUA_QS ": argument #%d must be a pair, got %s.", "os.codepage", i + 1, luaL_typename(L, -1));
     }
     return i;
+#endif
   }
-#endif
 }
-#endif
 
 
 /* Returns various information on the current locale including decimal point and thousands separators,
@@ -10212,9 +10226,7 @@ static const luaL_Reg syslib[] = {
   {"chown",     os_chown},            /* added December 27, 2016 */
 #endif
   {"clock",     os_clock},            /* added July 23, 2018 */
-#if defined(_WIN32) || defined(__DJGPP__) || defined(__OS2__)
   {"codepage",  os_codepage},         /* 2.9.7, January 07, 2016 */
-#endif
   {"computername", os_computername},  /* 0.5.3  Sept 15, 2007 */
   {"control87",  os_control87},       /* added on November 08, 2026 */
   {"countcore",  os_countcore},       /* added on March 29, 2025 */
