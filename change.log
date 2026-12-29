@@ -1,45 +1,44 @@
+7.14.5 Miranda, December 29, 2026
+
+- `os.codepage` is now available in Solaris, Linux and macOS, and should mostly return 'UTF-8'. You cannot change
+  the codepage on these platforms, though.
+
+- Added built-in fallback code-page support for Canadian French (CP863) and Vietnamese (CP1258) character case mapping
+  and added descriptions in the Agena Reference. Also fixed a character mapping in the Nordic (CP865) table.
+
+- Fixed start-up character case-mapping on Solaris (and other systems reporting a 646/ISO646-US default locale) to 
+  fall back to the Western European CP850 preset instead of basic 7-bit ASCII.
+  
+- Revised Chapter 4.7.7 "Use of Upper and Lower-Case Letters" in the Agena Primer. The chapter now also briefly 
+  explains how Agena sets up the lower/upper-case mapping tables per platform.
+
+- This release has been successfully Valgrind-tested on x86 and x64 Debian.
+
+
 7.14.4 Miranda, December 27, 2026
 
-- Added full single-byte international case-mapping support via `strings.setcasetable` and `strings.getcasetable`:
+- Added international single-byte character case-mapping support (`strings.setcasetable` and `strings.getcasetable`):
 
-  Users in Central, Eastern, and Southeastern Europe - including Bulgaria, Czechia, Romania, Russia and Serbia -
-  can now switch Agena's internal upper/lower-case mapping tables on the fly for any single-byte encoding supported
-  by iconv (such as 'CP852', 'WINDOWS-1250', 'ISO-8859-2', 'CP855', 'CP866', 'WINDOWS-1251', 'ISO-8859-16', or
-  'WINDOWS-1253'), completely independent of the operating system's active locale or console codepage.
+  - Automatic detection at start-up: On Windows, OS/2, and DOS, Agena now automatically configures its internal 
+    upper-/lower-case mapping tables to match the active console codepage. On macOS, Linux and Solaris, Agena detects 
+    single-byte locales automatically and falls back safely to Western European CP850 when running under UTF-8 or 
+    default C locales.
 
-  On Windows and OS/2, Agena also detects the active console codepage automatically at startup.
+  - On-the-fly encoding switching: Users worldwide—including Central, Eastern, and Southeastern Europe (e.g., Bulgaria, 
+    Czechia, Poland, Romania, Russia, Serbia), Canadian French (CP863), and Vietnam (CP1258)—can switch case-mapping 
+    tables at runtime for any single-byte encoding supported by iconv or Agena's 40 built-in fallback tables (such as 
+    'CP852', 'WINDOWS-1250', 'CP866', 'WINDOWS-1251', or 'default'), independent of the OS locale.
+	  
+  - See the Agena Primer for examples and the Agena Reference, Chapter 9 (under `strings.setcasetable`) for a complete 
+    regional codepage lookup table.
 
-  For example, to support Central and Eastern European Latin scripts (such as Czech, Romanian, Serbian Latin) in
-  the Windows console, enter:
-
-  > strings.setcasetable('CP852')
-
-  Or, for Windows GUI/ANSI text files in Czechia, Romania, Serbia:
-
-  > strings.setcasetable('WINDOWS-1250')
-
-  For Cyrillic scripts (such as Bulgarian, Russian or Serbian Cyrillic), enter 'CP866'/'CP855' in the Windows
-  console or 'WINDOWS-1251' for Windows GUI/ANSI files:
-
-  > strings.setcasetable('WINDOWS-1251')
-
-  To restore Agena's built-in Western European CP850 preset at any time, enter:
-
-  > strings.setcasetable('default'):
-
-  The Agena Reference includes a regional codepage lookup table so you can quickly find the right setting for
-  your country: search for "strings.setcasetable(".
-
-  You can also inspect or fine-tune individual mappings at any time with the two new functions using either
-  byte codes (0 .. 255) or single-character strings.
-
-- Optimized `strings.lower` and `strings.upper` with a stack-allocated fast path for strings up to 512 characters, 
+- Optimized `strings.lower` and `strings.upper` with a stack-allocated fast path for strings up to 512 characters,
   improving performance by roughly 13%.
 
-- If you pass any second argument to `strings.ismagic`, it returns `true` as soon as a string contains 
-  _at least one_ magic character and `false` otherwise. (By default all characters must be magic in order for 
+- If you pass any second argument to `strings.ismagic`, it returns `true` as soon as a string contains
+  _at least one_ magic character and `false` otherwise. (By default all characters must be magic in order for
   the function to return `true`.)
-  
+
 - `strings.isalphaspec` only checked the first character of the input string and ignored all remaining characters.
   This has been fixed.
 
